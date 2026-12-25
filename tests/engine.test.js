@@ -577,6 +577,12 @@ describe("Momente", () => {
 });
 
 describe("Anzeige: letzte Aktion und Gewinn (nur Anzeige, keine Regel)", () => {
+  it("merkt sich, wer die Blinds gesetzt hat (Spieler-id, auch Heads-up)", () => {
+    expect(table([1000, 1000, 1000]).blinds).toEqual({ sb: 1, bb: 2 });
+    expect(table([1000, 1000, 1000], { dealer: 2 }).blinds).toEqual({ sb: 0, bb: 1 });
+    expect(table([1000, 1000]).blinds).toEqual({ sb: 0, bb: 1 }); // Heads-up: Dealer ist SB
+    expect(table([1000, 1000, 1000, 1000], { away: [1] }).blinds).toEqual({ sb: 2, bb: 3 }); // B pausiert
+  });
   const sum = (st) => st.players.reduce((s, p) => s + p.chips + p.contrib, 0);
   it("merkt sich Raise, Call, Fold und Check je Spieler und am Tisch", () => {
     let st = table([1000, 1000, 1000]); // A am Zug, B SB 10, C BB 20

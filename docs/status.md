@@ -186,6 +186,41 @@ Nach Wirkung am Spieleabend sortiert.
 8. [ ] Statistiken über mehrere Abende (Pflicht zum Launch, siehe
        Offene Fragen: wie ohne E-Mail-Login?)
 
+## Version 2: Spielbildschirm „Filz und Chips“ (ab 25.12.2026)
+Nach Tests war der Spielbildschirm zu voll. V2 (zuerst nur online, mit
+`?ui=2`): grünes Feld, unten die eigenen Chips, antippen und nach oben
+wischen, Rest im Klappmenü oben rechts. Plan: design.md Kap. 16 (folgt).
+1. [x] Chips → Aktion (`src/v2/chipMath.js`, Tests) – 25.12.2026
+2. [x] Chip-Bilder aus Nano Banana aufbereitet (`public/chips/`,
+       `tools/prepare-chips.py`, Originale in `chip_design/`, nicht im Git)
+3. [x] Grünes Feld mit Chip-Leiste zum Ansehen – 25.12.2026 (Vorschau beim
+       Entwickeln: `npm run dev`, dann `/?preview=v2`)
+4. [x] Setzen: antippen, hochwischen, Magnet, Mitgehen-Knopf,
+       Doppel-Tipp = Check, Wisch nach unten = Fold – 25.12.2026, in der
+       Vorschau mit Mitspielern geprüft (`/?preview=v2&players=3`).
+       Noch nicht gegen den echten Server getestet.
+5. [ ] Wer dran ist: Leuchten am Rand, Chips der anderen fliegen in den Pot
+6. [x] **Small Blind, Big Blind und Dealer-Chip** auf dem Feld zeigen
+       (Wunsch 25.12.2026) – erledigt 25.12.2026: winzige Marken (Bilder
+       `button-*.webp`) in der Zeile „Deine Chips“ und neben dem Namen in
+       der Pille oben. Neues Anzeige-Feld `blinds` im Rechenkern →
+       **`game` muss neu hochgeladen werden**, sonst online nur der Dealer.
+7. [x] Klappmenü oben rechts: Spieler, Stand, Einstellungen, Karten-Info
+       – 25.12.2026. Einstellungen online: Rückgängig und Uhr (Admins),
+       Verlassen, Startseite, „Altes Design“.
+7a. [x] Wünsche nach erstem Blick (25.12.2026): Chip direkt vom Stapel
+       hochwischen, größere Chips (bis 72 px, je nach Anzahl Stapel),
+       Gesamtzahl immer klein unten, Runde in der Pille („Flop · Lea ist
+       dran“), Runden-Banner oben mit Dealer-Anweisung („Du bist Dealer“),
+       Spieler rechts am Rand als runde Bildchen mit Sprechblase (Check,
+       Call, Raise, All-In, Fold ohne Zahl) und Ring, wer dran ist.
+7b. [x] Nachfrage vor dem Setzen (25.12.2026): Hand hochwischen hebt sie an,
+       erst „Setzen“ schickt ab, „Zurück“ lässt die Chips in der Hand.
+       Tippen und Wischen auf einem Stapel sind gleich: Chip kommt in die
+       Hand, abgeschickt wird gesammelt. Mitgehen-Knopf bleibt ein Tipp.
+8. [ ] Showdown und Hand-Ende im grünen Stil
+9. [ ] design.md Kap. 16, Test mit echten Handys, dann V2 als Standard
+
 ## Launch-Backlog (Vorschlag 20.10.2026, noch zu priorisieren)
 
 **Muss vor Launch**

@@ -3,7 +3,7 @@ import * as engine from "../supabase/functions/_shared/engine.js";
 import { Confetti, BalanceView, SettleView } from "./Results.jsx";
 import { BuyInField, buyInLabel, parseAmount } from "./buyIn.jsx";
 import { common as T, labels, num } from "./text/de.js";
-import { IconClock } from "./ui/icons.jsx";
+import { IconClock, IconUndo } from "./ui/icons.jsx";
 import { playTurnSound } from "./device.js";
 import {
   Button, TwoTapButton, PauseButton, NoticeLine, HintLine, ExplainLine, ErrorBanner,
@@ -14,6 +14,9 @@ import {
   GameShell, TableHead, SeatTiles, SeatTile, tileState, ManageRow, RankingSlide, HandsSlide, LastAction, TableDock, HandEndTitle,
 } from "./ui/slides.jsx";
 import { ChipPile } from "./table/ChipStack.jsx";
+import { UI_V2 } from "./v2/flag.js";
+import Felt from "./v2/Felt.jsx";
+import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 
 /* Online-Tisch: Spielbildschirm. Jeder sieht denselben Tisch live, tippen
    darf jeder nur, was ihm zusteht – geprüft wird alles auf dem Server
@@ -437,6 +440,19 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
     </>
   );
 
+  const leaveAndHome = (
+    <>
+      {seated && (screen === "play" || screen === "handEnd") && (
+        <TwoTapButton style={{ marginBottom: 8 }} disabled={busy} armed={armLeave} onArm={() => setArmLeave(true)}
+          onConfirm={() => { setArmLeave(false); send({ action: "leave" }); }} confirmLabel={T.leaveMeConfirm}>
+          {T.leaveMe}
+        </TwoTapButton>
+      )}
+      <Button onClick={onHome}>{T.toStartKeepSeat}</Button>
+      {seated && <HintLine>{T.pauseFromNext}</HintLine>}
+    </>
+  );
+
   // Slide „Spieler“ (13.5): ersetzt das Sheet „Spielerverwaltung“
   const canMove = isAdmin && seated && (screen === "play" || screen === "handEnd");
   const playersSlide = (
@@ -481,41 +497,69 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
         })}
       </div>
       {errorBox}
-      {seated && (screen === "play" || screen === "handEnd") && (
-        <TwoTapButton style={{ marginBottom: 8 }} disabled={busy} armed={armLeave} onArm={() => setArmLeave(true)}
-          onConfirm={() => { setArmLeave(false); send({ action: "leave" }); }} confirmLabel={T.leaveMeConfirm}>
-          {T.leaveMe}
-        </TwoTapButton>
+      {/* In Version 2 stehen Verlassen und Startseite unter „Einstellungen“ */}
+      {!UI_V2 && leaveAndHome}
+      {!UI_V2 && (
+        <>
+          <Button className={`chipsToggle ${chipsOn ? "on" : ""}`} aria-pressed={chipsOn}
+            onClick={() => { storeChips(!chipsOn); setChipsOn(!chipsOn); }}>{T.chipsToggle}</Button>
+          <HintLine>{T.chipsToggleHint}</HintLine>
+          <div style={{ marginTop: 12 }}><TryV2Button /></div>
+        </>
       )}
-      <Button onClick={onHome}>{T.toStartKeepSeat}</Button>
-      {seated && <HintLine>{T.pauseFromNext}</HintLine>}
-      <Button className={`chipsToggle ${chipsOn ? "on" : ""}`} aria-pressed={chipsOn}
-        onClick={() => { storeChips(!chipsOn); setChipsOn(!chipsOn); }}>{T.chipsToggle}</Button>
-      <HintLine>{T.chipsToggleHint}</HintLine>
     </>
   );
 
+  // Version 2 (?ui=2, design.md Kap. 16): während gesetzt wird, nur das grüne Feld
+  const v2 = UI_V2 && screen === "play";
+
   return (
     <>
+      {v2 && (
+        <Felt game={game} turn={turn} myTurn={myTurn} mine={mine} pot={pot} toCall={toCall} sb={sbNow}
+          dealerId={players[dealer]?.id} blinds={game.blinds} onAct={act} busy={busy}
+          panels={{
+            players: playersSlide,
+            ranking: <RankingSlide players={players} handNum={handNum} screen={screen} beerEvery={settings.beerEvery} settings={settings} />,
+            settings: (
+              <SettingsPanel>
+                {isAdmin && seated && (
+                  <>
+                    <Button disabled={busy} onClick={() => send({ action: "undo" })}><IconUndo />{T.undo}</Button>
+                    {turn && (
+                      <Button disabled={busy} onClick={() => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
+                        {!clockRuns && <IconClock />}{clockRuns ? T.clockStop : T.clockStart(myTurn ? T.clockYou : turn.name)}
+                      </Button>
+                    )}
+                  </>
+                )}
+                {leaveAndHome}
+              </SettingsPanel>
+            ),
+            hands: <HandsSlide />,
+          }}
+          banner={(offline || error) && <ErrorBanner>{offline ? T.offline : error}</ErrorBanner>} />
+      )}
       {/* 5.4 B: ich bin dran – Rahmen in meiner Farbe */}
-      {myTurn && <SeatFrame color={turn.color} />}
-      <GameShell tab={tab} onTab={(t) => { setArmLeave(false); setTab(t); }} locked={raiseOpen}
+      {!v2 && myTurn && <SeatFrame color={turn.color} />}
+      {!v2 && <GameShell tab={tab} onTab={(t) => { setArmLeave(false); setTab(t); }} locked={raiseOpen}
         banner={offline && <ErrorBanner>{T.offline}</ErrorBanner>}
         slides={{
           players: playersSlide,
           table: tableSlide,
           ranking: <RankingSlide players={players} handNum={handNum} screen={screen} beerEvery={settings.beerEvery} settings={settings} />,
           hands: <HandsSlide />,
-        }} />
+        }} />}
 
-      {announce && (
+      {/* Version 2 zeigt Handstart und Runden als eigenen Banner im Feld */}
+      {!v2 && announce && (
         <div className="announce" onClick={() => setAnnounce(null)}>
           <h1>{announce.title}</h1>
           {/* Vor dem Flop gibt es nur die Handstart-Ansage: dort steht der Dealer (4.13) */}
           {announce.hint && <p>{phase === 0 && <SeatChip color={players[dealer]?.color} size={32} />}{announce.hint}</p>}
         </div>
       )}
-      <PhaseBanner banner={banner} />
+      {!v2 && <PhaseBanner banner={banner} />}
       {inviteOpen && (
         <Sheet title={T.inviteTitle(session.code)} onClose={() => setInviteOpen(false)}>
           <InviteCard code={session.code} />

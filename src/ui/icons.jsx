@@ -44,3 +44,9 @@ export const IconShare = () => (
 export const IconCheck = () => (
   <Svg><path d="M4.5 12.5 9.5 17.5 19.5 6.5" /></Svg>
 );
+export const IconGear = () => (
+  <Svg><circle cx="12" cy="12" r="3" /><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /><circle cx="12" cy="12" r="6.5" /></Svg>
+);
+export const IconChevronDown = () => (
+  <Svg><path d="M6 9.5 12 15.5 18 9.5" /></Svg>
+);

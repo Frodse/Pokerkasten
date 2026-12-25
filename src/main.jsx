@@ -6,11 +6,18 @@ import "@fontsource/instrument-sans/latin-400.css";
 import "@fontsource/instrument-sans/latin-600.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/v2.css";
+import { lazy, Suspense } from "react";
 import PokerKasten from "./App.jsx";
+
+// Nur beim Entwickeln (npm run dev): /?preview=v2 zeigt Version 2 mit einem
+// gerechneten Spielstand, ohne Server. In der fertigen App nicht enthalten.
+const preview = import.meta.env.DEV && new URLSearchParams(window.location.search).get("preview");
+const Preview = preview === "v2" ? lazy(() => import("./v2/Preview.jsx")) : null;
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <PokerKasten />
+    {Preview ? <Suspense fallback={null}><Preview /></Suspense> : <PokerKasten />}
   </StrictMode>
 );
 

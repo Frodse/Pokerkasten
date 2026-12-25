@@ -167,6 +167,9 @@ Function `game` vor jedem Zug (16.10.2026).
   `lastAction`, `last`, `won`), muss `game` neu hochgeladen werden, sonst
   fehlt online die Zeile „Lea erhöht auf 40“. Die App läuft auch ohne.
   Hochgeladen am 20.10.2026.
+  25.12.2026: neues Anzeige-Feld `blinds` ({sb, bb} als Spieler-id) für die
+  Marken in Version 2. Ohne neues Hochladen zeigt V2 online nur den Dealer.
+  Noch nicht hochgeladen.
 
 ## Nicht in Scope (Phase 1)
 Konten, Statistiken über Sessions hinweg, Echtgeld, mehrere

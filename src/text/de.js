@@ -371,3 +371,57 @@ export const HANDS = [
   { n: "Ein Paar (Pair)", d: "2 gleiche Werte", c: [["10","♠"],["10","♥","r"],["K","♦","r","dim"],["7","♣","","dim"],["2","♠","","dim"]] },
   { n: "High Card", d: "Nichts davon – höchste Karte zählt", c: [["A","♠"],["Q","♦","r","dim"],["9","♣","","dim"],["6","♥","r","dim"],["3","♠","","dim"]] },
 ];
+
+/* Version 2: Spielbildschirm „Filz und Chips“ (docs/design.md Kap. 16) */
+export const v2 = {
+  pot: "Pot",
+  toCall: (amt) => `${num(amt)} zum Mitgehen`,
+  noBet: "Nichts zu zahlen",
+  yourTurn: "Du bist dran",
+  isTurn: (name) => `${name} ist dran`,
+  yourChips: (amt) => `Deine Chips: ${num(amt)}`,
+  spectator: "Du schaust zu.",
+  // Chipwert auf dem Chip, kurz genug für die Mitte
+  chipValue: (v) => (v >= 1e6 ? `${num(+(v / 1e6).toFixed(1))}M` : v >= 1e4 ? `${num(+(v / 1e3).toFixed(1))}K` : `${v}`),
+  chipsMore: (n) => `×${n}`,
+  role: { dealer: "Dealer", sb: "Small Blind", bb: "Big Blind" },
+  // Setzen (Kap. 16): was aus den gewählten Chips wird
+  betCall: "Mitgehen",
+  betOpen: (amt) => `Setzen: ${num(amt)}`,
+  betRaise: (amt) => `Erhöhen auf ${num(amt)}`,
+  betAllIn: "All-In",
+  betNeedCall: (amt) => `${num(amt)} zum Mitgehen`,
+  betNeedMin: (amt) => `Mindestens ${num(amt)}`,
+  swipeUp: "Nach oben wischen",
+  confirmBet: "Setzen",
+  tapBack: "Antippen legt zurück",
+  callButton: (amt, allIn) => (allIn ? `Mitgehen ${num(amt)} (All-In)` : `Mitgehen ${num(amt)}`),
+  checkButton: "Check",
+  pickHint: "Chips antippen, dann nach oben wischen",
+  foldPull: "Weiter ziehen zum Aussteigen",
+  foldRelease: "Loslassen = Aussteigen",
+  noCheck: (amt) => `Check geht nicht – ${num(amt)} zum Mitgehen`,
+  wait: "Moment …",
+  // Spieler am Rand: letzter Zug als Sprechblase, ohne Zahl
+  move: { check: "Check", call: "Call", raise: "Raise", fold: "Fold", allIn: "All-In" },
+  initials: (name) => name.trim().slice(0, 2),
+  seatLabel: (name, move, turn) => [name, move, turn && "ist dran"].filter(Boolean).join(", "),
+  youDealer: "Du bist Dealer",
+  turnWithPhase: (phase, who) => `${phase} · ${who}`,
+  // Klappmenü oben rechts
+  menuOpen: "Menü öffnen",
+  menuClose: "Menü schließen",
+  menu: { players: "Spieler", ranking: "Stand", settings: "Einstellungen", hands: "Karten-Info" },
+  back: "Zurück",
+  settingsTitle: "Einstellungen",
+  oldDesign: "Altes Design",
+  tryNew: "Neue Version testen (Beta)",
+  tryNewOn: "Neue Version ist an",
+  tryNewHint: "Gilt nur auf diesem Handy und nur am Online-Tisch während der Setzrunden. Zurück über Menü → Einstellungen → Altes Design.",
+  oldDesignHint: "Zurück zum bisherigen Spielbildschirm, auf diesem Handy. Mit ?ui=2 im Link wieder zu Version 2.",
+  playersTitle: "Spieler",
+  you: "du",
+  previewNote: "Vorschau: hier stehen online die Knöpfe für Pause, Admin und Einladen.",
+
+  yourRoles: (list) => `Du bist ${list}`,
+};

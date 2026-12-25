@@ -12,7 +12,11 @@ function serviceWorker() {
     enforce: "post",
     generateBundle(_, bundle) {
       const built = Object.keys(bundle).filter((f) => f !== "index.html" && !f.endsWith(".map"));
-      const pub = readdirSync("public").filter((f) => !f.startsWith("."));
+      // auch Unterordner (public/chips/…), nur Dateien, keine versteckten
+      const walk = (dir) => readdirSync(dir, { withFileTypes: true })
+        .filter((e) => !e.name.startsWith("."))
+        .flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
+      const pub = walk("public").map((f) => f.slice("public/".length));
       const files = ["/", ...[...built, ...pub].map((f) => `/${f}`)];
       const version = createHash("sha256").update(files.join("\n")).digest("hex").slice(0, 10);
       const source = readFileSync("src/sw.js", "utf8")

@@ -12,7 +12,9 @@
      screen, players, dealer, phase, cur, curBet, minRaise, handNum,
      notice, runout, pots, potIdx, winnersSel, handResult,
      announce (Vollbild-Ansage {title, hint} oder null),
-     lastAction (letzte Aktion dieser Hand {id, kind, to, allIn} oder null)
+     lastAction (letzte Aktion dieser Hand {id, kind, to, allIn} oder null),
+     blinds (wer in dieser Hand die Blinds gesetzt hat {sb, bb} als Spieler-id,
+       nur Anzeige für die Marken in Version 2)
    Einstellungen (settings): { sb, blindUp, startChips, buyInEuro }
 
    Spieler haben zusätzlich buyIn (insgesamt eingekaufte Chips). Wer den Tisch
@@ -157,6 +159,7 @@ export function beginHand(state, psIn, dealerIdx, hNum, settings) {
     handNum: hNum,
     runout: false,
     lastAction: null,
+    blinds: { sb: ps[sbIdx].id, bb: ps[bbIdx].id }, // nur Anzeige (V2-Marken)
     notice: `Blinds gesetzt · SB ${ps[sbIdx].name} (${sbH}) · BB ${ps[bbIdx].name} (${bbH})`,
     announce: { title: `Hand #${hNum}`, hint: `${ps[dealerIdx].name} mischt und gibt jedem 2 Karten · Blinds ${sbH}/${bbH}` },
     screen: "play",

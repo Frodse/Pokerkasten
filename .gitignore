@@ -4,3 +4,4 @@ dist
 .claude/
 .env
 supabase/.temp/
+chip_design/
