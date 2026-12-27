@@ -1,0 +1,23 @@
+/* Spielspaß (spielspass/konzept.md): Schicht über dem V3-Tisch.
+   Keine neuen Farben oder Schriften. */
+
+/* ein Canvas für alle Teilchen, über Tisch und Kasten, unter Banner und Menü */
+.v3 .funFx { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; }
+
+/* Check: zwei Ringe, die sich ausbreiten */
+.v3 .funRing {
+  position: absolute; z-index: 5; width: 68px; height: 68px; box-sizing: border-box;
+  border-radius: 50%; border: 4px solid var(--ink); pointer-events: none;
+}
+
+/* neue Karten drehen sich nacheinander um (0,4 s) */
+.v3center .cards span.flip { animation: funFlip .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+@keyframes funFlip { from { transform: rotateY(90deg) translateY(-14px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .v3center .cards span.flip { animation: none; }
+  .v3 .funRing { display: none; }
+}
+
+/* Tisch-Anzeige: Ton-Schalter unten links, gegenüber von „Trennen“ */
+.tdSound { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; opacity: .75; }

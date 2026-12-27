@@ -8,6 +8,7 @@ import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/v2.css";
 import "./styles/v3.css";
+import "./styles/fun.css";
 import { lazy, Suspense } from "react";
 import PokerKasten from "./App.jsx";
 

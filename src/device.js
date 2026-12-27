@@ -35,7 +35,7 @@ export function useWakeLock(on) {
    still. */
 let audio = null;
 
-function audioContext() {
+export function audioContext() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
   if (!audio) audio = new Ctx();
@@ -61,7 +61,11 @@ export function useAudioUnlock() {
   }, []);
 }
 
+// Ton-Einstellung „aus“ (src/fun/sound.js) gilt auch für den eigenen Zug
+const soundOff = () => { try { return window.localStorage.getItem("pokerkasten-sound") === "off"; } catch (e) { return false; } };
+
 export function playTurnSound() {
+  if (soundOff()) return;
   try {
     const ctx = audioContext();
     if (!ctx || ctx.state !== "running") return;

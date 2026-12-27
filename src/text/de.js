@@ -572,3 +572,10 @@ export const v3 = {
   menu: { ranking: "Stand", players: "Spieler", settings: "Einstellungen", hands: "Karten-Info" },
   backToTable: "Zurück zum Tisch",
 };
+
+// Spielspaß (spielspass/konzept.md): Ton-Einstellung pro Gerät
+export const fun = {
+  sound: { me: "nur ich", table: "ganzer Tisch", off: "aus" },
+  soundItem: (mode) => `Ton: ${mode}`,
+  soundLabel: (mode) => `Ton: ${mode}. Tippen zum Umschalten`,
+};

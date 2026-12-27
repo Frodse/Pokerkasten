@@ -9,6 +9,8 @@ import { useReducedMotion } from "../ui/slides.jsx";
 import { ChipPile } from "./ChipStack.jsx";
 import { potShares } from "./chips.js";
 import { deriveEvents } from "./events.js";
+import { useFunSound } from "../fun/useFunSound.js";
+import { fun as FT } from "../text/de.js";
 
 /* Tisch-Anzeige (docs/design.md Kap. 14): ein zusätzliches Gerät in der
    Mitte des Tisches. Es ist kein Spieler, belegt keinen Platz und kann
@@ -35,6 +37,7 @@ export default function TableDisplay({ sessionId, onDisconnect }) {
   const game = session?.state?.game ?? null;
   const settings = session?.state?.settings ?? { sb: 10, blindUp: 0, beerEvery: 0, volume: "quiet", startChips: 1000, buyInEuro: 10 };
   const loud = settings.volume === "loud";
+  const [soundMode, cycleSound] = useFunSound(game); // Spielspaß: Töne, pro Gerät abschaltbar
 
   // Ansagen und Momente wie auf den Handys, aber nichts Altes beim Verbinden
   const [announce, setAnnounce] = useState(null);
@@ -123,6 +126,9 @@ export default function TableDisplay({ sessionId, onDisconnect }) {
       {offBanner}
       <TableView game={game} settings={settings} events={events} />
       {disconnect}
+      <button type="button" className="btn small tdSound" aria-label={FT.soundLabel(FT.sound[soundMode])} onClick={cycleSound}>
+        {FT.soundItem(FT.sound[soundMode])}
+      </button>
       {announce && (
         <div className="announce" onClick={() => setAnnounce(null)}>
           <h1>{announce.title}</h1>

@@ -3,6 +3,18 @@
 Letzte Aktualisierung: 27.12.2026
 
 ## Wo wir stehen
+- **Spielspaß, Schritt 1 (27.12.2026, Branch `spielspass`):** nach
+  `spielspass/konzept.md` Kap. 2 und aus Kap. 3 Einsätze, Blinds, Check, neue
+  Karten, kleiner Sieg und Ton, nur in V3. Code in `src/fun/` (Merker
+  `track.js` mit Tests in `tests/fun.test.js`, ein Canvas `canvas.js`, Töne
+  `sound.js`), Styles in `src/styles/fun.css`. Ton pro Gerät im V3-Menü:
+  „nur ich“ (Standard), „ganzer Tisch“, „aus“ („aus“ gilt auch für den Ton
+  zum eigenen Zug). Die Tisch-Anzeige spielt dieselben Töne ohne Animation,
+  Schalter unten links: „ganzer Tisch“ (Standard) oder „aus“. Das alte
+  Konfetti am Hand-Ende ist in V3 ersetzt; das All-in-Overlay bleibt, bis
+  Schritt 2 das neue „ALL-IN“ bringt. Undo derselben Aktion und erneutes
+  Ausführen zeigt den Effekt nicht noch einmal (gleicher Schlüssel). Ansehen:
+  `npm run dev`, `/?preview=v3`. Am Handy und online noch nicht getestet.
 - **Version 3, Schritt 1 (27.12.2026, Branch `v3`):** Spielbildschirm „Ein
   Licht am Tisch“ für die Setzrunden am Online-Tisch nach `v3/konzept.md`.
   Einschalten pro Handy mit `?ui=3` im Link, zurück über Menü →

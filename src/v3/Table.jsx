@@ -5,7 +5,6 @@ import { useReducedMotion } from "../ui/slides.jsx";
 import { Panel } from "../v2/Menu.jsx";
 import { Button } from "../ui/components.jsx";
 import { IconClock } from "../ui/icons.jsx";
-import { Confetti } from "../Results.jsx";
 import { BuyInField, buyInLabel, parseAmount } from "../buyIn.jsx";
 import { playTurnSound } from "../device.js";
 import { PHASES, active, alive, blindsFor, blockedReason, canRaise, opponentCanBet, validateAction } from "../../supabase/functions/_shared/engine.js";
@@ -15,6 +14,9 @@ import {
 } from "./betMath.js";
 import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner, uncalled } from "./handMath.js";
 import { lockSince, tapOpen } from "./tapLock.js";
+import { useFun } from "../fun/useFun.js";
+import { useSoundSetting } from "../fun/sound.js";
+import { fun as FT } from "../text/de.js";
 
 /* Version 3 „Ein Licht am Tisch“ (v3/konzept.md), Schritt 1 und 2:
    Setzrunden, Showdown und Hand-Ende.
@@ -129,6 +131,9 @@ export default function Table({
   const known = memo.current.hand === game.handNum ? memo.current : null;
   const H = stageHeight(seats.length);
   const { b: bb } = blindsFor(game.handNum, settings);
+  // Spielspaß (spielspass/konzept.md): fliegende Chips, Klopfen, Karten, kleiner Sieg, Ton
+  const fun = useFun({ game, mine, rootRef: root, reduced, sb });
+  const [soundMode, cycleSound] = useSoundSetting();
 
   // Neuer Zug, neue Straße oder neuer Stack: Auswahl zurücksetzen
   const turnKey = `${game.handNum}:${game.phase}:${game.cur}:${game.curBet}:${mine.chips}:${myTurn}`;
@@ -268,6 +273,8 @@ export default function Table({
     if (!ready) return;
     if (toCall > 0) { say(T.noCheck(toCall)); return; }
     if (to !== null) { say(T.raiseFirst); return; }
+    const r = root.current?.getBoundingClientRect();
+    if (r && !validateAction(game, "check")) fun.localCheck(tap.x - r.left, tap.y - r.top);
     send("check");
   }
 
@@ -413,7 +420,7 @@ export default function Table({
 
   const stripe = stripeOf(mine.color);
   const shares = end ? known?.shares ?? [] : potShares(players);
-  const potShown = show ? curPot?.amt ?? 0 : end ? outcome.total : pot;
+  const potShown = fun.pot ?? (show ? curPot?.amt ?? 0 : end ? outcome.total : pot);
   const gripLeft = `clamp(0px, calc(${(frac * 100).toFixed(2)}% - 20px), calc(100% - 40px))`;
 
   return (
@@ -477,7 +484,7 @@ export default function Table({
           }
           const Tag = !onTap ? "div" : lockKey !== undefined ? LockButton : "button";
           return (
-            <Tag key={p.id} type={onTap ? "button" : undefined} {...(lockKey !== undefined ? { lockKey } : {})} onClick={onTap ?? undefined} aria-pressed={pressed}
+            <Tag key={p.id} data-seat={p.id} type={onTap ? "button" : undefined} {...(lockKey !== undefined ? { lockKey } : {})} onClick={onTap ?? undefined} aria-pressed={pressed}
               disabled={onTap ? busy : undefined}
               className={`v3seat ${off ? "off" : ""} ${isTurn ? "turn" : ""} ${ring ? "picked" : ""} ${small ? "small" : ""} ${onTap ? "pick" : ""}`}
               style={{ left: x, top: y, "--c": colorVar(p.color) }}
@@ -502,7 +509,11 @@ export default function Table({
 
         <div className="v3center">
           <div className="cards" role="img" aria-label={T.cards(PHASES[game.phase], shown)}>
-            {[0, 1, 2, 3, 4].map((i) => <span key={i} className={i < shown ? "on" : ""} />)}
+            {[0, 1, 2, 3, 4].map((i) => {
+              const turning = fun.flip && i < shown && i >= fun.flip.from && i < fun.flip.to;
+              return <span key={i} className={`${i < shown ? "on" : ""} ${turning ? "flip" : ""}`}
+                style={turning ? { animationDelay: `${(i - fun.flip.from) * 120}ms` } : undefined} />;
+            })}
           </div>
           <div className="potLbl">{show ? T.potName(potLabel) : end ? T.inPot : T.pot}</div>
           <div className={`pot v3num ${potShown > 9999 ? "long" : ""}`}>{num(potShown)}</div>
@@ -530,7 +541,7 @@ export default function Table({
           <div className="top">
             <div className="mineStack">
               <span>{cost ? T.youBetLbl : T.yourChips}</span>
-              <span className="v3num n">{num(cost || mine.chips)}</span>
+              <span className="v3num n">{num(cost || (fun.stack ?? mine.chips))}</span>
               {mine.id === dealerId && <span className="d v3num" aria-label={T.dealer}>D</span>}
             </div>
             <div className="right">
@@ -679,7 +690,7 @@ export default function Table({
         </div>
       </div>
 
-      {end && settings.volume === "loud" && <Confetti seed={game.handNum} />}
+      <canvas ref={fun.canvasRef} className="funFx" aria-hidden="true" />
       {banner}
       {banner2 && (
         <div className="v3banner" key={banner2.key} role="status" aria-live="polite">
@@ -696,6 +707,9 @@ export default function Table({
             {["ranking", "players", "settings", "hands"].filter((key) => panels?.[key]).map((key) => (
               <button type="button" key={key} className="item" onClick={() => { setMenu(false); setPanel(key); }}>{T.menu[key]}</button>
             ))}
+            <button type="button" className="item" aria-label={FT.soundLabel(FT.sound[soundMode])} onClick={cycleSound}>
+              {FT.soundItem(FT.sound[soundMode])}
+            </button>
           </div>
           <button type="button" className="back" onClick={() => setMenu(false)}>{T.backToTable}</button>
         </div>
