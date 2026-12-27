@@ -13,7 +13,8 @@ import {
   seatTag, lastEvent, potShares, stripeOf,
 } from "./betMath.js";
 import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner, uncalled } from "./handMath.js";
-import { lockSince, tapOpen } from "./tapLock.js";
+// Knöpfe im unteren Kasten und Rebuy am Sitz: Sperre gegen Doppeltipp (src/ui/tapLock.js)
+import LockButton from "../ui/LockButton.jsx";
 import { useFun } from "../fun/useFun.js";
 import FunMoment, { FunWave } from "../fun/FunMoment.jsx";
 import { useSoundSetting } from "../fun/sound.js";
@@ -73,17 +74,6 @@ const Edge = ({ c, st, o, className = "", style }) => (
   <span className={`v3edge ${className}`} style={{ "--c": c, "--st": st, "--o": `${o}px`, ...style }} />
 );
 
-// Knopf im unteren Kasten und Rebuy am Sitz: reagiert erst LOCK_MS nach dem Erscheinen und nach
-// jedem Sprung von `lockKey` auf einen neuen Wert (z. B. „Wirklich?“), siehe tapLock.js
-function LockButton({ lockKey = "", onClick, ...rest }) {
-  const since = useRef(0);
-  const prev = useRef(undefined);
-  useLayoutEffect(() => {
-    since.current = lockSince(since.current, prev.current, lockKey, performance.now());
-    prev.current = lockKey;
-  }, [lockKey]);
-  return <button type="button" {...rest} onClick={(e) => { if (tapOpen(since.current, performance.now())) onClick?.(e); }} />;
-}
 
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,

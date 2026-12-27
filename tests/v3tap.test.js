@@ -1,7 +1,7 @@
 // Version 3 (v3/konzept.md 4 und 5): Sperre neuer Knöpfe im unteren Kasten
 // und Gewinner-Auswahl im Showdown. Nur die Rechnung, ohne Browser.
 import { describe, it, expect } from "vitest";
-import { LOCK_MS, tapOpen, lockSince } from "../src/v3/tapLock.js";
+import { LOCK_MS, tapOpen, lockSince } from "../src/ui/tapLock.js";
 import { pickWinner, leaveSplit } from "../src/v3/handMath.js";
 
 // spielt die Effekte von TrayButton nach: Wechsel von lockKey, dann Tipps
