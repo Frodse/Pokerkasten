@@ -141,34 +141,46 @@ Kommt schon jetzt, weil sich Abende ohne Mitschrift später nicht auswerten lass
 
 Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 
-- [ ] **E1 V3 wird Standard.** Zuerst ehrliche Liste, was V3 und dem neuen Menü gegenüber V1 fehlt, und Kleines davon beheben.
+- [!] **E1 V3 wird Standard.** Zuerst ehrliche Liste, was V3 und dem neuen Menü gegenüber V1 fehlt, und Kleines davon beheben.
       Dann V3 als Voreinstellung, `?ui=1` bleibt Notausgang. Das lokale Spiel bleibt V1.
       *Fertig, wenn:* ein Handy ohne gespeicherte Wahl V3 zeigt und keine Funktion aus design.md 2.3 bis 2.10 fehlt.
-- [ ] **S3 Auswertung.** Reine Funktionen für die Werte aus `docs/statistiken.md` Kap. 3 (VPIP, PFR, Aggression, Showdown,
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **S3 Auswertung.** Reine Funktionen für die Werte aus `docs/statistiken.md` Kap. 3 (VPIP, PFR, Aggression, Showdown,
       ohne Showdown) und größter Pot, beste Serie, Comeback, All-in-König aus Kap. 4. 3-Bet und ATS rechnen, noch nicht zeigen.
       *Fertig, wenn:* jeder Wert einen von Hand nachgerechneten Test hat, auch für „noch keine Daten“.
-- [ ] **S4 Abend-Ende (Server).** `spielspass/konzept.md` Kap. 6 und Titel aus `docs/statistiken.md` Kap. 4 in einem Ablauf: Sieger,
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **S4 Abend-Ende (Server).** `spielspass/konzept.md` Kap. 6 und Titel aus `docs/statistiken.md` Kap. 4 in einem Ablauf: Sieger,
       ein Titel pro Person mit Beweiszahl, Koffer, dann Abrechnung. Das Protokoll liefert `game` erst nach dem Abend-Ende und nur
       an Leute vom Tisch.
       *Fertig, wenn:* kein Titel Euro nennt und es ohne Protokoll beim einfachen Siegerbild bleibt.
-- [ ] **S5 Deine Werte.** Im Tab Abende, über mehrere Abende, auf dem Handy gespeichert. Unter 30 Händen „noch zu früh“.
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **S5 Deine Werte.** Im Tab Abende, über mehrere Abende, auf dem Handy gespeichert. Unter 30 Händen „noch zu früh“.
       Löschbar über „Meine Daten löschen“.
       *Fertig, wenn:* Werte während des laufenden Abends nirgends für andere sichtbar sind.
-- [ ] **D5 Würfe.** `spielspass/konzept.md` Kap. 4: Tomate, Rose, Konfetti über Supabase Broadcast. Aktuelle Supabase-Doku lesen und
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **D5 Würfe.** `spielspass/konzept.md` Kap. 4: Tomate, Rose, Konfetti über Supabase Broadcast. Aktuelle Supabase-Doku lesen und
       nötige Dashboard-Einstellung unter „Von dir“ eintragen.
       *Fertig, wenn:* nie jemand am Zug getroffen wird, höchstens ein Wurf alle 2 s zählt und Unbekanntes verworfen wird.
-- [ ] **D6 Würfeln (Server).** Kap. 5. Zuerst `docs/minispiele.md`: wo das Spiel im Stand liegt, wer was darf, Undo,
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **D6 Würfeln (Server).** Kap. 5. Zuerst `docs/minispiele.md`: wo das Spiel im Stand liegt, wer was darf, Undo,
       Verbindungsabbruch, alte App-Versionen. Jedes Spiel liefert ein einheitliches Ergebnis (Spiel, Beteiligte, Werte, Gewinner).
       Steht oben „Minispiele nein“, D6 bis D8 als BLOCKIERT markieren.
       *Fertig, wenn:* „Bereit“ weiter funktioniert, niemand über 10 s wartet und Undo nicht neu würfelt.
-- [ ] **D7 Blitz (Server).** Wie D6. Jedes Handy misst ab seinem eigenen Licht, unter 100 ms ist zu früh.
-- [ ] **D8 Glücksrad (Server).** Wie D6. Startet nie von selbst, zählt keine Getränke pro Person.
-- [ ] **S6 Spaß-Statistik.** Ergebnisse aus D5 bis D8 in Titel und „Deine Werte“ aufnehmen (`docs/statistiken.md` Kap. 4).
-- [ ] **N3 Konto ohne E-Mail, nur Plan.** `docs/konto-plan.md`: anonyme Anmeldung bei Supabase, Abende auf neuem Handy,
+      **BLOCKIERT:** wie oben, zusätzlich: Minispiele ja oder nein? (Bei „nein“ fallen D6 bis D8 weg.)
+- [!] **D7 Blitz (Server).** Wie D6. Jedes Handy misst ab seinem eigenen Licht, unter 100 ms ist zu früh.
+      **BLOCKIERT:** wie oben, zusätzlich: Minispiele ja oder nein? (Bei „nein“ fallen D6 bis D8 weg.)
+- [!] **D8 Glücksrad (Server).** Wie D6. Startet nie von selbst, zählt keine Getränke pro Person.
+      **BLOCKIERT:** wie oben, zusätzlich: Minispiele ja oder nein? (Bei „nein“ fallen D6 bis D8 weg.)
+- [!] **S6 Spaß-Statistik.** Ergebnisse aus D5 bis D8 in Titel und „Deine Werte“ aufnehmen (`docs/statistiken.md` Kap. 4).
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **N3 Konto ohne E-Mail, nur Plan.** `docs/konto-plan.md`: anonyme Anmeldung bei Supabase, Abende auf neuem Handy,
       gemeinsame Runden mit Einladen, Kosten, Datenschutz. Dazu wer welche Tische lesen darf: Heute erlaubt die Datenbank
       das Lesen aller Tische und Namen auch ohne Code. Nichts bauen.
-- [ ] **N4 App Store, nur Plan.** `menue/prompts.md` Schritt 6 nach `docs/appstore-plan.md`. Nichts bauen.
-- [ ] **A2 Abgabe.** Wie A1.
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **N4 App Store, nur Plan.** `menue/prompts.md` Schritt 6 nach `docs/appstore-plan.md`. Nichts bauen.
+      **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
+- [!] **A2 Abgabe.** Wie A1.
+      **BLOCKIERT:** baut auf den blockierten Aufgaben davor auf.
 
 ---
 
@@ -188,14 +200,19 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 
 ## Von dir
 
-- [ ] Datenschutztext, Impressum und Ziel für Feedback (E-Mail oder WhatsApp), Pflicht vor dem öffentlichen Start.
-- [ ] Server-Befehle aus `docs/abgabe.md` ausführen.
-- [ ] Mit echten Handys testen, automatisch geht das nicht: Ton am iPhone, 10 Minuten Standby, WLAN-Wechsel, QR-Scan.
-- [ ] Aus `docs/status.md` übernommen (UX-Runde 20.10.): Uhrzeit-Leiste bleibt online dunkel, Banner lang genug,
+- [!] Datenschutztext, Impressum und Ziel für Feedback (E-Mail oder WhatsApp), Pflicht vor dem öffentlichen Start.
+      **BLOCKIERT:** braucht dich: Bitte die Texte für Datenschutz und Impressum und ein Ziel für Feedback (E-Mail oder WhatsApp-Nummer) liefern, dann kommen sie unter Ich.
+- [!] Server-Befehle aus `docs/abgabe.md` ausführen.
+      **BLOCKIERT:** braucht dich: Befehle stehen in `docs/abgabe.md` (Datenbank, dann `game`, dann App). Hochladen macht laut Arbeitsregeln nur der Nutzer.
+- [!] Mit echten Handys testen, automatisch geht das nicht: Ton am iPhone, 10 Minuten Standby, WLAN-Wechsel, QR-Scan.
+      **BLOCKIERT:** braucht dich und echte Geräte; Testliste in `docs/abgabe.md`.
+- [!] Aus `docs/status.md` übernommen (UX-Runde 20.10.): Uhrzeit-Leiste bleibt online dunkel, Banner lang genug,
       „In WhatsApp teilen“, „App installieren“ bzw. Anleitung, Knöpfe am Daumen.
-- [ ] Aus `docs/status.md` übernommen: am echten Spieleabend mit mehreren Handys ausprobieren, online mit 2–3 Handys
+      **BLOCKIERT:** braucht dich und echte Geräte.
+- [!] Aus `docs/status.md` übernommen: am echten Spieleabend mit mehreren Handys ausprobieren, online mit 2–3 Handys
       gegen den echten Server (alte und neue Oberfläche gemischt am selben Tisch), Wischgefühl mit einer Hand,
       versehentliches Folden, Größe der Marken und Bildchen.
+      **BLOCKIERT:** braucht dich, den Spieleabend und mehrere Handys.
 
 ## Ideen (nicht bauen)
 
