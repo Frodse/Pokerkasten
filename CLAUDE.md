@@ -23,6 +23,8 @@ in normalem Deutsch, bevor du sie umsetzt — nicht danach.
 
 ## Design
 Verbindlich ist docs/design.md. Änderungen am Design nur nach Rückfrage.
+Version 2 des Spielbildschirms (online, Beta) folgt docs/design.md Kap. 16;
+ansehen ohne Server mit `npm run dev` und `/?preview=v2&players=3`.
 Alles wird am Handy bedient, oft mit einer Hand und leicht betrunken.
 Große Tap-Flächen, keine Dialoge mit kleinen Schließen-Kreuzen.
 

@@ -13,13 +13,20 @@ Mitte, nur lesend). Design nach `docs/design.md` umgesetzt, Spielbildschirm
 als Slides mit Tab-Leiste. Startet nach dem ersten Öffnen auch ohne Internet,
 lässt sich auf den Homescreen legen.
 
+**Neu (Beta, 25.12.2026):** Version 2 des Spielbildschirms für den
+Online-Tisch: grünes Pokerfeld, die eigenen Chips in die Hand nehmen und
+nach oben in den Pot wischen, Spieler als Bildchen am Rand, alles andere im
+Klappmenü. Einschalten pro Handy über „Neue Version testen (Beta)“ auf der
+Startseite. Beschreibung in `docs/design.md` Kap. 16.
+
 Aktueller Stand und nächste Schritte: `docs/status.md`
 
 ## Dokumentation
 - `docs/spielregeln.md` — komplette Spiellogik der Single-Device-Version.
   Über Monate am echten Tisch getestet. Grundlage für den Nachbau.
 - `docs/architektur.md` — Datenmodell und Entscheidungen für den Multiplayer
-- `docs/design.md` — verbindliche Gestaltung der Oberfläche
+- `docs/design.md` — verbindliche Gestaltung der Oberfläche, Kap. 16 für
+  Version 2
 - `CLAUDE.md` — Arbeitsanweisung für Claude Code
 
 ## Stack
@@ -28,17 +35,22 @@ Deployment über Vercel
 
 ## Entwickeln
 - `npm run dev` – Vorschau auf http://localhost:5173
-- `npm test` – Tests für den Rechenkern und die Tisch-Anzeige
+  (Version 2 ohne Server mit Mitspielern: `/?preview=v2&players=3`)
+- `npm test` – Tests für den Rechenkern, die Tisch-Anzeige und die Chips von Version 2
 - `npm run build` – Produktions-Build
 
 ## Aufbau
 - `src/` – Oberfläche: `App.jsx` (lokal), `Lobby.jsx` + `OnlineGame.jsx`
   (online), `Results.jsx` (Bilanz), `ui/` (Bausteine, Slides, Regel-Karte,
   Icons, Wortmarke), `table/` (Tisch-Anzeige, Chipstapel, Spielereignisse),
+  `v2/` (Version 2: Feld, Chips, Spielerleiste, Menü, Vorschau),
   `sessionFeed.js` (Live-Stand mit Polling-Ersatz), `device.js` (Bildschirm
   wach halten, Ton, Homescreen-Hinweis), `sw.js` (Offline-Start), `text/de.js` (alle Texte),
-  `styles/` (Tokens und Stylesheet)
+  `styles/` (Tokens und Stylesheet, `v2.css` für Version 2)
 - `supabase/functions/` – Edge Functions `lobby` und `game`, gemeinsamer
   Rechenkern in `_shared/engine.js`
 - `supabase/migrations/` – Datenbank-Schema
-- `public/` – Icons (`icon.svg` ist die Vorlage) und Manifest
+- `public/` – Icons (`icon.svg` ist die Vorlage), Manifest, `chips/`
+  (Chips, Marken und Filz für Version 2)
+- `tools/prepare-chips.py` – bereitet die Nano-Banana-Bilder aus
+  `chip_design/` auf (freistellen, Zahl entfernen, WebP); Originale nicht im Git

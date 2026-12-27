@@ -155,7 +155,7 @@ Function `game` vor jedem Zug (16.10.2026).
 - [x] Z10 (All-In-Sperre bleibt hängen): online erledigt, die Sperre
       wird bei jedem neuen Stand zurückgesetzt (spielregeln.md ON11)
 
-## Hochladen (Stand 17.10.2026)
+## Hochladen (Stand 25.12.2026)
 - App: `git push` auf `main`, Vercel baut selbst.
 - Edge Functions: `npx supabase@2.121.0 functions deploy <lobby|game>
   --project-ref dnaudbduvlflsvjfnbox --use-api` (kein Docker nötig).
@@ -170,6 +170,10 @@ Function `game` vor jedem Zug (16.10.2026).
   25.12.2026: neues Anzeige-Feld `blinds` ({sb, bb} als Spieler-id) für die
   Marken in Version 2. Ohne neues Hochladen zeigt V2 online nur den Dealer.
   Noch nicht hochgeladen.
+- Version 2 (Beta, design.md Kap. 16) braucht sonst keine Server-Änderung:
+  Sie schickt dieselben Aktionen an `game` (`act` mit check/call/raise/fold).
+  Welche Aktion aus den gewählten Chips wird, rechnet `src/v2/chipMath.js`
+  mit `validateAction` aus dem Rechenkern vor; der Server prüft wie immer.
 
 ## Nicht in Scope (Phase 1)
 Konten, Statistiken über Sessions hinweg, Echtgeld, mehrere

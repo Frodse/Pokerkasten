@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Pokerkasten Spieltisch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#17130F}a:hover{color:#3A322B}
+.pk button{font-family:inherit;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.pk button:disabled{cursor:default}
+.pk button:focus-visible,.pk input:focus-visible+div{outline:3px solid #F3EBDD;outline-offset:3px}
+.pk .grain{background-image:url(/_blob/c0406a301a41d5d5d040c42dd6a75317);background-size:256px 256px}
+.pk .num{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.pk .edge{border-radius:2.5px;box-shadow:inset -1px 0 0 rgba(23,19,15,.55),inset 1px 0 0 rgba(255,255,255,.18);background-image:linear-gradient(rgba(23,19,15,.6),rgba(23,19,15,.05) 26%,rgba(255,255,255,.28) 40%,rgba(255,255,255,0) 58%,rgba(23,19,15,.62)),linear-gradient(var(--c) 16%,var(--st) 16% 32%,var(--c) 32% 66%,var(--st) 66% 82%,var(--c) 82%);background-position:0 0,0 var(--o,0px);background-size:100% 100%,100% 100%}
+@media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
+</style>
+</helmet>
+<div class="pk" onPointerUp="{{felt}}" style="position: relative; touch-action: manipulation; width: 390px; height: 844px; overflow: hidden; box-sizing: border-box; background: #17130F; font-family: 'Instrument Sans', sans-serif; color: {{ink}}; --seat: {{seat}}; user-select: none; -webkit-user-select: none">
+
+<div style="position: absolute; inset: 0; background: color-mix(in srgb, var(--seat) 15%, #110E0C)"></div>
+<div style="position: absolute; left: {{lampX}}px; top: {{lampY}}px; width: 460px; height: 460px; margin: -230px 0 0 -230px; border-radius: 50%; background: radial-gradient(circle, {{lampC}} 0%, transparent 68%); opacity: {{lampO}}; transition: opacity .4s"></div>
+<div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 36%, color-mix(in srgb, var(--seat) 80%, #fff), var(--seat) 72%); opacity: {{litO}}; transition: opacity .35s"></div>
+<div class="grain" style="position: absolute; inset: 0"></div>
+
+<div style="position: absolute; left: 20px; top: 18px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; font-size: 15px; font-weight: 600; line-height: 1.3">
+<div style="width: 90px; padding-top: 2px">Hand {{hand}}<br>Blinds 10/20</div>
+<button type="button" onClick="{{openMenu}}" aria-label="Menü" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: transparent; color: inherit; display: grid; place-items: center"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M4 9h18M4 17h18"></path></svg></button>
+</div>
+
+<sc-for list="{{seats}}" as="s" hint-placeholder-count="4">
+<button type="button" disabled="{{s.off}}" onClick="{{s.pick}}" aria-label="{{s.aria}}" aria-pressed="{{s.pressed}}" style="position: absolute; left: {{s.x}}px; top: {{s.y}}px; width: 86px; padding: 0; border: 0; background: transparent; color: inherit; display: flex; flex-direction: column; align-items: center; pointer-events: {{s.pe}}">
+<span style="position: relative; width: {{s.d}}px; height: {{s.d}}px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 4px {{s.ring}}">
+<span style="position: absolute; inset: 0; border-radius: 50%; background: {{s.color}}; opacity: {{s.o}}; box-shadow: 0 3px 8px rgba(23,19,15,.4)"></span>
+<svg width="24" height="24" viewBox="0 0 24 24" fill="#17130F" aria-hidden="true" style="position: relative"><path d="{{s.suit}}"></path></svg>
+<sc-if value="{{s.dealer}}" hint-placeholder-val="{{ false }}"><span class="num" style="position: absolute; right: -12px; bottom: -4px; width: 23px; height: 23px; border-radius: 50%; background: #F3EBDD; color: #17130F; font-size: 14px; line-height: 23px; text-align: center; box-shadow: 0 1px 3px rgba(23,19,15,.6)">D</span></sc-if>
+</span>
+<span style="max-width: 86px; margin-top: 7px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; line-height: 17px">{{s.name}}</span>
+<span class="num" style="font-size: 16px; line-height: 18px">{{s.chips}}</span>
+<sc-if value="{{s.tag}}" hint-placeholder-val="{{ false }}"><span style="margin-top: 3px; padding: 0 8px; border-radius: 10px; background: {{s.tagBg}}; color: {{s.tagInk}}; font-size: 13px; font-weight: 700; line-height: 20px; white-space: nowrap">{{s.tag}}</span></sc-if>
+</button>
+</sc-for>
+
+<div style="position: absolute; left: 92px; top: 188px; width: 206px; display: flex; flex-direction: column; align-items: center; text-align: center">
+<div role="img" aria-label="{{street}}" style="display: flex; gap: 5px">
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="5"><span style="width: 27px; height: 38px; box-sizing: border-box; border-radius: 5px; border: 2px solid {{c.line}}; background: {{c.fill}}; transition: background .25s"></span></sc-for>
+</div>
+<div style="margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 18px">{{potLabel}}</div>
+<div class="num" style="font-size: {{potSize}}px; line-height: 78px; letter-spacing: -3px">{{pot}}</div>
+<div aria-hidden="true" style="display: flex; height: 26px; margin-top: 8px">
+<sc-for list="{{potRoll}}" as="p" hint-placeholder-count="12"><span class="edge" style="--c: {{p.c}}; --st: {{p.st}}; --o: {{p.o}}px; width: 7px; height: 26px"></span></sc-for>
+</div>
+<div style="margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 20px; min-height: 40px">{{event}}</div>
+</div>
+
+<sc-if value="{{bigText}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; left: 20px; right: 20px; top: {{bigY}}px; text-align: center" role="status" aria-live="polite">
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: {{bigSize}}px; line-height: 1.06; letter-spacing: -1px; text-wrap: balance">{{bigText}}</div>
+<div style="margin-top: 8px; font-size: 17px; font-weight: 600; line-height: 22px">{{bigSub}}</div>
+</div>
+</sc-if>
+
+<div data-tray="1" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{trayH}}px; box-sizing: border-box; padding: 16px 16px 20px; background: #17130F; color: #F3EBDD; border-radius: 26px 26px 0 0; box-shadow: 0 -8px 24px rgba(23,19,15,.35); transition: height .3s cubic-bezier(.25,1,.5,1)">
+<div style="display: flex; justify-content: space-between; align-items: center; height: 30px">
+<div style="display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 600"><span>{{stackLabel}}</span><span class="num" style="font-size: 24px">{{stackNum}}</span><sc-if value="{{meDealer}}" hint-placeholder-val="{{ false }}"><span class="num" style="width: 24px; height: 24px; border-radius: 50%; background: #F3EBDD; color: #17130F; font-size: 14px; line-height: 24px; text-align: center">D</span></sc-if></div>
+<div style="font-size: 16px; font-weight: 700">{{trayRight}}</div>
+</div>
+
+<div style="position: relative; margin-top: 20px; height: 66px; opacity: {{rollO}}">
+<input type="range" min="{{rMin}}" max="{{rMax}}" step="10" value="{{rVal}}" onChange="{{onRange}}" disabled="{{rOff}}" aria-label="Einsatz schieben" aria-valuetext="{{rText}}" style="position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none">
+<div onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" style="position: absolute; inset: -16px 0 -6px; padding-top: 16px; display: flex; touch-action: none; cursor: grab">
+<sc-for list="{{roll}}" as="r" hint-placeholder-count="28"><span class="edge" style="--c: {{seat}}; --st: {{stripe}}; --o: {{r.o}}px; flex: 1 1 0; height: 66px; transform: translateY({{r.y}}px); opacity: {{r.op}}; transition: transform {{r.t}}s cubic-bezier(.25,1,.5,1), opacity .2s; pointer-events: none"></span></sc-for>
+<sc-if value="{{grip}}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="position: absolute; left: {{gripX}}px; top: 1px; width: 40px; height: 82px; border-radius: 14px; background: #F3EBDD; box-shadow: 0 2px 8px rgba(0,0,0,.6); display: grid; place-items: center; pointer-events: none"><svg width="26" height="20" viewBox="0 0 26 20" fill="none" stroke="#17130F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 10l6 6M17 4l6 6-6 6"></path></svg></span></sc-if>
+</div>
+</div>
+
+<sc-if value="{{isAct}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 4px; height: 48px; margin-top: 12px">
+<sc-if value="{{noRaise}}" hint-placeholder-val="{{ false }}"><div style="align-self: center; font-size: 16px; font-weight: 600; color: #CFC3B2">Raise ist gerade nicht möglich.</div></sc-if>
+<sc-if value="{{grip}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{minus}}" disabled="{{minusOff}}" aria-label="10 weniger" style="width: 46px; border: 0; border-radius: 14px; background: #2E2620; color: #F3EBDD; font-size: 26px; font-weight: 600; line-height: 1; opacity: {{minusO}}">−</button>
+<sc-for list="{{stops}}" as="st" hint-placeholder-count="4">
+<button type="button" onClick="{{st.pick}}" aria-pressed="{{st.pressed}}" style="flex: 1 1 0; border: 0; border-radius: 14px; padding: 0; background: {{st.bg}}; color: {{st.ink}}; font-size: 14px; font-weight: 600; line-height: 18px; white-space: nowrap">{{st.label}}<br><b>{{st.num}}</b></button>
+</sc-for>
+<button type="button" onClick="{{plus}}" disabled="{{plusOff}}" aria-label="10 mehr" style="width: 46px; border: 0; border-radius: 14px; background: #2E2620; color: #F3EBDD; font-size: 26px; font-weight: 600; line-height: 1; opacity: {{plusO}}">+</button>
+</sc-if>
+</div>
+<sc-if value="{{acting}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px">
+<button type="button" onClick="{{fold}}" style="height: 72px; padding: 0; border-radius: 20px; border: 2px solid #6E6255; background: transparent; color: #F3EBDD; font-size: 19px; font-weight: 700">{{foldLabel}}</button>
+<button type="button" onClick="{{callGo}}" style="height: 72px; padding: 0; border-radius: 20px; border: 2px solid {{callLine}}; background: {{callBg}}; color: {{callInk}}; font-size: 19px; font-weight: 700; line-height: 23px">{{callLabel}}<sc-if value="{{callNum}}" hint-placeholder-val="{{ true }}"><span class="num" style="display: block; font-size: 23px">{{callNum}}</span></sc-if></button>
+<button type="button" onClick="{{raiseGo}}" disabled="{{raiseOff}}" style="height: 72px; padding: 0; border-radius: 20px; border: 2px solid {{raiseLine}}; background: {{raiseBg}}; color: {{raiseInk}}; font-size: 19px; font-weight: 700; line-height: 23px; opacity: {{raiseO}}">{{raiseLabel}}<sc-if value="{{raiseNum}}" hint-placeholder-val="{{ false }}"><span class="num" style="display: block; font-size: 23px">{{raiseNum}}</span></sc-if></button>
+</div>
+</sc-if>
+<sc-if value="{{folding}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 12px">
+<div style="height: 72px; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #CFC3B2">Gefoldet</div>
+<button type="button" onClick="{{unfold}}" style="height: 72px; border-radius: 20px; border: 0; background: #F3EBDD; color: #17130F; font-size: 20px; font-weight: 700">Zurücknehmen</button>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{hasOne}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: {{oneCols}}; gap: 10px; margin-top: 18px">
+<sc-if value="{{isShow}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{pickMe}}" disabled="{{meOut}}" aria-pressed="{{mePressed}}" style="opacity: {{meO}}; padding: 0; height: 68px; border-radius: 20px; border: 2px solid {{meLine}}; background: {{meBg}}; color: {{meInk}}; font-size: 18px; font-weight: 700">Ich gewinne</button></sc-if>
+<button type="button" onClick="{{one}}" disabled="{{oneOff}}" style="height: 68px; border-radius: 20px; border: 0; background: #F3EBDD; color: #17130F; font-size: 22px; font-weight: 700; opacity: {{oneO}}">{{oneLabel}}</button>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{menu}}" hint-placeholder-val="{{ false }}">
+<div data-sheet="1" role="dialog" aria-label="Stand" style="position: absolute; inset: 0; padding: 24px 20px; box-sizing: border-box; background: #17130F; color: #F3EBDD; display: flex; flex-direction: column">
+<div style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 40px; letter-spacing: -1px">Stand</div>
+<div style="flex: 1; margin-top: 16px">
+<sc-for list="{{rank}}" as="k" hint-placeholder-count="5"><div style="display: flex; align-items: center; gap: 14px; height: 58px; border-bottom: 1px solid #3A322B; font-size: 19px; font-weight: 600"><span style="width: 26px; height: 26px; border-radius: 50%; background: {{k.color}}"></span><span style="flex: 1">{{k.name}}</span><span class="num" style="font-size: 22px">{{k.chips}}</span></div></sc-for>
+</div>
+<div style="display: grid; gap: 10px">
+<button type="button" onClick="{{toggleSound}}" aria-pressed="{{sound}}" style="height: 56px; border-radius: 20px; border: 2px solid #6E6255; background: transparent; color: #F3EBDD; font-size: 18px; font-weight: 700">{{soundLabel}}</button>
+<button type="button" onClick="{{reset}}" style="height: 56px; border-radius: 20px; border: 2px solid #6E6255; background: transparent; color: #F3EBDD; font-size: 18px; font-weight: 700">{{resetLabel}}</button>
+<button type="button" onClick="{{closeMenu}}" style="height: 68px; border-radius: 20px; border: 0; background: #F3EBDD; color: #17130F; font-size: 22px; font-weight: 700">Zurück zum Tisch</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"scene":{"editor":"enum","options":["spiel","check","schieben","warten","dealer","showdown","gewonnen","sidepot","neun"],"default":"spiel"},"$preview":{"width":390,"height":844}}'>
+const BB = 20, SB = 10, CHIPS = 28;
+const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
+const SUIT = {
+  h: 'M12 21s-9-6-9-12.2C3 5.6 5.4 3.5 8.1 3.5c1.7 0 3.1.9 3.9 2.3.8-1.4 2.2-2.3 3.9-2.3 2.7 0 5.1 2.1 5.1 5.3C21 15 12 21 12 21z',
+  s: 'M12 2C9 6 3 9 3 14c0 3 2.5 5 5 5 1.6 0 2.8-.8 3.3-2-.3 2-1 3.6-2.3 5h6c-1.3-1.4-2-3-2.3-5 .5 1.2 1.7 2 3.3 2 2.5 0 5-2 5-5 0-5-6-8-9-12z',
+  c: 'M12 2.4a4.6 4.6 0 0 1 4.2 6.5 4.6 4.6 0 1 1-3.4 7.3l1.3 5.8H9.900l1.300-5.800a4.600 4.600 0 1 1-3.400-7.300A4.600 4.600 0 0 1 12 2.400z',
+  d: 'M12 2l8 10-8 10-8-10z',
+  x: 'M12 2l2.600 6.600 6.900.6-5.300 4.500 1.700 6.900L12 16.800l-5.900 3.800 1.700-6.900-5.300-4.500 6.900-.6z'
+};
+const WHO = [['Lea', '#E5484D', 'h'], ['Jonas', '#3E7BFA', 's'], ['Mia', '#2FB36D', 'c'], ['Tom', '#F2B33D', 'd'], ['Ben', '#A9D13F', 'x'], ['Nora', '#9B6BFF', 'd'], ['Paul', '#FF7A2F', 's'], ['Ida', '#22C3B5', 'h'], ['Max', '#F25FA6', 'c']];
+const DARK = ['#F2B33D', '#A9D13F'];
+const STREET = ['Pre-Flop', 'Flop', 'Turn', 'River'];
+const L = 6, R = 298, C = 152;
+const SLOTS = {
+  1: [[C, 62]], 2: [[L, 200], [R, 200]], 3: [[L, 210], [C, 62], [R, 210]],
+  4: [[L, 306], [L, 150], [R, 150], [R, 306]],
+  5: [[L, 306], [L, 170], [C, 62], [R, 170], [R, 306]],
+  6: [[L, 306], [L, 180], [100, 62], [206, 62], [R, 180], [R, 306]],
+  7: [[L, 374], [L, 262], [L, 150], [C, 62], [R, 150], [R, 262], [R, 374]],
+  8: [[L, 374], [L, 262], [L, 150], [104, 62], [202, 62], [R, 150], [R, 262], [R, 374]]
+};
+const says = (p, me, you) => (p.id === 0 ? 'Du ' + you : p.name + ' ' + me);
+
+class Component extends DCLogic {
+  state = { g: null, to: null, armed: '', folding: false, flying: false, menu: false, sel: [], confirming: false, hint: '', sound: false, sure: false };
+
+  /* Regeln nach spielregeln.md, kompakt für den Prototyp */
+  deal(ps, dealer, hand) {
+    ps = ps.map((p) => ({ ...p, chips: p.chips || 1000, bet: 0, contrib: 0, folded: false, allIn: false, acted: false, last: '' }));
+    const n = ps.length, sb = n === 2 ? dealer : (dealer + 1) % n, bb = (sb + 1) % n;
+    [[sb, SB], [bb, BB]].forEach(([i, a]) => { const x = Math.min(a, ps[i].chips); ps[i].chips -= x; ps[i].bet = ps[i].contrib = x; ps[i].allIn = !ps[i].chips; ps[i].last = fmt(x); });
+    const g = { ps, dealer, hand, phase: 0, runout: false, curBet: BB, minRaise: BB, screen: 'play', pots: [], wins: [], event: ps[dealer].name + ' gibt jedem 2 Karten' };
+    if (dealer === 0) g.event = 'Du gibst jedem 2 Karten';
+    g.cur = this.next(g, (bb + 1) % n);
+    return g.cur < 0 ? this.show(g) : g;
+  }
+  next(g, from) {
+    const n = g.ps.length;
+    for (let k = 0; k < n; k++) { const i = (from + k) % n, p = g.ps[i]; if (!p.folded && !p.allIn && (!p.acted || p.bet < g.curBet)) return i; }
+    return -1;
+  }
+  act(g0, kind, to) {
+    const g = { ...g0, ps: g0.ps.map((p) => ({ ...p })) }, p = g.ps[g.cur];
+    p.acted = true;
+    if (kind === 'fold') { p.folded = true; p.last = 'Fold'; g.event = says(p, 'foldet', 'foldest'); }
+    if (kind === 'check') { p.last = 'Check'; g.event = says(p, 'checkt', 'checkst'); }
+    if (kind === 'call') { const a = Math.min(g.curBet - p.bet, p.chips); p.chips -= a; p.bet += a; p.contrib += a; p.last = 'Call ' + fmt(p.bet); g.event = says(p, 'callt ', 'callst ') + fmt(p.bet); }
+    if (kind === 'raise') {
+      const a = Math.min(to - p.bet, p.chips), open = g.curBet === 0; p.chips -= a; p.bet += a; p.contrib += a;
+      const up = p.bet - g.curBet, full = up >= g.minRaise;
+      g.minRaise = Math.max(g.minRaise, up); g.curBet = p.bet;
+      if (full) g.ps.forEach((q) => { if (q !== p && !q.folded && !q.allIn) q.acted = false; });
+      p.last = (open ? 'Bet ' : 'Raise ') + fmt(p.bet);
+      g.event = open ? says(p, 'setzt ', 'setzt ') + fmt(p.bet) : says(p, 'erhöht auf ', 'erhöhst auf ') + fmt(p.bet);
+    }
+    if (!p.chips && kind !== 'fold') { p.allIn = true; p.last = 'All-in ' + fmt(p.bet); g.event = says(p, 'geht All-in', 'gehst All-in'); }
+    const inHand = g.ps.filter((q) => !q.folded);
+    if (inHand.length === 1) { const amt = g.ps.reduce((s, q) => s + q.contrib, 0); return this.end({ ...g, back: null, res: [{ ids: [inHand[0].id], amt }] }, [{ id: inHand[0].id, amt }]); }
+    const nx = this.next(g, (g.cur + 1) % g.ps.length);
+    if (nx >= 0) { g.cur = nx; return g; }
+    if (g.phase === 3 || inHand.filter((q) => !q.allIn).length <= 1) { if (g.phase === 3) return this.show(g); return { ...g, runout: true, screen: 'deal', event: 'Karten zeigen, kein Setzen mehr' }; }
+    g.ps.forEach((q) => { q.bet = 0; q.acted = false; if (!q.folded && !q.allIn) q.last = ''; });
+    g.phase++; g.curBet = 0; g.minRaise = BB; g.screen = 'deal'; g.event = '';
+    g.cur = this.next(g, (g.dealer + 1) % g.ps.length);
+    return g;
+  }
+  laid(g) { return g.runout ? this.show({ ...g, phase: 3 }) : { ...g, screen: 'play' }; }
+  show(g) {
+    const top = [...g.ps].sort((a, b) => b.contrib - a.contrib), more = top[0].contrib - top[1].contrib;
+    let back = null;
+    if (more > 0) { back = { id: top[0].id, amt: more }; g = { ...g, ps: g.ps.map((p) => (p.id === back.id ? { ...p, chips: p.chips + more, contrib: p.contrib - more } : p)) }; }
+    const lv = [...new Set(g.ps.map((p) => p.contrib).filter(Boolean))].sort((a, b) => a - b), pots = [];
+    let prev = 0;
+    lv.forEach((l) => {
+      const amt = g.ps.reduce((s, p) => s + Math.max(0, Math.min(p.contrib, l) - prev), 0), el = g.ps.filter((p) => !p.folded && p.contrib >= l).map((p) => p.id), z = pots[pots.length - 1];
+      prev = l;
+      if (z && (z.el.join() === el.join() || !el.length)) z.amt += amt; else pots.push({ amt, el });
+    });
+    return { ...g, screen: 'show', pots, pi: 0, won: [], res: [], back, event: back ? fmt(back.amt) + ' zurück an ' + (back.id ? g.ps[back.id].name : 'dich') : 'Karten zeigen' };
+  }
+  award(g, ids) {
+    const pot = g.pots[g.pi], won = [...g.won], give = (id, a) => { const w = won.find((x) => x.id === id); if (w) w.amt += a; else won.push({ id, amt: a }); };
+    const n = g.ps.length, s = Math.floor(pot.amt / ids.length); let rest = pot.amt - s * ids.length;
+    [...ids].sort((a, b) => (a - g.dealer - 1 + n) % n - (b - g.dealer - 1 + n) % n).forEach((id) => give(id, s + (rest-- > 0 ? 1 : 0)));
+    const res = [...g.res, { ids: [...ids].sort((a, b) => a - b), amt: pot.amt }];
+    let pi = g.pi + 1;
+    while (g.pots[pi] && g.pots[pi].el.length === 1) { give(g.pots[pi].el[0], g.pots[pi].amt); res.push({ ids: [g.pots[pi].el[0]], amt: g.pots[pi].amt }); pi++; }
+    return g.pots[pi] ? { ...g, pi, won, res } : this.end({ ...g, res }, won);
+  }
+  end(g, won) {
+    return { ...g, screen: 'end', wins: won, event: '', ps: g.ps.map((p) => ({ ...p, bet: 0, chips: p.chips + (won.find((w) => w.id === p.id)?.amt ?? 0) })) };
+  }
+
+  make(scene) {
+    const n = scene === 'neun' ? 9 : 5;
+    const stacks = scene === 'spiel' ? Array(9).fill(1000) : [1240, 860, 1510, 720, 670, 980, 1430, 410, 1180];
+    const ps = WHO.slice(0, n).map(([name, color, suit], id) => ({ id, name, color, suit, stripe: DARK.includes(color) ? '#4A3A1E' : '#F3EBDD', chips: stacks[id] }));
+    const run = (g, seq) => seq.reduce((x, s) => { const y = this.act(x, s[0], s[1]); return y.screen === 'deal' && s[2] !== 'halt' ? { ...y, screen: 'play' } : y; }, g);
+    if (scene === 'spiel') return this.deal(ps, 2, 1);
+    if (scene === 'dealer') return run(this.deal(ps, 0, 11), [['call'], ['fold'], ['call'], ['call'], ['check', 0, 'halt']]);
+    if (scene === 'neun') return run(this.deal(ps, 5, 18), [['raise', 60], ['fold'], ['call'], ['fold'], ['call'], ['fold'], ['call'], ['fold'], ['call'], ['check'], ['raise', 120], ['call'], ['fold']]);
+    if (scene === 'check') return run(this.deal(ps, 2, 12), [['call'], ['fold'], ['call'], ['call'], ['check'], ['check'], ['check']]);
+    if (scene === 'sidepot') { const a = this.laid(run(this.deal(ps, 2, 14), [['raise', 1240], ['fold'], ['call'], ['call'], ['fold', 0, 'halt']])); return this.award(this.award(a, [3]), [0]); }
+    const flop = run(this.deal(ps, 2, 12), [['call'], ['fold'], ['call'], ['call'], ['check'], ['raise', 60], ['fold']]);
+    if (scene === 'schieben') return flop;
+    const lea = run(flop, [['raise', 180]]);
+    if (scene === 'warten') return lea;
+    const river = run(lea, [['call'], ['call'], ['check'], ['check'], ['check'], ['check'], ['check'], ['check']]);
+    return scene === 'gewonnen' ? this.award(river, [0]) : river;
+  }
+  get g() { const s = this.props.scene ?? 'spiel'; return this.state.g ?? (this._g ??= this.make(s)); }
+  get live() { return (this.props.scene ?? 'spiel') === 'spiel' || !!this.state.g; }
+  put(g) { this._last = null; this.setState({ g, to: null, armed: '', folding: false, flying: false, sel: [], confirming: false, hint: '' }); }
+
+  componentDidMount() { this.tick(); }
+  componentDidUpdate() { this.tick(); }
+  componentWillUnmount() { clearTimeout(this.t); clearTimeout(this.f); clearTimeout(this.h); clearTimeout(this.w); }
+  tick() {
+    const g = this.g;
+    if (!this.live || this._last === g) return;
+    this._last = g; clearTimeout(this.t); clearTimeout(this.w);
+    if ((g.screen === 'play' && g.cur === 0) || (g.screen === 'deal' && g.dealer === 0)) { if (this.state.g) this.signal(); this.w = setTimeout(() => this.signal(), 20000); }
+    if (g.screen === 'play' && g.cur !== 0) this.t = setTimeout(() => this.put(this.act(g, ...this.bot(g))), 1300);
+    if (g.screen === 'deal' && g.dealer !== 0) this.t = setTimeout(() => this.put(this.laid(g)), 1700);
+  }
+  bot(g) {
+    const p = g.ps[g.cur], c = g.curBet - p.bet, r = Math.random(), max = p.bet + p.chips, min = g.curBet + g.minRaise;
+    if (c > BB * 6 && r < .45) return ['fold'];
+    if (c > 0 && r < .14) return ['fold'];
+    if (r > .84 && min < max && !(p.acted && c > 0) && g.curBet < 300) return ['raise', min];
+    return c > 0 ? ['call'] : ['check'];
+  }
+
+  live2(g) { return g.ps.filter((p) => p.id !== 0 && !p.folded && !p.allIn).length > 0; }
+  stops(g) {
+    const me = g.ps[0], max = me.bet + me.chips, min = g.curBet + g.minRaise, pot = g.ps.reduce((s, p) => s + p.contrib, 0), rd = (x) => Math.round(x / SB) * SB;
+    if (max <= g.curBet || (me.acted && me.bet < g.curBet) || !this.live2(g)) return [];
+    const out = [];
+    (g.phase === 0 && g.curBet === BB ? [['Min', min], ['3 BB', 3 * BB], ['5 BB', 5 * BB]] : [['Min', min], ['½ Pot', rd(pot / 2)], ['Pot', rd(pot)], ['2× Pot', rd(pot * 2)], ['4× Pot', rd(pot * 4)]]).forEach(([label, to]) => { if (out.length < 3 && to >= min && to < max && to > (out[out.length - 1]?.to ?? 0)) out.push({ label, to }); });
+    return [...out, { label: 'All-in', to: max }];
+  }
+  /* Gesamteinsatz, auf erlaubte Werte gebracht; null = kein Raise */
+  legal(g, v) {
+    const me = g.ps[0], max = me.bet + me.chips, min = Math.min(max, g.curBet + g.minRaise);
+    if (v === null || v <= g.curBet) return null;
+    if (v < min) return v - g.curBet < (min - g.curBet) / 2 ? null : min;
+    if (v >= max - SB / 2) return max;
+    return Math.max(min, Math.round(v / SB) * SB);
+  }
+  signal() {
+    navigator.vibrate?.(80);
+    if (!this.state.sound) return;
+    try {
+      const A = (this.ac ??= new AudioContext()), o = A.createOscillator(), v = A.createGain(), t = A.currentTime;
+      o.frequency.setValueAtTime(587, t); o.frequency.setValueAtTime(880, t + .11);
+      v.gain.setValueAtTime(.0001, t); v.gain.exponentialRampToValueAtTime(.16, t + .02); v.gain.exponentialRampToValueAtTime(.0001, t + .4);
+      o.connect(v); v.connect(A.destination); o.start(t); o.stop(t + .42);
+    } catch (e) { /* ohne Ton weiter */ }
+  }
+  say(text) { clearTimeout(this.h); this.setState({ hint: text }); this.h = setTimeout(() => this.setState({ hint: '' }), 2200); }
+
+  renderVals() {
+    const g = this.g, s = this.state, me = g.ps[0], n = g.ps.length, scr = g.screen;
+    const myTurn = scr === 'play' && g.cur === 0, myDeal = scr === 'deal' && g.dealer === 0, isShow = scr === 'show', isEnd = scr === 'end';
+    const pot = isShow ? g.pots[g.pi] : null;
+    const lit = myTurn || myDeal || isEnd || (isShow && !me.folded && !s.confirming);
+    const ink = lit ? '#17130F' : '#F3EBDD';
+    const fresh = !s.g && !this.touched;
+    const sel = this.props.scene === 'showdown' && fresh ? [2] : s.sel;
+    const toggle = (id) => () => { if (s.confirming) return; this.touched = true; this.setState({ sel: sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id] }); };
+    const lampId = scr === 'play' ? g.cur : scr === 'deal' ? g.dealer : -1;
+    const slots = SLOTS[n - 1], small = n > 7;
+    const wonBy = (id) => (isEnd ? g.res.reduce((a, r) => a + (r.ids.includes(id) ? Math.floor(r.amt / r.ids.length) : 0), 0) : 0);
+    const seats = g.ps.slice(1).map((p, k) => {
+      const can = isShow && pot.el.includes(p.id), won = wonBy(p.id), picked = sel.includes(p.id), lamp = p.id === lampId;
+      const tag = picked ? 'Gewinnt' : won ? '+' + fmt(won) : isShow || isEnd ? '' : p.last;
+      return { ...p, x: slots[k][0], y: slots[k][1], d: small ? 40 : 48, chips: fmt(p.chips), suit: SUIT[p.suit], dealer: p.id === g.dealer, tag,
+        o: p.folded || (isShow && !can) ? .38 : 1, off: !can, pe: can ? 'auto' : 'none', pick: toggle(p.id), pressed: can ? picked : undefined,
+        ring: picked || won ? ink : lamp ? '#F3EBDD' : 'transparent', tagBg: p.folded ? 'transparent' : lit ? '#17130F' : '#F3EBDD', tagInk: p.folded ? ink : lit ? '#F3EBDD' : '#17130F',
+        aria: p.name + ', ' + fmt(p.chips) + ' Chips' + (p.last ? ', ' + p.last : '') };
+    });
+    const potSum = isEnd ? g.res.reduce((a, w) => a + w.amt, 0) : pot ? pot.amt : g.ps.reduce((a, p) => a + p.contrib, 0), all = g.ps.reduce((a, p) => a + p.contrib, 0) || 1;
+    const potRoll = [];
+    g.ps.forEach((p) => { if (p.contrib) for (let i = 0; i < Math.max(1, Math.round(p.contrib / all * 22)); i++) potRoll.push({ c: p.color, st: p.stripe, o: (i * 7 + p.id * 5) % 26 }); });
+
+    /* Einsatz */
+    const st = myTurn ? this.stops(g) : [], can = st.length > 0, max = me.bet + me.chips, toCall = g.curBet - me.bet;
+    const to = can ? (this.props.scene === 'schieben' && fresh ? 230 : s.to) : null;
+    const callCost = Math.min(Math.max(0, toCall), me.chips), callAll = toCall > 0 && toCall >= me.chips;
+    const cost = !myTurn ? 0 : to !== null ? to - me.bet : callCost, frac = me.chips ? cost / me.chips : 0;
+    const lifted = cost ? Math.max(1, Math.round(frac * CHIPS)) : 0, raiseAll = to === max;
+    const set = (v) => { if (!can || s.folding || s.flying) return; this.touched = true; this.setState({ to: this.legal(g, v), armed: '', hint: '' }); };
+    const send = (kind, v) => {
+      if (s.flying || s.folding) return;
+      this.touched = true; this.setState({ flying: true, to: kind === 'raise' ? v : null, armed: '', hint: '' });
+      clearTimeout(this.f); this.f = setTimeout(() => this.put(this.act(g, kind, v)), kind === 'check' ? 60 : 300);
+    };
+    const callGo = () => { if (callAll && s.armed !== 'call') return this.setState({ armed: 'call', to: null }); send(toCall > 0 ? 'call' : 'check'); };
+    const raiseGo = () => { if (!can) return; if (to === null) return set(g.curBet + g.minRaise); if (raiseAll && s.armed !== 'raise') return this.setState({ armed: 'raise' }); send('raise', to); };
+    const fold = () => {
+      if (s.flying || s.folding) return;
+      if (toCall === 0 && s.armed !== 'fold') { this.setState({ armed: 'fold', to: null }); this.say('Check ist gratis.'); return; }
+      this.setState({ folding: true, to: null, armed: '', hint: '' }); clearTimeout(this.f); this.f = setTimeout(() => this.put(this.act(g, 'fold')), 2200);
+    };
+    const unfold = () => { clearTimeout(this.f); this.setState({ folding: false }); };
+
+    /* Doppeltipp auf den Filz = Check */
+    const felt = (e) => {
+      if (e.target.closest?.('button,[data-tray],[data-sheet]')) { this.tap = null; return; }
+      const now = e.timeStamp, a = this.tap;
+      this.tap = { t: now, x: e.clientX, y: e.clientY };
+      if (!a || now - a.t > 350 || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 60) return;
+      this.tap = null;
+      if (!myTurn || s.flying || s.folding) return;
+      if (toCall > 0) return this.say('Check geht nicht, ' + fmt(toCall) + ' zu callen.');
+      if (to !== null) return this.say('Erst den Raise zurücknehmen.');
+      send('check');
+    };
+
+    const nm = (id) => (id === 0 ? 'dich' : g.ps[id].name), who = (id) => (id === 0 ? 'Du' : g.ps[id].name), cur = g.ps[g.cur];
+    const nextUp = scr === 'play' && !myTurn ? this.next({ ...g, ps: g.ps.map((p, i) => (i === g.cur ? { ...p, acted: true, bet: g.curBet } : p)) }, (g.cur + 1) % n) : -1;
+    const shown = scr === 'deal' ? (g.runout ? [0, 3, 4][g.phase] : [0, 0, 3, 4][g.phase]) : [0, 3, 4, 5][g.phase];
+    const dealTxt = g.runout ? ['alle 5 Karten', 'die letzten 2 Karten', 'die letzte Karte'][g.phase] : ['', '3 Karten', 'die 4. Karte', 'die 5. Karte'][g.phase];
+    let big = '', sub = '', one = null, oneLabel = '', oneOff = false;
+    if (myTurn) { big = 'Du bist dran'; sub = s.hint || (s.folding ? '' : toCall === 0 ? 'Doppeltipp = Check' : !this.live2(g) ? 'Alle anderen sind all-in.' : !can ? 'Raise geht nach dem kurzen All-in nicht.' : ''); }
+    if (scr === 'play' && !myTurn) { big = cur.name + ' ist dran'; sub = me.folded ? 'Du bist diese Hand raus.' : nextUp === 0 ? 'Danach bist du dran.' : ''; }
+    if (scr === 'deal') {
+      big = myDeal ? 'Decke ' + dealTxt + ' auf' : g.ps[g.dealer].name + ' deckt ' + dealTxt + ' auf';
+      sub = myDeal ? 'Alle warten auf dich als Dealer.' : '';
+      if (myDeal) { oneLabel = 'Liegt'; one = () => this.put(this.laid(g)); }
+    }
+    if (isShow) {
+      const others = pot.el.filter((id) => id !== 0).map((id) => g.ps[id].name);
+      big = g.pots.length > 1 ? 'Wer gewinnt den ' + (g.pi ? 'Side Pot' : 'Main Pot') + '?' : 'Wer gewinnt?';
+      sub = s.confirming ? others.join(' und ') + (others.length > 1 ? ' bestätigen …' : ' bestätigt …') : 'Tippe auf die Person. Bei Split auf mehrere.';
+      oneLabel = sel.length ? fmt(pot.amt) + ' an ' + (sel.length > 1 ? sel.length + ' Spieler' : nm(sel[0])) : 'Gewinner wählen'; oneOff = !sel.length || s.confirming;
+      one = () => { this.setState({ confirming: true, sel }); clearTimeout(this.f); this.f = setTimeout(() => this.put(this.award(g, sel)), 1300); };
+    }
+    if (isEnd) {
+      const line = (r) => (r.ids.length > 1 ? r.ids.map(who).join(' und ') + ' teilen ' : who(r.ids[0]) + (r.ids[0] ? ' gewinnt ' : ' gewinnst ')) + fmt(r.amt), same = g.res.every((r) => r.ids.join() === g.res[0].ids.join());
+      const nd = (g.dealer + 1) % n, back = g.back ? fmt(g.back.amt) + ' gehen zurück an ' + nm(g.back.id) + '.' : '';
+      big = line(same ? { ...g.res[0], amt: potSum } : g.res[0]);
+      sub = same ? back || (nd ? 'Als Nächstes gibt ' + g.ps[nd].name + ' die Karten.' : 'Als Nächstes gibst du die Karten.') : g.res.slice(1).map((r, i) => 'Side Pot' + (g.res.length > 2 ? ' ' + (i + 1) : '') + ': ' + line(r) + '.').join(' ') + (back ? ' ' + back : '');
+      oneLabel = 'Bereit'; one = () => this.put(this.deal(g.ps, nd, g.hand + 1));
+    }
+    const lampS = lampId > 0 ? slots[lampId - 1] : [152, 700], meSel = sel.includes(0), rOn = to !== null;
+    return {
+      seat: me.color, stripe: me.stripe, ink, litO: lit ? 1 : 0, lampX: lampS[0] + 43, lampY: lampS[1] + 24, lampC: lampId > 0 ? g.ps[lampId].color : 'transparent', lampO: !lit && lampId > 0 ? .62 : 0,
+      hand: g.hand, seats, street: STREET[g.phase] + ', ' + shown + ' Karten offen', felt,
+      cards: [0, 1, 2, 3, 4].map((i) => ({ fill: i < shown ? ink : 'transparent', line: ink })),
+      potLabel: isShow && g.pots.length > 1 ? (g.pi ? 'Side Pot ' + g.pi : 'Main Pot') : isEnd ? 'Im Pot waren' : 'Pot', pot: fmt(potSum), potSize: potSum > 9999 ? 62 : 80, potRoll, event: g.event,
+      bigText: big, bigSub: sub, bigSize: myTurn ? 32 : big.length > 16 ? 34 : 40, bigY: myTurn ? 480 : isShow || isEnd || myDeal ? 478 : 506,
+      trayH: myTurn ? 292 : myDeal || isShow || isEnd ? 238 : 152,
+      stackLabel: cost ? 'Bleiben dir' : 'Deine Chips', stackNum: fmt(me.chips - cost), meDealer: g.dealer === 0,
+      trayRight: myTurn ? (cost ? 'Du setzt ' + fmt(cost) : '') : isEnd && wonBy(0) ? '+' + fmt(wonBy(0)) : me.folded ? 'Fold' : scr === 'play' ? me.last : '',
+      rollO: me.folded && !isEnd ? .35 : 1,
+      rMin: g.curBet, rMax: max, rVal: to ?? g.curBet, rOff: !can, rText: rOn ? 'Raise auf ' + fmt(to) : toCall > 0 ? 'Call ' + fmt(toCall) : 'Check',
+      onRange: (e) => { const v = +e.target.value; set(to !== null && v < to && v < g.curBet + g.minRaise ? null : v > g.curBet && v < g.curBet + g.minRaise ? g.curBet + g.minRaise : v); },
+      down: (e) => { if (!can || s.folding) return; e.currentTarget.setPointerCapture?.(e.pointerId); const b = e.currentTarget.getBoundingClientRect(); this.dr = { x: e.clientX, w: b.width, f: frac, on: false }; },
+      move: (e) => { const d = this.dr; if (!d) return; const dx = (e.clientX - d.x) / d.w; if (!d.on && Math.abs(dx) < .02) return; d.on = true; const c = Math.min(1, Math.max(0, d.f + dx)) * me.chips; set(me.bet + c); },
+      up: () => { this.dr = null; },
+      roll: Array.from({ length: CHIPS }, (_, i) => ({ o: (i * 23) % 66, y: i < lifted ? (s.flying ? -420 : -14) : 0, op: i < lifted && s.flying ? 0 : 1, t: s.flying ? .3 : .12 })),
+      grip: can && !s.flying && !s.folding, gripX: Math.min(318, Math.max(0, frac * 358 - 20)),
+      isAct: myTurn, stops: st.map((x) => ({ label: x.label, num: fmt(x.to === max ? me.chips : x.to), pick: () => set(to === x.to ? null : x.to), pressed: to === x.to, bg: to === x.to ? '#F3EBDD' : 'transparent', ink: to === x.to ? '#17130F' : '#F3EBDD' })),
+      minus: () => set(to === null ? null : to - SB < g.curBet + g.minRaise ? null : to - SB), plus: () => set(to === null ? g.curBet + g.minRaise : to + SB), minusOff: !rOn, plusOff: to === max, minusO: rOn ? 1 : .4, plusO: to === max ? .4 : 1, noRaise: myTurn && !can,
+      fold, foldLabel: s.armed === 'fold' ? 'Trotzdem?' : 'Fold', acting: !s.folding, folding: s.folding, unfold,
+      callGo, callLabel: s.armed === 'call' ? 'Wirklich?' : toCall > 0 ? (callAll ? 'All-in' : 'Call') : 'Check', callNum: toCall > 0 ? fmt(callCost) : '', callBg: rOn ? 'transparent' : '#F3EBDD', callInk: rOn ? '#F3EBDD' : '#17130F', callLine: rOn ? '#6E6255' : '#F3EBDD',
+      raiseGo, raiseOff: !can, raiseO: can ? 1 : .4, raiseLabel: s.armed === 'raise' ? 'Wirklich?' : raiseAll && rOn ? 'All-in' : g.curBet ? (rOn ? 'Raise auf' : 'Raise') : 'Bet', raiseNum: rOn ? fmt(raiseAll ? me.chips : to) : '', raiseBg: rOn ? '#F3EBDD' : 'transparent', raiseInk: rOn ? '#17130F' : '#F3EBDD', raiseLine: rOn ? '#F3EBDD' : '#6E6255',
+      hasOne: !!one, one, oneLabel, oneOff, oneO: oneOff ? .45 : 1, isShow, oneCols: isShow ? '132px 1fr' : '1fr',
+      pickMe: toggle(0), meOut: !isShow || !pot.el.includes(0) || s.confirming, mePressed: meSel, meBg: meSel ? me.color : 'transparent', meInk: meSel ? '#17130F' : '#F3EBDD', meLine: meSel ? me.color : '#6E6255', meO: isShow && !pot.el.includes(0) ? .4 : 1,
+      menu: s.menu, openMenu: () => this.setState({ menu: true, sure: false }), closeMenu: () => this.setState({ menu: false }), rank: [...g.ps].sort((a, b) => b.chips - a.chips).map((p) => ({ name: p.name, color: p.color, chips: fmt(p.chips) })),
+      sound: s.sound, soundLabel: s.sound ? 'Ton ist an' : 'Ton ist aus', toggleSound: () => { this.setState({ sound: !s.sound }); if (!s.sound) setTimeout(() => this.signal(), 30); },
+      resetLabel: s.sure ? 'Wirklich neu anfangen?' : 'Neue Partie',
+      reset: () => { if (!s.sure) return this.setState({ sure: true }); clearTimeout(this.t); clearTimeout(this.f); this.touched = false; this.setState({ menu: false, sure: false }); this.put(this.make('spiel')); }
+    };
+  }
+}
+</script>
+</body>
+</html>

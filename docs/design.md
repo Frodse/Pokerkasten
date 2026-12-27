@@ -1115,3 +1115,155 @@ durchgezogen. Ganz oben liegt fest ein Streifen in `--c-night` (Höhe der
 Safe Area, mindestens 12 px). Grund: Am iPhone färbte sich die Leiste mit
 Uhrzeit und Akku in der Sitzfarbe des TurnBanners und behielt sie, in Safari
 wie als App vom Homescreen.
+
+---
+
+## 16. Version 2: Spielbildschirm „Filz und Chips“ (Beta, 25.12.2026)
+
+### 16.1 Warum
+Beim Testen war der Spielbildschirm zu voll: Kacheln, Tab-Leiste, Kopfzeile,
+PhaseTrack, Hinweise und vier Aktionsknöpfe überforderten. Version 2 ist ein
+fast leeres grünes Pokerfeld. Unten liegen die eigenen Chips, man nimmt sie
+in die Hand und wischt sie in den Pot. Alles andere steckt in einem kleinen
+Klappmenü. Entschieden vom Nutzer am 25.12.2026.
+
+### 16.2 Geltung
+- Nur online (jeder am eigenen Handy) und nur während der Setzrunden
+  (`screen === "play"`). Showdown, Hand-Ende, Bilanz, Lobby und das lokale
+  Spiel bleiben vorerst wie in Kap. 1–15.
+- Pro Gerät an- und abschaltbar: Startseite „Neue Version testen (Beta)“,
+  im alten Spielbildschirm derselbe Knopf im Slide „Spieler“, oder `?ui=2`
+  am Link (`?ui=1` zurück). Gemerkt im localStorage (`pokerkasten-ui`).
+  Zurück im Spiel über Menü → Einstellungen → „Altes Design“.
+- Alte und neue Version spielen am selben Tisch zusammen, der Server merkt
+  keinen Unterschied (gleiche Aktionen an `game`).
+
+### 16.3 Bewusste Abweichungen von Kap. 1 und 3
+- Grüner Filz (Bild `public/chips/felt.webp`) statt „kein Casino-Grün“.
+- Vignette, Leuchten am Rand, Schatten unter Chips und Banner statt „keine
+  Verläufe, kein Glow“.
+- Die Aktionen sind nicht mehr gleich gewichtet: Setzen läuft über die
+  Chips, „Mitgehen“/„Check“ ist ein Knopf, Fold ein langer Wisch.
+- All-In hat keinen eigenen Knopf mehr; dafür fragt jedes Hochwischen nach
+  (16.5), das ersetzt die zweistufige All-In-Bestätigung.
+- Dealer- und Blind-Marken sind so klein, dass man sie nur an der Farbe
+  erkennt (wie den Dealer-Button am Tisch). Der Name steht im Menü
+  „Spieler“, für Screenreader im `aria-label`.
+Unverändert gilt: Text auf Sitzfarben in `--c-night`, Tap-Flächen ≥ 48 px,
+keine kleinen Schließen-Kreuze, keine Emojis, `prefers-reduced-motion`.
+
+### 16.4 Aufbau des Felds (von oben nach unten)
+- **Pille oben Mitte:** Farbkreis · „Flop · Lea ist dran“ bzw. „Pre-Flop ·
+  Du bist dran“, bei anderen deren Marke (16.8) daneben.
+- **Menü oben rechts** (16.9), darunter die **Spielerleiste** (16.7).
+- **Mitte:** „POT“, Pot-Zahl 72 px, darunter „40 zum Mitgehen“ oder „Nichts
+  zu zahlen“; darunter Platz für Hinweise (ungültiger Betrag, Fold-Ziehen).
+- **Hand** (nur wenn Chips gewählt sind): Summe 44 px, was daraus wird
+  („Erhöhen auf 240“, „Setzen: 40“, „Mitgehen“, „All-In“ oder in Gelb
+  „Mindestens 80“ / „20 zum Mitgehen“), die gewählten Chips klein (36 px).
+- **Knopf** „Mitgehen 20“ / „Mitgehen 980 (All-In)“ / „Check“, nur wenn man
+  dran ist und die Hand leer ist.
+- **Chip-Leiste:** ein Stapel pro Chipwert, darunter klein „Deine Chips:
+  1.000“ mit den eigenen Marken davor.
+- **Leuchten am Rand** in der Sitzfarbe dessen, der dran ist; bei einem
+  selbst pulsiert es (1,6 s).
+- Ist ein anderer dran, sind die eigenen Chips abgedunkelt und reagieren
+  nicht.
+
+### 16.5 Chips und Setzen
+**Werte:** Small Blind × 1, 5, 25, 100, 500, 1000 (`src/v2/chipMath.js`).
+Der Stack wird so zerlegt, dass von jedem kleineren Wert mindestens 4 Chips
+liegen, soweit möglich. Was nicht aufgeht, liegt als grauer Rest-Chip
+daneben. Steigen die Blinds, wird neu gewechselt.
+
+**Bilder:** Comic-Chips aus Nano Banana, Zahl im Code darüber (Bilder ohne
+Zahl, `tools/prepare-chips.py`). Stufe → Farbe: 0 Dunkelblau, 1 Rot, 2 Blau,
+3 Schwarz, 4 Lila, 5 Gold. Stapel aus Seitenansichten, höchstens 8 hoch,
+darüber „×23“. Ab 4 Ziffern kleinere Schrift, ab 10.000 „10K“.
+
+**Größe:** höchstens 72 px, so dass alle Stapel nebeneinander passen
+(`min(72px, 20vw, (100vw − 24px − Lücken) / Anzahl)`).
+
+**Ablauf:**
+1. Stapel antippen oder kurz hochwischen (ab 30 px) legt einen Chip in die
+   Hand, er ploppt dort auf. Beides ist gleich.
+2. Hand antippen legt den zuletzt gewählten Chip zurück.
+3. Hand nach oben wischen: Sie folgt dem Finger und zieht immer stärker
+   (Magnet: Weg × (1 + Weg / 220)). Ab 80 px oder mit Schwung (schneller als
+   0,6 px/ms) schwebt sie 20 % der Bildhöhe nach oben und fragt nach:
+   „Erhöhen auf 60?“ mit „Zurück“ und „Setzen“ (je 56 px hoch).
+   Darunter federt sie zurück. Ist der Betrag ungültig, federt sie zurück
+   und der Hinweis erscheint.
+4. „Setzen“: Die Hand fliegt beschleunigt oben aus dem Bild (260 ms), danach
+   geht die Aktion an den Server. Lehnt der Server ab, kommt die Hand wieder.
+
+**Was aus der Summe wird** (`classifyBet`, Regeln aus dem Rechenkern):
+genau der Mitgehbetrag → Call; alle Chips → All-In (auch als kurzes
+All-In-Call); darüber und mindestens die Mindesterhöhung → Raise auf
+Einsatz + Summe; sonst Hinweis. Z1 gilt: nach kurzem All-In nur Call.
+
+**Weitere Aktionen:**
+- Knopf „Mitgehen“: wirft genau den Mitgehbetrag, ein Tipp, ohne Nachfrage.
+- Doppel-Tipp aufs Feld (320 ms): Check; ist etwas zu zahlen, Hinweis
+  „Check geht nicht – 20 zum Mitgehen“.
+- Feld nach unten ziehen: ab 120 px Fold. Die Chip-Leiste rutscht dabei mit
+  (40 % des Wegs), Hinweis „Weiter ziehen zum Aussteigen“, ab der Grenze rot
+  „Loslassen = Aussteigen“.
+
+### 16.6 Banner oben
+Bei jeder neuen Runde und jeder neuen Hand fährt oben ein Banner herunter
+(3 s, blockiert nichts): Titel („Flop“, „Hand #4“) und die Anweisung aus dem
+Rechenkern („Dealer: 3 Karten aufdecken“, „Lea mischt und gibt jedem 2
+Karten · Blinds 10/20“). Alle sehen ihn; wer Dealer ist, sieht zusätzlich
+„Du bist Dealer“ mit der Dealer-Marke. Ersetzt in V2 das Vollbild zum
+Handstart und den PhaseBanner aus 15.3.
+
+### 16.7 Spielerleiste rechts
+Alle Spieler am Tisch in Sitzreihenfolge untereinander, rund wie
+Profilbilder: Sitzfarbe mit den ersten zwei Buchstaben in `--c-night`.
+- Wer dran ist: heller Ring, Leuchten in seiner Farbe, 12 % größer.
+- Gefoldet oder pausiert: blass. Ausgeschiedene und Gegangene fehlen.
+- Eigenes Bild: gestrichelter Rand.
+- Sprechblase links daneben mit dem letzten Zug dieser Runde, ohne Zahl:
+  Check, Call, Raise, All-In, Fold (Raise und All-In gelb). Leert sich mit
+  jeder neuen Runde, Fold bleibt.
+- Dealer- und Blind-Marke winzig (16 px) am Bild unten rechts.
+- Größe: höchstens 40 px, mit vielen Spielern kleiner (mindestens 28 px),
+  damit alle zwischen Menü und Chips passen. Ist das Menü offen, blendet
+  die Leiste aus.
+
+### 16.8 Marken Dealer, Small Blind, Big Blind
+Bilder `button-dealer|sb|bb.webp` (weiß, blau, gold). 22 px vor „Deine
+Chips“, 18 px in der Pille, 16 px an den Bildern. Heads-up liegen Dealer
+und Small Blind beim selben Spieler. Wer die Blinds gesetzt hat, steht im
+Anzeige-Feld `blinds` des Rechenkerns (ohne neues Hochladen von `game`
+zeigt V2 online nur den Dealer).
+
+### 16.9 Klappmenü und Seiten
+Runde Blase (48 px) mit Pfeil oben rechts. Ein Tipp klappt darunter vier
+Kästchen (48 px, nur Icon) auf, versetzt um je 30 ms: Spieler · Stand ·
+Einstellungen · Karten-Info. Tipp daneben schließt.
+Jedes Kästchen öffnet eine Seite, die von unten hochfährt (260 ms), im
+bisherigen dunklen Aussehen. Schließen: großer Streifen „Zurück“ unten
+(64 px) oder oben am Griff nach unten ziehen (ab 90 px).
+- **Spieler:** der bisherige Slide „Spieler“ (Einladen, Pause, Admin,
+  Umsetzen), ohne Verlassen/Startseite und ohne „Chips anzeigen“.
+- **Stand:** der bisherige Slide „Rangliste“.
+- **Einstellungen:** Rückgängig und Uhr (nur Admins), „Ich verlasse den
+  Tisch“, „Zur Startseite“, „Altes Design“.
+- **Karten-Info:** Rangfolge der Hände.
+
+### 16.10 Umsetzung
+`src/v2/`: `Felt.jsx` (Feld und Gesten), `Chips.jsx` (Chips, Stapel,
+Marken), `SeatRail.jsx`, `Menu.jsx` (Menü, Seite, Spielerliste,
+Einstellungen, Beta-Knopf), `chipMath.js`, `flag.js`, `Preview.jsx`.
+Styles in `src/styles/v2.css`, Texte in `src/text/de.js` unter `v2`.
+`OnlineGame.jsx` rechnet wie bisher und zeigt mit V2 nur das Feld statt der
+Slides. Beim Entwickeln zeigt `/?preview=v2` das Feld ohne Server mit
+Mitspielern, die automatisch spielen (`players`, `me`, `stack`, `sb`,
+`bots=0`); nicht in der veröffentlichten App.
+
+### 16.11 Offen
+- Chips der anderen fliegen sichtbar in den Pot.
+- Showdown und Hand-Ende im grünen Stil.
+- Test am echten Tisch, danach V2 als Standard und V1 online entfernen.

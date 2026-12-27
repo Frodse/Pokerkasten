@@ -1,8 +1,12 @@
 # Pokerkasten — Status
 
-Letzte Aktualisierung: 20.10.2026
+Letzte Aktualisierung: 25.12.2026
 
 ## Wo wir stehen
+- **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
+  Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
+  testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in
+  design.md Kap. 16. Online gegen den echten Server noch nicht getestet.
 - Live auf https://pokerkasten.vercel.app (Vercel deployt bei jedem Push
   auf `main`). PWA zum Homescreen hinzufügbar, Icon: Narrenkappe. Auf der
   Startseite unten „App installieren“ (Android/Chrome) bzw. Anleitung mit
@@ -181,15 +185,20 @@ Nach Wirkung am Spieleabend sortiert.
 6. [x] Tisch-Anzeige → erledigt 20.10.2026: zentrales Handy/iPad als Pokertisch, Pot als
        wachsender Chipstapel, optional Chips auf den Spieler-Handys,
        Gerüst für spätere Spielereignisse (`docs/design.md` Kap. 14)
+6a. [ ] Version 2 testen und fertig machen (siehe unten „Version 2“)
 7. [ ] Neue Startseite mit Tabs (Statistiken, Gruppen, Bilanz),
        wie Clash Royale. Hat Priorität.
 8. [ ] Statistiken über mehrere Abende (Pflicht zum Launch, siehe
        Offene Fragen: wie ohne E-Mail-Login?)
 
 ## Version 2: Spielbildschirm „Filz und Chips“ (ab 25.12.2026)
-Nach Tests war der Spielbildschirm zu voll. V2 (zuerst nur online, mit
-`?ui=2`): grünes Feld, unten die eigenen Chips, antippen und nach oben
-wischen, Rest im Klappmenü oben rechts. Plan: design.md Kap. 16 (folgt).
+Nach Tests war der Spielbildschirm zu voll. V2 (zuerst nur online): grünes
+Feld, unten die eigenen Chips, in die Hand nehmen und nach oben wischen,
+Rest im Klappmenü oben rechts. Beschreibung: design.md Kap. 16.
+Einschalten pro Handy: Startseite „Neue Version testen (Beta)“ oder `?ui=2`,
+zurück über Einstellungen → „Altes Design“. Seit 25.12.2026 auf `main`
+(Commit 0aa4141). Vorschau ohne Server: `npm run dev`, dann
+`/?preview=v2&players=3`.
 1. [x] Chips → Aktion (`src/v2/chipMath.js`, Tests) – 25.12.2026
 2. [x] Chip-Bilder aus Nano Banana aufbereitet (`public/chips/`,
        `tools/prepare-chips.py`, Originale in `chip_design/`, nicht im Git)
@@ -199,7 +208,8 @@ wischen, Rest im Klappmenü oben rechts. Plan: design.md Kap. 16 (folgt).
        Doppel-Tipp = Check, Wisch nach unten = Fold – 25.12.2026, in der
        Vorschau mit Mitspielern geprüft (`/?preview=v2&players=3`).
        Noch nicht gegen den echten Server getestet.
-5. [ ] Wer dran ist: Leuchten am Rand, Chips der anderen fliegen in den Pot
+5. [~] Wer dran ist: Leuchten am Rand ✅, Ring in der Spielerleiste ✅.
+       Offen: Chips der anderen fliegen sichtbar in den Pot
 6. [x] **Small Blind, Big Blind und Dealer-Chip** auf dem Feld zeigen
        (Wunsch 25.12.2026) – erledigt 25.12.2026: winzige Marken (Bilder
        `button-*.webp`) in der Zeile „Deine Chips“ und neben dem Namen in
@@ -219,7 +229,16 @@ wischen, Rest im Klappmenü oben rechts. Plan: design.md Kap. 16 (folgt).
        Tippen und Wischen auf einem Stapel sind gleich: Chip kommt in die
        Hand, abgeschickt wird gesammelt. Mitgehen-Knopf bleibt ein Tipp.
 8. [ ] Showdown und Hand-Ende im grünen Stil
-9. [ ] design.md Kap. 16, Test mit echten Handys, dann V2 als Standard
+9. [x] design.md Kap. 16 geschrieben (25.12.2026)
+10. [x] Beta-Schalter auf der Startseite und im alten Slide „Spieler“,
+       auf `main` gepusht (25.12.2026)
+11. [ ] `game` neu hochladen (Anzeige-Feld `blinds`), sonst online nur
+       die Dealer-Marke
+12. [ ] Online mit 2–3 Handys gegen den echten Server durchspielen
+       (V2 und V1 gemischt am selben Tisch)
+13. [ ] Am echten Tisch: Wischgefühl mit einer Hand, versehentliches Folden,
+       Größe der Marken und Bildchen
+14. [ ] Danach V2 als Standard, V1 online entfernen; später lokal
 
 ## Launch-Backlog (Vorschlag 20.10.2026, noch zu priorisieren)
 
@@ -407,3 +426,21 @@ wischen, Rest im Klappmenü oben rechts. Plan: design.md Kap. 16 (folgt).
 - 20.10.2026 — „App installieren“ nur, wo der Browser es anbietet
   (`beforeinstallprompt`); am iPhone geht das nicht per Knopf, dort steht
   eine Anleitung.
+- 25.12.2026 — Version 2 des Spielbildschirms („Filz und Chips“, design.md
+  Kap. 16) statt weiterer Verbesserungen an V1. Grund: Test zeigte zu viel
+  Information. Zuerst nur online, pro Handy als Beta, V1 bleibt parallel.
+- 25.12.2026 — Chips als Bilder aus Nano Banana, Zahl im Code (der Wert
+  hängt vom Small Blind ab). Werte SB × 1, 5, 25, 100, 500, 1000, Rest-Chip
+  für Unrundes.
+- 25.12.2026 — V2 prüft Beträge mit dem Rechenkern (`validateAction`), keine
+  eigene Regelkopie; der Server prüft wie bisher.
+- 25.12.2026 — Tippen und Wischen auf einem Stapel legen den Chip in die
+  Hand; abgeschickt wird gesammelt, erst nach Nachfrage „Setzen“.
+  Mitgehen-Knopf ohne Nachfrage.
+- 25.12.2026 — Anzeige-Feld `blinds` im Rechenkern für die Marken (wie
+  `lastAction`, keine Regeländerung). Zurückrechnen aus dem Dealer wäre bei
+  Pause oder Umsetzen mitten in der Hand falsch.
+- 25.12.2026 — Runden-Banner in V2 für alle, mit „Du bist Dealer“ für den
+  Dealer; ersetzt das Vollbild zum Handstart.
+- 25.12.2026 — Offline-Liste (vite.config.js) liest `public/` mit
+  Unterordnern, sonst wäre der Offline-Start mit `public/chips/` kaputt.
