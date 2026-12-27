@@ -114,4 +114,11 @@ export function sound(name, { mode, own, args = [] }) {
   } catch (e) { /* kein Ton möglich */ }
 }
 
-export const vibrate = (pattern) => { try { navigator.vibrate?.(pattern); } catch (e) { /* nicht unterstützt */ } };
+// Vibration aus (Ich, neues Menü): steht im Profil, Standard an
+const vibrationOff = () => {
+  try { return JSON.parse(window.localStorage.getItem("pokerkasten-profile"))?.vib === false; } catch (e) { return false; }
+};
+export const vibrate = (pattern) => {
+  if (vibrationOff()) return;
+  try { navigator.vibrate?.(pattern); } catch (e) { /* nicht unterstützt */ }
+};

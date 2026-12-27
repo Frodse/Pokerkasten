@@ -4,6 +4,7 @@ import { parseAmount } from "../buyIn.jsx";
 import { Screen, Head, Felt, Box, Btn } from "./ui.jsx";
 import { TableLobby, RulesSheet, InviteSheet, TwoTapRow } from "./TableLobby.jsx";
 import { buyInChips, buyInFor, stepBuyIn, euroFor, withMoneyDefaults } from "./rules.js";
+import { loadProfile } from "./profile.js";
 
 /* Online-Tisch vor dem Start im neuen Menü (Bilder 03, 04, 05, 08, 21).
    Alle Server-Aufrufe kommen aus Lobby.jsx (settings, setBuyIn, leave, start).
@@ -37,7 +38,7 @@ export default function OnlineLobby({
         top: T.tableCode, big: code,
         sub: !amAdmin && admin ? T.startsSoon(admin.name) : others.length ? T.atTable(players.length) : T.alone,
       }}
-      buy={{ chips, euro: euroFor(settings, chips), onLess: () => step(-1), onMore: () => step(1) }}
+      buy={{ chips, euro: loadProfile()?.euro === false ? null : euroFor(settings, chips), onLess: () => step(-1), onMore: () => step(1) }}
       ruleLine={ruleLine} onRules={amAdmin ? () => setSheet("rules") : undefined}
       primary={amAdmin && (others.length
         ? { label: T.startGame, onClick: onStart, disabled: busy }

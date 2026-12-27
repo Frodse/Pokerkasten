@@ -69,3 +69,19 @@ export function ownerRows(profile, names, noobs, colors) {
     colors: [profile.color, ...restColors],
   };
 }
+
+/* Meine Daten löschen (Ich): Name, Einstellungen, Abende, Platz am Tisch und
+   der lokale Spielstand. Die Wahl der Oberfläche (?ui=) bleibt, sonst stünde
+   man plötzlich im alten Design. */
+export const MY_DATA_KEYS = [
+  PROFILE_KEY, "pokerkasten-evenings", "pokerkasten-sound", "pokerkasten-sound-display",
+  "pokerkasten-online-seat", "pokerkasten-display", "pokerkasten:session",
+];
+export function wipeMyData(storage = globalThis.localStorage) {
+  for (const key of MY_DATA_KEYS) {
+    try { storage?.removeItem(key); } catch (e) { /* nichts */ }
+  }
+}
+
+// Kann dieses Gerät vibrieren? Im iPhone-Browser nicht, dort fehlt die Zeile.
+export const canVibrate = () => typeof navigator !== "undefined" && typeof navigator.vibrate === "function";

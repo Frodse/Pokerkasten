@@ -17,7 +17,7 @@ import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner,
 import LockButton from "../ui/LockButton.jsx";
 import { useFun } from "../fun/useFun.js";
 import FunMoment, { FunWave } from "../fun/FunMoment.jsx";
-import { useSoundSetting } from "../fun/sound.js";
+import { useSoundSetting, vibrate } from "../fun/sound.js";
 import { fun as FT } from "../text/de.js";
 
 /* Version 3 „Ein Licht am Tisch“ (v3/konzept.md), Schritt 1 und 2:
@@ -146,7 +146,7 @@ export default function Table({
   useEffect(() => {
     if (!myTurn) return;
     const timer = setTimeout(() => {
-      try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+      vibrate(80);
       playTurnSound();
     }, REPEAT_MS);
     return () => clearTimeout(timer);
@@ -392,14 +392,14 @@ export default function Table({
   const myClock = myTurn && clockMs !== null;
   useEffect(() => {
     if (!myClock) return;
-    try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+    vibrate(80);
   }, [myClock]);
 
   // Licht an außerhalb des eigenen Zugs (den macht OnlineGame): Vibration und Ton, nach 20 s nochmal
   const litKey = !play && lit ? `${screen}:${game.handNum}:${game.phase}:${game.potIdx}:${proposal?.id ?? ""}` : null;
   useEffect(() => {
     if (!litKey) return;
-    const buzz = () => { try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ } playTurnSound(); };
+    const buzz = () => { vibrate(80); playTurnSound(); };
     buzz();
     const timer = setTimeout(buzz, REPEAT_MS);
     return () => clearTimeout(timer);

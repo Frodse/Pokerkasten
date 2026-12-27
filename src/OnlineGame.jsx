@@ -19,6 +19,8 @@ import { UI_V2, UI_V3 } from "./v2/flag.js";
 import Felt from "./v2/Felt.jsx";
 import Table3 from "./v3/Table.jsx";
 import GameMenu from "./menue/GameMenu.jsx";
+import { vibrate } from "./fun/sound.js";
+import { loadProfile } from "./menue/profile.js";
 import EveningEnd from "./menue/EveningEnd.jsx";
 import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 
@@ -148,6 +150,15 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   const act = (kind, amount) => { setArmAllIn(false); setRaiseOpen(false); send({ action: "act", kind, amount }); };
   const mayManage = (p) => p.uid === meId || isAdmin; // sich selbst, Admins alle
 
+  // Neues Menü: „Knöpfe erklären“ (Ich) schaltet den Anfängermodus einmal pro Tisch ein;
+  // danach entscheidet man am Tisch selbst (Menü, eigene Zeile)
+  useEffect(() => {
+    if (!UI_V3 || !seated || mine.noob || !loadProfile()?.help) return;
+    const key = `pokerkasten-help-${session.id}`;
+    try { if (window.sessionStorage.getItem(key)) return; window.sessionStorage.setItem(key, "1"); } catch (e) { return; }
+    send({ action: "toggleNoob" });
+  }, [seated]);
+
   const { s: sbNow, b: bbNow } = engine.blindsFor(handNum, settings);
   const pot = engine.potTotal(players);
   const toCall = turn ? curBet - turn.bet : 0;
@@ -166,7 +177,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   useEffect(() => {
     if (!myTurn) return;
     setTab("table");
-    try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+    vibrate(80);
     playTurnSound();
   }, [myTurn]);
   // Showdown und Hand-Ende erscheinen auf „Tisch“ (13.2)
@@ -187,7 +198,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   useEffect(() => {
     if (!iDeal) return;
     setTab("table");
-    try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+    vibrate(80);
     playTurnSound();
   }, [iDeal, dealKey]);
   const sendDealt = () => send({ action: "dealt", handNum, phase });

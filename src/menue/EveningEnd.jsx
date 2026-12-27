@@ -5,6 +5,7 @@ import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon } from "./ui.jsx";
 import { eveningSummary, myLine, transferKey } from "./evening.js";
 import { winnerImage, shareImage } from "./shareImage.js";
 import { eveningRecord, saveEvening, setPaid, loadEvenings } from "./evenings.js";
+import { loadProfile } from "./profile.js";
 
 /* Abend-Ende (menue/konzept.md Kap. 3, Bilder 12, 13), online und lokal:
    1. Siegerbild in der Farbe der Person, ohne Euro. „Teilen“ erzeugt genau dieses Bild.
@@ -63,7 +64,9 @@ export default function EveningEnd({
 }
 
 /* Abrechnung (Bild 13), auch für gespeicherte Abende (Tab Abende) */
-export function Settlement({ summary, color, paid = {}, onToggle, titles = {}, onBack, onClose, closeLabel = T.closeCase, title = T.settleTitle }) {
+export function Settlement({ summary: full, color, paid = {}, onToggle, titles = {}, onBack, onClose, closeLabel = T.closeCase, title = T.settleTitle }) {
+  // „Euro anzeigen“ aus (Ich): überall Chips statt Euro, ohne Zahlungsliste
+  const summary = loadProfile()?.euro === false ? { ...full, money: false, transfers: [] } : full;
   const { winner, money, rows, transfers } = summary;
   const amount = (r) => (money ? euro(r.cents, true) : T.chipsSigned(r.result));
   const mine = myLine(summary);

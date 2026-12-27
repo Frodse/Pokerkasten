@@ -137,7 +137,7 @@ function Scenes({ scene }) {
       {tab === "play" && <PlayTab mode={mode} running={TM.runningSub(14, 1430)} opening={opening} onOpen={() => setOpening(true)} onBack={() => {}} onJoin={() => {}} onLocal={() => {}} />}
       {tab === "evenings" && <EmptyTab title={TM.evenings} text={TM.noEveningSub} canOpen />}
       {tab === "group" && <EmptyTab title={TM.group} text={TM.noGroupSub} canOpen />}
-      {tab === "me" && <MeTab profile={profile} onChange={setProfile} />}
+      {tab === "me" && <MeTab profile={profile} onChange={setProfile} soundMode="me" onSound={() => {}} seat={null} onWipe={() => {}} />}
       <Tabs tab={tab} onTab={setTab} color={profile.color} />
     </Screen>
   );

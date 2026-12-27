@@ -114,3 +114,32 @@ describe("Ein Handy für alle: wer sitzt am Tisch", () => {
     expect(r.colors).toEqual(["seat-red", "seat-blue", "seat-green"]);
   });
 });
+
+import { wipeMyData, MY_DATA_KEYS } from "../src/menue/profile.js";
+import { saveEvening, eveningRecord, loadEvenings } from "../src/menue/evenings.js";
+
+describe("Ich: Einstellungen und Meine Daten löschen", () => {
+  it("jede Einstellung übersteht Neuladen", () => {
+    const s = memory();
+    saveProfile({ name: "Lea", color: "seat-red", vib: false, euro: false, help: true }, s);
+    expect(loadProfile(s)).toEqual({ name: "Lea", color: "seat-red", vib: false, euro: false, help: true });
+    saveProfile({ ...loadProfile(s), color: "seat-blue", name: "Lea M." }, s);
+    expect(loadProfile(s)).toMatchObject({ name: "Lea M.", color: "seat-blue", vib: false, euro: false, help: true });
+  });
+  it("Löschen entfernt Name, Einstellungen, Abende und Platz, die Oberfläche bleibt", () => {
+    const s = memory();
+    saveProfile({ name: "Lea", color: "seat-red", euro: false }, s);
+    saveEvening(eveningRecord({ id: "x", isMe: (p) => p?.name === "Lea", settings: { buyInEuro: 10, startChips: 1000 },
+      players: [{ id: 0, name: "Lea", chips: 1100, buyIn: 1000 }, { id: 1, name: "Mia", chips: 900, buyIn: 1000 }] }), s);
+    s.setItem("pokerkasten-sound", "off");
+    s.setItem("pokerkasten-online-seat", JSON.stringify({ playerId: 1, token: "t" }));
+    s.setItem("pokerkasten:session", "{}");
+    s.setItem("pokerkasten-ui", "3");
+    expect(loadEvenings(s)).toHaveLength(1);
+    wipeMyData(s);
+    expect(loadProfile(s)).toBe(null);
+    expect(loadEvenings(s)).toEqual([]);
+    for (const k of MY_DATA_KEYS) expect(s.getItem(k)).toBe(null);
+    expect(s.getItem("pokerkasten-ui")).toBe("3");
+  });
+});

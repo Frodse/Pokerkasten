@@ -772,4 +772,12 @@ export const menue = {
   wins: (name) => `${name} gewinnt`,
   stackAria: (date, value) => `${date}: ${value}`,
   backToList: "Zurück zu den Abenden",
+  // Ich (Bild 16)
+  vibration: "Vibration",
+  euroShow: "Euro anzeigen",
+  euroShowHint: "Aus: überall Chips statt Euro.",
+  explainHint: "Die App erklärt am Tisch, was die Knöpfe tun.",
+  wipe: "Meine Daten löschen",
+  wipeHint: "Name, Einstellungen und alle Abende auf diesem Handy.",
+  wipeSeatHint: "Du sitzt noch an einem Tisch. Der Platz geht auf diesem Handy verloren.",
 };

@@ -83,7 +83,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 
 ### Nutzer-Möglichkeiten (Tabs „Ich“ und „Runde“)
 
-- [ ] **N1 Ich.** Bild 16. Name, Farbe, Ton an/aus (D3 erweitert das), Vibration (im iPhone-Browser ausblenden), Euro anzeigen, Knöpfe erklären
+- [x] **N1 Ich.** Bild 16. Name, Farbe, Ton an/aus (D3 erweitert das), Vibration (im iPhone-Browser ausblenden), Euro anzeigen, Knöpfe erklären
       (Anfängermodus), Meine Daten löschen mit zwei Tipps. Datenschutz, Impressum und Feedback nur, wenn die Texte da sind.
       *Fertig, wenn:* jede Einstellung Neuladen übersteht und Löschen Name, Einstellungen und Abende entfernt. Einen
       laufenden Tischplatz vorher ansagen.

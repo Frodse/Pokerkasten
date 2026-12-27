@@ -4,9 +4,11 @@ import Lobby, { loadSeat, storeSeat, loadDisplay, storeDisplay, callLobby, LINK_
 import JoinCode from "./JoinCode.jsx";
 import EveningsTab, { StoredEvening } from "./EveningsTab.jsx";
 import { loadEvenings } from "./evenings.js";
-import { menue as T } from "../text/de.js";
-import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs } from "./ui.jsx";
-import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX } from "./profile.js";
+import { menue as T, fun as FT } from "../text/de.js";
+import { useSoundSetting } from "../fun/sound.js";
+import { TwoTapRow } from "./TableLobby.jsx";
+import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs, Row } from "./ui.jsx";
+import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX, wipeMyData, canVibrate } from "./profile.js";
 import { SEAT_COLORS } from "../../supabase/functions/_shared/seats.js";
 
 /* Neues Menü (menue/konzept.md), nur bei ?ui=3. Vier Tabs: Spielen, Abende,
@@ -93,14 +95,16 @@ export function EmptyTab({ title, text, onOpen, canOpen }) {
   );
 }
 
-// Ich: Name und Farbe ändern (weitere Einstellungen folgen in N1)
-export function MeTab({ profile, onChange }) {
+// Ich (Bild 16): Name, Farbe, Ton, Vibration, Euro, Knöpfe erklären, Daten löschen.
+// Datenschutz, Impressum und Feedback erst, wenn die Texte da sind.
+export function MeTab({ profile, onChange, soundMode, onSound, seat, onWipe }) {
   const [name, setName] = useState(profile.name);
   const commit = () => { const clean = cleanName(name); if (clean) onChange({ ...profile, name: clean }); else setName(profile.name); };
+  const flip = (key) => onChange({ ...profile, [key]: profile[key] === false });
   return (
     <>
       <Felt className="fit" style={{ paddingBottom: 20 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16, paddingBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
           <Disc color={profile.color} dark size={76} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <label htmlFor="mnName2" style={{ fontSize: 16, fontWeight: 600 }}>{T.yourName}</label>
@@ -111,7 +115,13 @@ export function MeTab({ profile, onChange }) {
         </div>
       </Felt>
       <Box className="scroll tabbed">
-        <Palette value={profile.color} onPick={(color) => onChange({ ...profile, color })} />
+        <div style={{ paddingBottom: 16 }}><Palette value={profile.color} onPick={(color) => onChange({ ...profile, color })} /></div>
+        <Row onClick={onSound} value={FT.sound[soundMode]} aria-label={FT.soundLabel(FT.sound[soundMode])} style={{ borderTop: "1px solid var(--mn-rule)" }}>{T.sound}</Row>
+        {canVibrate() && <Row toggle={profile.vib !== false} onClick={() => flip("vib")}>{T.vibration}</Row>}
+        <Row toggle={profile.euro !== false} onClick={() => flip("euro")} hint={T.euroShowHint}>{T.euroShow}</Row>
+        <Row toggle={!!profile.help} onClick={() => onChange({ ...profile, help: !profile.help })} hint={T.explainHint}>{T.explainButtons}</Row>
+        <div style={{ height: 14 }} />
+        <TwoTapRow hint={seat ? T.wipeSeatHint : T.wipeHint} onConfirm={onWipe}>{T.wipe}</TwoTapRow>
       </Box>
     </>
   );
@@ -138,6 +148,7 @@ export default function MenuApp({ onLocal }) {
   const [joining, setJoining] = useState(false);
   const [evenings, setEvenings] = useState(loadEvenings);
   const [openEvening, setOpenEvening] = useState(null); // gespeicherter Abend, dessen Abrechnung offen ist
+  const [soundMode, cycleSound] = useSoundSetting();
   const [tab, setTab] = useState("play");
   const [seat, setSeat] = useState(loadSeat);
   const [running, setRunning] = useState(null);
@@ -223,7 +234,10 @@ export default function MenuApp({ onLocal }) {
           canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} onOpenEvening={setOpenEvening} />
       )}
       {tab === "group" && <EmptyTab title={T.group} text={T.noGroupSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
-      {tab === "me" && <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} />}
+      {tab === "me" && (
+        <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} soundMode={soundMode} onSound={cycleSound}
+          seat={seat} onWipe={() => { wipeMyData(); setProfile(null); setEvenings([]); setSeat(null); setSeatCode(null); setRunning(null); setTab("play"); }} />
+      )}
       <Tabs tab={tab} onTab={setTab} color={profile.color} />
     </Screen>
   );
