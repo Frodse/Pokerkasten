@@ -504,6 +504,14 @@ export const v3 = {
   rebuyQueued: "Rebuy vorgemerkt",
   rebuyQueuedSub: "Du spielst die nächste Hand mit.",
   rebuyNextTitle: "Rebuy zur nächsten Hand",
+  // UX P5.4: ein Handy für alle (das Handy geht reihum)
+  sharedTurn: (name) => `${name}, du bist dran`,
+  sharedWins: (name) => `${name} gewinnt`,
+  sharedChips: (name) => `${name}:`,
+  sharedBets: (name) => `${name} setzt`,
+  nextHandBtn: "Nächste Hand",
+  sharedDealer: (name) => `${name} gibt`,
+  sharedBack: (name, amt) => (amt > 0 ? `${name} ist dran, ${num(amt)} zu zahlen` : `${name} ist dran, Check ist gratis`),
   folded: "Gefoldet",
   undoFold: "Zurücknehmen",
   // Marke am Sitz
@@ -754,6 +762,10 @@ export const menue = {
   pauseMe: "Pause ab der nächsten Hand",
   homeSeat: "Zur Startseite",
   homeSeatHint: "Du bleibst am Tisch sitzen und kommst jederzeit zurück.", // UX P5.5
+  homeLocalHint: "Das Spiel bleibt auf dem Handy gespeichert.", // UX P5.4
+  addPersonRow: "Person dazusetzen",
+  addPersonHint: "Spielt ab der nächsten Hand mit.",
+  addPersonChips: "Chips zum Start",
   endEvening: "Abend beenden",
   endAfterHand: "Geht am Ende einer Hand.",
   leaveGame: "Tisch verlassen",

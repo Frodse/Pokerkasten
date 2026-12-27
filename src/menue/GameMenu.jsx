@@ -53,6 +53,7 @@ function Card({ c }) {
 export default function GameMenu({
   game, meId, isAdmin, isAdminSeat, seated, code, settings, busy, turn, clockRuns,
   soundMode, onSound, onSend, onHome, onClose, initialTab = "stand", backLabel = null,
+  local = false, // UX P5.4: ein Handy für alle – keine Online-Teile, dafür „Person dazusetzen“
 }) {
   const [tab, setTab] = useState(initialTab);
   const [sub, setSub] = useState(null); // invite | Spieler-id
@@ -63,13 +64,15 @@ export default function GameMenu({
   const adminNames = players.filter((p) => !p.gone && isAdminSeat(p)).map((p) => p.name).join(", ");
 
   if (sub === "invite") return <InviteSheet code={code} onClose={() => setSub(null)} />;
+  if (sub === "add") return <AddPerson settings={settings} busy={busy} onSend={onSend} onClose={() => setSub(null)} />;
   if (sub === "rules") {
     return <LiveRules settings={settings} handNum={handNum} screen={screen} canEdit={isAdmin && seated} busy={busy}
       onSend={onSend} onClose={() => setSub(null)} />;
   }
   const person = sub !== null ? players.find((p) => p.id === sub) : null;
   if (person) {
-    const r = rightsFor(person, ctx);
+    // Ein Handy für alle: jeder darf alles für alle, Admins gibt es nicht
+    const r = local ? { ...rightsFor(person, ctx), admin: false, noob: true } : rightsFor(person, ctx);
     const visible = players.filter((p) => !p.gone);
     const vi = visible.indexOf(person);
     const target = person.uid === meId ? {} : { targetId: person.uid };
@@ -78,7 +81,7 @@ export default function GameMenu({
         {r.pause && <Row toggle={!!person.away} disabled={busy} onClick={() => onSend({ action: "pause", targetId: person.uid })}>{T.personPause}</Row>}
         {r.rebuy && <Row lock disabled={busy} onClick={() => onSend({ action: "rebuy", ...target })}>{T.rebuy(buyInLabel(settings, null))}</Row>}
         {person.out && !r.rebuy && (person.uid === meId || isAdmin) && <Row hint={T.rebuyHint}>{T.rebuy(buyInLabel(settings, null))}</Row>}
-        {r.noob && <Row toggle={!!person.noob} disabled={busy} onClick={() => onSend({ action: "toggleNoob" })}>{T.explainButtons}</Row>}
+        {r.noob && <Row toggle={!!person.noob} disabled={busy} onClick={() => onSend({ action: "toggleNoob", ...(local ? { targetId: person.uid } : {}) })}>{T.explainButtons}</Row>}
         {r.admin && <Row toggle={isAdminSeat(person)} hint={T.makeAdminHint} disabled={busy} onClick={() => onSend({ action: "toggleAdmin", targetId: person.uid })}>{T.makeAdmin}</Row>}
         {r.move && vi > 0 && <Row disabled={busy} onClick={() => onSend({ action: "move", targetId: person.uid, dir: -1 })}>{T.moveUp}</Row>}
         {r.move && vi < visible.length - 1 && <Row disabled={busy} onClick={() => onSend({ action: "move", targetId: person.uid, dir: 1 })}>{T.moveDown}</Row>}
@@ -126,10 +129,11 @@ export default function GameMenu({
 
       {tab === "table" && (
         <div style={{ paddingTop: 10 }}>
-          {seated && <Row onClick={() => setSub("invite")} after={<span className="mnnum" style={{ fontSize: 20 }}>{code}</span>}>{T.inviteRow}</Row>}
+          {local && <Row lock disabled={busy || players.filter((p) => !p.out && !p.gone).length >= 9} onClick={() => setSub("add")} hint={T.addPersonHint}>{T.addPersonRow}</Row>}
+          {seated && code && <Row onClick={() => setSub("invite")} after={<span className="mnnum" style={{ fontSize: 20 }}>{code}</span>}>{T.inviteRow}</Row>}
           {settings && <Row chevron onClick={() => setSub("rules")} hint={T.rulesNow(blindsFor(handNum, settings).s, blindsFor(handNum, settings).b)}>{T.rulesRow}</Row>}
           {isAdmin && seated && <Row lock disabled={busy} onClick={() => onSend({ action: "undo" })}>{T.undo}</Row>}
-          {isAdmin && seated && screen === "play" && turn && (
+          {isAdmin && seated && screen === "play" && turn && !local && (
             <Row disabled={busy} onClick={() => onSend({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
               {clockRuns ? T.clockStop : T.clockStart(turn.uid === meId ? "dich" : turn.name)}
             </Row>
@@ -141,11 +145,11 @@ export default function GameMenu({
           {mine && rightsFor(mine, ctx).pause && (
             <Row toggle={!!mine.away} disabled={busy} onClick={() => onSend({ action: "pause" })}>{T.pauseMe}</Row>
           )}
-          <Row onClick={onHome} hint={T.homeSeatHint}>{T.homeSeat}</Row>
+          <Row onClick={onHome} hint={local ? T.homeLocalHint : T.homeSeatHint}>{T.homeSeat}</Row>
           {isAdmin && seated && (screen === "handEnd"
             ? <TwoTapRow disabled={busy} onConfirm={() => onSend({ action: "endEvening" })}>{T.endEvening}</TwoTapRow>
             : <Row hint={T.endAfterHand} className="muted">{T.endEvening}</Row>)}
-          {seated && MANAGE_SCREENS.includes(screen) && (
+          {seated && !local && MANAGE_SCREENS.includes(screen) && (
             <TwoTapRow hint={T.leaveGameHint} disabled={busy} onConfirm={() => { onSend({ action: "leave" }); onClose(); }}>{T.leaveGame}</TwoTapRow>
           )}
         </div>
@@ -182,6 +186,27 @@ function LiveRules({ settings, handNum, screen, canEdit, busy, onSend, onClose }
       ))}
       <Row>{T.liveRule.money}<br /><span className="mnnum" style={{ fontSize: 20 }}>{T.liveMoney(settings.money ? settings.buyInEuro : 0, settings.startChips)}</span></Row>
       <div className="mnsheettext">{edit ? T.liveRulesAdmin : canEdit ? T.liveRulesWait : T.liveRulesGuest}</div>
+    </Sheet>
+  );
+}
+
+/* UX P5.4: am geteilten Handy jemanden dazusetzen (engine.addPlayer, spielt ab
+   der nächsten Hand mit). Chips in Hunderterschritten wie der Buy-in. */
+function AddPerson({ settings, busy, onSend, onClose }) {
+  const [name, setName] = useState("");
+  const [chips, setChips] = useState(settings.startChips);
+  const ok = name.trim().length > 0;
+  return (
+    <Sheet title={T.addPersonRow} onClose={onClose} actionLabel={T.sitDown}
+      action={() => { if (!ok) return; onSend({ action: "add", name: name.trim(), chips }); onClose(); }}>
+      <label className="mnsheettext" htmlFor="mnAddName">{T.name}</label>
+      <input id="mnAddName" className="mnfield" type="text" maxLength={14} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+      <Row style={{ minHeight: 64, marginTop: 8 }} after={(
+        <>
+          <Square label={T.lessBuyIn} disabled={busy || chips <= 100} onClick={() => setChips(Math.max(100, chips - 100))} />
+          <Square plus label={T.moreBuyIn} disabled={busy} onClick={() => setChips(chips + 100)} />
+        </>
+      )}>{T.addPersonChips}<br /><span className="mnnum" style={{ fontSize: 20 }}>{num(chips)}</span></Row>
     </Sheet>
   );
 }

@@ -84,6 +84,7 @@ export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
   deal = null, onDealt = null, funTest = null, gameMenu = null, rebuyQueued = false,
+  shared = false, // UX P5.4: ein Handy für alle; mine = wer gerade das Handy hält
 }) {
   const reduced = useReducedMotion();
   const root = useRef(null);
@@ -314,7 +315,8 @@ export default function Table({
   }
 
   /* ── Showdown (Schritt 2): einer schlägt vor, alle mit Karten bestätigen (ON1a, ON1b) ── */
-  const nameOf = (id) => (id === mine.id ? null : byId(id)?.name ?? "");
+  // Ein Handy für alle: immer mit Namen, „du“ wäre am geteilten Handy mehrdeutig
+  const nameOf = (id) => (id === mine.id && !shared ? null : byId(id)?.name ?? "");
   const joinNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0] ?? "");
   const potKey = `${game.handNum}:${game.potIdx}`;
   const curPot = show ? game.pots[game.potIdx] : null;
@@ -379,7 +381,7 @@ export default function Table({
   // „Blinds gesetzt …“ steht schon als Betrag an den Sitzen
   const notice = game.notice && !game.notice.startsWith("Blinds gesetzt") ? game.notice : "";
   if (dealing) evText = notice;
-  if (play) evText = [notice, ev && T.event(ev.kind, ev.id === mine.id ? null : byId(ev.id)?.name, ev.amount)].filter(Boolean).join(" ");
+  if (play) evText = [notice, ev && T.event(ev.kind, ev.id === mine.id && !shared ? null : byId(ev.id)?.name, ev.amount)].filter(Boolean).join(" ");
   if (show) {
     evText = [game.runout && T.runout, showBack && T.back(showBack.amt, nameOf(showBack.id))].filter(Boolean).join(" ") || T.showCards;
   }
@@ -396,7 +398,7 @@ export default function Table({
   const outNow = mine.out && !end;
   let big = "", sub = "", due = "";
   if (myTurn) {
-    big = T.yourTurn;
+    big = shared ? T.sharedTurn(mine.name) : T.yourTurn;
     // UX P3.7: was der Zug kostet, steht in der Hauptzeile
     due = folding ? "" : toCall > 0 ? T.due(callCost) : mine.noob ? T.explainFree.replace(/\.$/, "") : T.dueFree;
     const noOpponent = !can && toCall > 0 && turn.chips > toCall && !opponentCanBet(game); // M8
@@ -461,7 +463,7 @@ export default function Table({
 
   const stripe = stripeOf(mine.color);
   // UX P3.3: offenes Menü am eigenen Zug: der Knopf unten sagt, dass ich dran bin
-  const backLabel = myTurn ? T.backYourTurn(callCost) : null;
+  const backLabel = myTurn ? (shared ? T.sharedBack(mine.name, callCost) : T.backYourTurn(callCost)) : null;
   const shares = end ? known?.shares ?? [] : potShares(players);
   const potShown = fun.pot ?? (show ? curPot?.amt ?? 0 : end ? outcome.total : pot);
   const gripLeft = `clamp(0px, calc(${(frac * 100).toFixed(2)}% - 20px), calc(100% - 40px))`;
@@ -613,7 +615,7 @@ export default function Table({
         <div className={`v3tray ${myTurn ? "acting" : ""} ${play ? "" : "result"}`}>
           <div className="top">
             <div className="mineStack">
-              <span>{cost ? T.youBetLbl : T.yourChips}</span>
+              <span>{shared ? (cost ? T.sharedBets(mine.name) : T.sharedChips(mine.name)) : cost ? T.youBetLbl : T.yourChips}</span>
               <span className="v3num n">{num(cost || (fun.stack ?? mine.chips))}</span>
               {mine.id === dealerId && <span className="d v3num" aria-label={T.dealer}>D</span>}
             </div>
@@ -702,7 +704,7 @@ export default function Table({
           {show && !proposal && (
             <div className="v3one three">
               <LockButton className={`act ${picked.includes(mine.id) ? "on" : ""}`} aria-pressed={picked.includes(mine.id)}
-                disabled={!iVote || !canPick} onClick={() => toggleWinner(mine.id)}>{T.iWin}</LockButton>
+                disabled={!iVote || !canPick} onClick={() => toggleWinner(mine.id)}>{shared ? T.sharedWins(mine.name) : T.iWin}</LockButton>
               <LockButton className={`act ${split ? "on" : ""}`} aria-pressed={split}
                 disabled={!canPick || voterIds.length < 2} onClick={toggleSplit}>{T.split}</LockButton>
               <LockButton className="act primary" disabled={busy || picked.length === 0}
@@ -756,11 +758,16 @@ export default function Table({
                 <LockButton key="resume" className="act primary" disabled={busy}
                   onClick={() => onSend({ action: "pause", targetId: mine.uid })}>{T.resume}</LockButton>
               ) : !blocked && (
+                shared ? (
+                  <LockButton key="next" className="act primary" lockKey="open" disabled={busy}
+                    onClick={() => onSend({ action: "nextHand", handNum: game.handNum })}>{T.nextHandBtn}</LockButton>
+                ) : (
                 <LockButton key="ready" className={`act ${iReady ? "" : "primary"}`} aria-pressed={iReady} lockKey={iReady ? "done" : "open"} disabled={busy}
                   onClick={() => onSend({ action: "ready", handNum: game.handNum })}>
                   {iReady ? T.readyDone : T.ready}
                   {iReady && <span className="small">{T.readyUndo}</span>}
                 </LockButton>
+                )
               )}
             </div>
           )}
@@ -770,7 +777,7 @@ export default function Table({
                 onClick={() => (armEnd ? (setArmEnd(false), onSend({ action: "endEvening" })) : setArmEnd(true))}>
                 {armEnd ? T.sure : T.endEvening}
               </LockButton>
-              {notReady.length > 0 && !blocked && (
+              {notReady.length > 0 && !blocked && !shared && (
                 <LockButton className="act" disabled={busy}
                   onClick={() => onSend({ action: "nextHand", handNum: game.handNum })}>{T.forceStart}</LockButton>
               )}
@@ -786,7 +793,8 @@ export default function Table({
         // UX P4.1: eine Zeile, verdeckt keine Gegner und Blinds; Blinds stehen links oben, der Dealer am Sitz
         <div className="v3banner" key={banner2.key} role="status" aria-live="polite" aria-label={[banner2.title, banner2.hint].filter(Boolean).join(". ")}>
           <span className="t">{banner2.title}</span>
-          {mine.id === dealerId && <span className="me">{T.youDealer}</span>}
+          {shared ? <span className="me">{T.sharedDealer(byId(dealerId)?.name ?? "")}</span>
+            : mine.id === dealerId && <span className="me">{T.youDealer}</span>}
         </div>
       )}
 

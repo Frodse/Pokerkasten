@@ -21,6 +21,10 @@ import { Wordmark } from "./ui/brand.jsx";
 import { Switch, Stepper, NumberField, RulesCard } from "./ui/rules.jsx";
 import { IconTrash } from "./ui/icons.jsx";
 import { useWakeLock, useAudioUnlock } from "./device.js";
+import Table3 from "./v3/Table.jsx";
+import GameMenu from "./menue/GameMenu.jsx";
+import { changeRules } from "../supabase/functions/_shared/flow.js";
+import { buyInChips } from "./menue/rules.js";
 
 const { PHASES } = engine;
 
@@ -42,6 +46,8 @@ export default function PokerKasten() {
   const [blindUp, setBlindUp] = useState(8); // Blinds verdoppeln alle X Hände (0 = aus)
   const [buyInEuro, setBuyInEuro] = useState(10); // Preis der Start-Chips in €
   const [volume, setVolume] = useState("loud");  // Kap. 9: quiet | loud, Standard laut
+  const [blindAnchor, setBlindAnchor] = useState(null); // B1b: Blinds im Spiel geändert (UX P5.3)
+  const [v3Announce, setV3Announce] = useState(null);   // UX P5.4: Banner im V3-Bildschirm
   const [moment, setMoment] = useState(null);     // gerade gezeigter Moment (nur „Laut“)
   const lastMoment = useRef(null);                // Schlüssel des zuletzt gezeigten Moments
 
@@ -76,7 +82,7 @@ export default function PokerKasten() {
   const [eveningId, setEveningId] = useState(null);   // Schlüssel des Abends, damit er nur einmal gespeichert wird
 
   const bb = sb * 2;
-  const settings = { sb, blindUp, startChips, buyInEuro, volume };
+  const settings = { sb, blindUp, startChips, buyInEuro, volume, ...(blindAnchor ? { blindAnchor } : {}) };
   const loud = volume === "loud";
   const blindsFor = (h) => engine.blindsFor(h, settings);
   const { s: sbNow, b: bbNow } = blindsFor(handNum);
@@ -93,11 +99,11 @@ export default function PokerKasten() {
   const snapshot = () => ({
     screen, players, dealer, phase, cur, curBet, minRaise, handNum,
     notice, runout, pots, potIdx, winnersSel, handResult, lastAction,
-    names, noobs, colors, startChips, sb, beerEvery, blindUp, buyInEuro, volume, eveningId,
+    names, noobs, colors, startChips, sb, beerEvery, blindUp, buyInEuro, volume, eveningId, blindAnchor,
   });
 
   const restore = (s) => {
-    setNames(s.names); setNoobs(s.noobs ?? s.names.map(() => false)); setColors(s.colors ?? SEAT_COLORS.slice(0, s.names.length)); setStartChips(s.startChips); setSb(s.sb); setBeerEvery(s.beerEvery); setBlindUp(s.blindUp ?? 0); setBuyInEuro(s.buyInEuro ?? 10); setVolume(s.volume ?? "quiet"); setEveningId(s.eveningId ?? null);
+    setNames(s.names); setNoobs(s.noobs ?? s.names.map(() => false)); setColors(s.colors ?? SEAT_COLORS.slice(0, s.names.length)); setStartChips(s.startChips); setSb(s.sb); setBeerEvery(s.beerEvery); setBlindUp(s.blindUp ?? 0); setBuyInEuro(s.buyInEuro ?? 10); setVolume(s.volume ?? "quiet"); setEveningId(s.eveningId ?? null); setBlindAnchor(s.blindAnchor ?? null);
     setPlayers(s.players); setDealer(s.dealer); setPhase(s.phase); setCur(s.cur);
     setCurBet(s.curBet); setMinRaise(s.minRaise); setHandNum(s.handNum);
     setNotice(s.notice); setRunout(s.runout); setPots(s.pots); setPotIdx(s.potIdx);
@@ -157,14 +163,15 @@ export default function PokerKasten() {
     setCur(next.cur); setCurBet(next.curBet); setMinRaise(next.minRaise); setHandNum(next.handNum);
     setNotice(next.notice); setRunout(next.runout); setPots(next.pots); setPotIdx(next.potIdx);
     setWinnersSel(next.winnersSel); setHandResult(next.handResult); setLastAction(next.lastAction ?? null);
+    setV3Announce(next.announce ?? null);
     // Nur der Handstart blockiert den Bildschirm, Straßen kommen als Banner (4.13)
-    if (next.announce) {
+    if (next.announce && !UI_V3) {
       if (next.phase === 0) setAnnounce(next.announce);
       else setBanner({ ...next.announce, key: `${next.handNum}:${next.phase}` });
     }
     if (next.moment && next.moment.key !== lastMoment.current) {
       lastMoment.current = next.moment.key;
-      if (loud) setMoment(next.moment);
+      if (loud && !UI_V3) setMoment(next.moment); // V3 zeigt große Momente selbst (useFun)
     }
     setConfirmPot(false);
     setArmEnd(false);
@@ -176,7 +183,7 @@ export default function PokerKasten() {
     const next = engine.startGame(g, names.map((name, i) => ({ name, noob: noobs[i], color: colors[i], ...(i === 0 && ownerChips ? { chips: ownerChips } : {}) })), settings, Math.random());
     if (next === g) return;
     histRef.current = []; setHistLen(0);
-    setSaved(null);
+    setSaved(null); setBlindAnchor(null);
     setEveningId(`local:${Date.now()}:${Math.floor(Math.random() * 1e6)}`);
     apply(next);
   };
@@ -436,11 +443,75 @@ export default function PokerKasten() {
     </>
   );
 
+  /* ── UX P5.4: Ein Handy für alle im neuen Design (V3) ──
+     Das Handy zeigt den Tisch aus Sicht dessen, der es gerade hält: im Spiel
+     wer dran ist, im Showdown der Dealer, am Hand-Ende wer als Nächstes gibt.
+     Die Server-Aktionen von Table und GameMenu laufen hier lokal über den
+     Rechenkern; Abstimmen gibt es nicht, es gilt der erste Tipp. */
+  const sharedSettings = { ...settings, beerEvery, money: buyInEuro > 0 };
+  const uidOf = (p) => `l${p.id}`;
+  const sharedPlayers = players.map((p) => ({ ...p, uid: uidOf(p) }));
+  const byUid = (uid) => players.find((p) => uidOf(p) === uid);
+  const holderIdx = (() => {
+    if (screen === "play") return cur;
+    if (screen === "showdown") return players[dealer] && !players[dealer].gone ? dealer : players.findIndex((p) => !p.gone);
+    const n = engine.nextAliveIdx(players.map((p) => (p.away ? { ...p, out: true } : p)), dealer);
+    return n >= 0 ? n : Math.max(0, players.findIndex((p) => !p.gone && !p.out));
+  })();
+  const holder = sharedPlayers[holderIdx] ?? sharedPlayers[0];
+  function sharedSend(body) {
+    const target = body.targetId ? byUid(body.targetId) : players[holderIdx];
+    switch (body.action) {
+      case "propose": pushHist(); apply(engine.awardPot({ ...game(), winnersSel: body.winners })); break;
+      case "nextHand": if (active(players).length >= 2) nextHand(); break;
+      case "rebuy":
+        pushHist();
+        apply(engine.rebuy(game(), target.id, settings, body.amount ? buyInChips(sharedSettings, body.amount) : startChips));
+        break;
+      case "pause": togglePause(target.id); break;
+      case "toggleNoob": toggleNoob(target.id); break;
+      case "move": movePlayer(target.id, body.dir); break;
+      case "leave": removePlayer(target.id); break;
+      case "undo": undo(); break;
+      case "volume": setVolume(body.volume); break;
+      case "endEvening": apply(engine.endEvening(game())); break;
+      case "rules": {
+        if (screen !== "handEnd") break;
+        const next = changeRules(sharedSettings, handNum, body);
+        if (typeof next === "string") break;
+        setBlindUp(next.blindUp); setBeerEvery(next.beerEvery); setBlindAnchor(next.blindAnchor ?? null);
+        break;
+      }
+      case "add": {
+        const next = engine.addPlayer(game(), body.name, body.chips);
+        if (next) { pushHist(); apply(next); }
+        break;
+      }
+      default: break;
+    }
+  }
+  const toHomeKeep = () => { setSaved({ snap: snapshot(), hist: histRef.current.slice(-8) }); setScreen("home"); };
+  const sharedTable = UI_V3 && inGame && holder && (
+    <Table3 shared game={{ ...game(), players: sharedPlayers, announce: v3Announce }}
+      turn={screen === "play" ? holder : null} myTurn={screen === "play"} mine={holder} pot={pot}
+      toCall={screen === "play" ? curBet - holder.bet : 0} sb={sbNow} dealerId={players[dealer]?.id}
+      onAct={applyAction} busy={false} settings={sharedSettings} vote={null} note={null} isAdmin pending={null}
+      onSend={sharedSend}
+      gameMenu={({ onClose, soundMode, onSound, backLabel }) => (
+        <GameMenu local game={{ ...game(), players: sharedPlayers }} meId={null} isAdmin isAdminSeat={() => false} seated code={null}
+          settings={sharedSettings} busy={false} turn={screen === "play" ? holder : null} clockRuns={false}
+          soundMode={soundMode} onSound={onSound} backLabel={backLabel}
+          onSend={(body) => { sharedSend(body); if (body.action === "endEvening" || body.action === "undo") onClose(); }}
+          onHome={toHomeKeep} onClose={onClose} />
+      )} />
+  );
+
   /* ── Screens ── */
   return (
     <div className="app">
-      {screen === "play" && <SeatFrame color={me?.color} />}
-      {inGame && (
+      {sharedTable}
+      {screen === "play" && !UI_V3 && <SeatFrame color={me?.color} />}
+      {inGame && !UI_V3 && (
         <GameShell tab={tab} onTab={setTab} locked={raiseOpen} onTableClick={feltTap}
           slides={{
             players: playersSlide,
@@ -568,7 +639,7 @@ export default function PokerKasten() {
         )}
       </div>
 
-      {announce && (
+      {announce && !UI_V3 && (
         <div className="announce" onClick={() => setAnnounce(null)}>
           <h1>{announce.title}</h1>
           {/* Vor dem Flop gibt es nur die Handstart-Ansage: dort steht der Dealer (4.13) */}
@@ -597,8 +668,8 @@ export default function PokerKasten() {
         </Sheet>
       )}
 
-      {inGame && <PhaseBanner banner={banner} />}
-      {moment && <MomentOverlay moment={moment} players={players} onClose={() => setMoment(null)} />}
+      {inGame && !UI_V3 && <PhaseBanner banner={banner} />}
+      {moment && !UI_V3 && <MomentOverlay moment={moment} players={players} onClose={() => setMoment(null)} />}
 
       {pickRow !== null && (
         <Sheet title={T.pickColorFor(names[pickRow]?.trim() || T.playerPlaceholder(pickRow + 1))} onClose={() => setPickRow(null)}>
