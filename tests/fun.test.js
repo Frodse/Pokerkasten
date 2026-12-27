@@ -3,7 +3,7 @@
 // Rechenkern.
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
-import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx } from "../src/fun/track.js";
+import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx, tableChips } from "../src/fun/track.js";
 import { soundAllowed } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
@@ -259,6 +259,21 @@ describe("Schritt 2: große Momente", () => {
     expect(winLevel(50 * 20, 20)).toBe(3);
     expect(winLevel(50 * 20, 40)).toBe(2); // Blinds gestiegen: derselbe Pot ist kleiner
     expect(winLevel(1000, 0)).toBe(1);
+  });
+
+  it("Schwellen wachsen mit dem Abend: Anteil an allen Chips (UX P2.4)", () => {
+    // 5 Spieler mit 1.000, Blinds auf 200/400 gestiegen: 50 BB wären 20.000 Chips, mehr als am Tisch
+    expect(winLevel(1500, 400)).toBe(1);
+    expect(winLevel(1500, 400, 5000)).toBe(3);   // 30 % aller Chips
+    expect(winLevel(1499, 400, 5000)).toBe(2);
+    expect(winLevel(600, 400, 5000)).toBe(2);    // 12 %
+    expect(winLevel(599, 400, 5000)).toBe(1);
+    // früh am Abend gilt weiter die BB-Schwelle, wenn sie zuerst erreicht ist
+    expect(winLevel(15 * 20, 20, 9000)).toBe(2);
+  });
+
+  it("Chips am Tisch: nur wer noch da ist", () => {
+    expect(tableChips([{ chips: 1200 }, { chips: 800 }, { chips: 500, gone: true }, { chips: 0, out: true }])).toBe(2000);
   });
 
   it("All-in wird am Einsatz erkannt", () => {

@@ -112,11 +112,21 @@ function actionFx(game, paid) {
   return null; // Fold: nichts (Konzept Kap. 3 sieht keinen Effekt vor)
 }
 
-/* Größe des Anlasses in Big Blinds der aktuellen Hand (Kap. 3):
-   3 = Riesenpot (ab 50 BB), 2 = starker bzw. großer Pot (ab 15 BB), 1 = klein */
+/* Größe des Anlasses (Kap. 3, UX P2.4): in Big Blinds der aktuellen Hand
+   oder als Anteil an allen Chips am Tisch, je nachdem, was zuerst erreicht
+   ist. Steigen die Blinds, bleibt so ein großer Pot trotzdem groß.
+   3 = Riesenpot (ab 50 BB oder 30 %), 2 = starker bzw. großer Pot
+   (ab 15 BB oder 12 %), 1 = klein. tableChips 0 = Anteil unbekannt. */
 export const STRONG_BB = 15;
 export const HUGE_BB = 50;
-export const winLevel = (total, bb) => (bb > 0 && total >= HUGE_BB * bb ? 3 : bb > 0 && total >= STRONG_BB * bb ? 2 : 1);
+export const STRONG_SHARE = 0.12;
+export const HUGE_SHARE = 0.3;
+export function winLevel(total, bb, tableChips = 0) {
+  const reach = (nBB, share) => (bb > 0 && total >= nBB * bb) || (tableChips > 0 && total >= share * tableChips);
+  return reach(HUGE_BB, HUGE_SHARE) ? 3 : reach(STRONG_BB, STRONG_SHARE) ? 2 : 1;
+}
+// Alle Chips am Tisch (wer noch da ist), nach dem Hand-Ende samt Pot
+export const tableChips = (players) => players.filter((p) => !p.gone).reduce((sum, p) => sum + (p.chips ?? 0), 0);
 
 /* Umkämpfter Pot eines Siegs (UX P2.1): was die Gewinner wirklich bekommen,
    ohne den Rest, den keiner gecallt hat. Setzt jemand 1.000 und alle folden,

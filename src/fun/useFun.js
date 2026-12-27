@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAudioUnlock } from "../device.js";
 import { num } from "../text/de.js";
-import { createTracker, checkKey, winLevel, contestedPot } from "./track.js";
+import { createTracker, checkKey, winLevel, contestedPot, tableChips } from "./track.js";
 import { createFx, prepare } from "./canvas.js";
 import { sound, useSoundSetting, vibrate } from "./sound.js";
 
@@ -265,7 +265,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     const myWon = f.wins.find((w) => w.id === me.id)?.amt ?? 0;
     const iWon = myWon > 0;
     const cheer = f.net !== null && f.net > 0;
-    const lvl = isLoud ? winLevel(contestedPot(f), big) : 0;
+    const lvl = isLoud ? winLevel(contestedPot(f), big, tableChips(g.players)) : 0;
     const gain = f.gain ?? meP?.won ?? 0;      // was zur eigenen Rolle fließt (mit Rest bei Fold-Win)
     const end = f.end ?? meP?.chips ?? 0;
     const colors = f.colors.length ? f.colors : f.wins.map((w) => colorOfId(w.id));

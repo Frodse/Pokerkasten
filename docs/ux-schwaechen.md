@@ -56,10 +56,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: leiser Tick je Chip (höchstens alle 35 ms, steigende Tonhöhe). Beim Tippen sofort Ton, Vibration und Flug, Schlüssel vormerken wie bei `localCheck`.
       Wo: `src/v3/Table.jsx:202-218`
       *Erledigt:* `betTick` klickt leise je Chip (höchstens 8 auf einmal, alle 35 ms, steigende Tonhöhe), ausgelöst nur durch Ziehen, Stufen, − und +, nicht beim Zugbeginn. Beim Tippen auf Call/Raise rechnet `ownBetFx` den Zug mit dem Rechenkern vor; Ton, Vibration und Chipflug laufen sofort, der Schlüssel wird vorgemerkt wie bei `localCheck`. Lehnt der Server ab, fällt die Pot-Zahl nach 3 s zurück. Ton und Vibration am echten Handy nicht geprüft.
-- [ ] **P2.4 Schwellen wachsen mit dem Abend.** Hoch, S.
+- [x] **P2.4 Schwellen wachsen mit dem Abend.** Hoch, S.
       Heute: Riesenpot ab 50 Big Blinds. Steigen die Blinds, wird er immer seltener. In einer Simulation mit einfachen Bots sank der Anteil von 13 % der Hände (Hand 1–8) auf 0 % (ab Hand 25). Die Zahlen sind eine Modellrechnung, keine echten Abende.
       Tun: Riesenpot ab 50 BB oder 30 % aller Chips am Tisch, stark ab 15 BB oder 12 %.
       Wo: `src/fun/track.js` (`winLevel`)
+      *Erledigt:* `winLevel(pot, bb, tableChips)`: was zuerst erreicht ist zählt. Chips am Tisch = alle, die noch da sind, nach dem Hand-Ende. Tests für späte Blinds und frühen Abend.
 - [ ] **P2.5 Fremde Siege sieht man kaum. [N]** Mittel, S.
       Heute: Die Farbwelle ist nach rund 0,3 s fast weg und mischt sich zu Braun oder Violett.
       Tun: in 350 ms deckend füllen, 500 ms halten, 400 ms ausblenden. Dazu groß „Lea +1.600“.
