@@ -97,7 +97,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       Stand. Konzept Kap. 2.
       *Fertig, wenn:* jede „Falle im Online-Spiel“ aus Kap. 2 einen Test hat: doppelter Stand, Neuladen, mehrere Schritte,
       Undo, fehlende Einsätze.
-- [ ] **D2 Kleine Effekte.** Einsätze, Blinds, Check-Klopfen, neue Karten, kleiner Sieg.
+- [x] **D2 Kleine Effekte.** Einsätze, Blinds, Check-Klopfen, neue Karten, kleiner Sieg.
       *Fertig, wenn:* sie in `/?preview=v3` laufen, keine Aktion darauf wartet und „Weniger Bewegung“ sie abschaltet.
 - [ ] **D3 Ton.** Web Audio, Einstellung „nur ich“ (Standard), „ganzer Tisch“, „aus“ unter Ich und im Spielmenü. Auch für die
       Tisch-Anzeige.
