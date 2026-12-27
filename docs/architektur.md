@@ -194,6 +194,11 @@ Function `game` vor jedem Zug (16.10.2026).
   Handys). Reihenfolge: Datenbank, dann `game`, dann App. Ohne Tabelle läuft
   das Spiel normal, nur das Mitschreiben fehlt. Befehle: `docs/abgabe.md`.
   Noch nicht hochgeladen.
+  27.12.2026 (UX P1.3/P1.4, Branch `ux-schwaechen`): `_shared/settings.js`
+  setzt `volume: "loud"` für neue Tische, `game` hat die neue Aktion `volume`
+  (Admin schaltet „Große Momente“ im laufenden Spiel). Reihenfolge: `lobby`
+  und `game`, dann App. Ohne neues Hochladen meldet der Schalter im
+  Spielmenü „Unbekannte Aktion.“ Noch nicht hochgeladen.
 - Neues Menü (`?ui=3`, Roadmap Etappe 1): nur App, nutzt die vorhandenen
   Aktionen von `lobby` und `game`. Daten nur auf dem Handy (localStorage):
   `pokerkasten-profile` (Name, Farbe, Einstellungen), `pokerkasten-evenings`
