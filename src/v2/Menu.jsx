@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { v2 as T, num } from "../text/de.js";
 import { Button, HintLine, SeatChip } from "../ui/components.jsx";
 import { rolesOf, RoleMarks } from "./Chips.jsx";
-import { switchUi, UI_V2 } from "./flag.js";
+import { switchUi } from "./flag.js";
 import { IconPeople, IconRanking, IconGear, IconCards, IconChevronDown } from "../ui/icons.jsx";
 
 /* Klappmenü oben rechts (docs/design.md Kap. 16): eine Blase mit Pfeil,
@@ -102,18 +102,6 @@ export function SettingsPanel({ children }) {
       <div className="stack">{children}</div>
       <Button onClick={() => switchUi(1)}>{T.oldDesign}</Button>
       <HintLine>{T.oldDesignHint}</HintLine>
-    </>
-  );
-}
-
-// Schalter für die Beta: auf der Startseite und im alten Spielbildschirm
-export function TryV2Button() {
-  return (
-    <>
-      <Button className={UI_V2 ? "on" : ""} aria-pressed={UI_V2} onClick={() => switchUi(UI_V2 ? 1 : 2)}>
-        {UI_V2 ? T.tryNewOn : T.tryNew}
-      </Button>
-      <HintLine>{T.tryNewHint}</HintLine>
     </>
   );
 }

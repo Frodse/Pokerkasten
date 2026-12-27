@@ -11,9 +11,9 @@ import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs, Row } from "./
 import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX, wipeMyData, canVibrate } from "./profile.js";
 import { SEAT_COLORS } from "../../supabase/functions/_shared/seats.js";
 
-/* Neues Menü (menue/konzept.md), nur bei ?ui=3. Vier Tabs: Spielen, Abende,
+/* Neues Menü (menue/konzept.md), Standard (alt nur mit ?ui=1). Vier Tabs: Spielen, Abende,
    Runde, Ich. Der Tisch selbst läuft über src/Lobby.jsx (Server-Aktionen,
-   Wiedereinstieg, Spiel). Ohne ?ui=3 zeigt App.jsx weiter die alte Startseite. */
+   Wiedereinstieg, Spiel). Mit ?ui=1 zeigt App.jsx die alte Startseite. */
 
 // Erster Start (Bild 01): Name und Farbe, einmal
 export function FirstStart({ initial, onDone }) {

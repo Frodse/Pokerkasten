@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
 import OnlineGame from "./OnlineGame.jsx";
-import { TryV2Button } from "./v2/Menu.jsx";
 import { BuyInField, buyInLabel, parseAmount } from "./buyIn.jsx";
 import { common as T } from "./text/de.js";
 import {
@@ -459,7 +458,6 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
         <Button onClick={() => goTo("displayCode")}>{T.displayConnect}</Button>
         <Button onClick={onLocal}>{T.playLocal}</Button>
       </div>
-      {!onBack && <div className="stack" style={{ marginTop: 16 }}><TryV2Button /></div>}
       {onBack && <div className="stack" style={{ marginTop: 16 }}><Button onClick={onBack}>{T.back}</Button></div>}
       {!onBack && <InstallHint />}
     </>

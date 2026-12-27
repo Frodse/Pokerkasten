@@ -20,13 +20,15 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
 
 ## Paket 1: Sichtbar machen (zuerst)
 
-- [ ] **P1.1 Version 3 wird Standard. [N]** Kritisch, S.
+- [x] **P1.1 Version 3 wird Standard. [N]** Kritisch, S.
       Heute: altes Formular. „Neue Version testen (Beta)“ schaltet sogar auf Version 2 statt 3.
       Tun: V3 ohne Zusatz an, `?ui=1` als Notausgang, Beta-Knopf weg. Vorher mit echtem Server einmal durchspielen.
       Wo: `src/v2/flag.js:22-24`, `src/v2/Menu.jsx:113`
-- [ ] **P1.2 Einladungen führen in dieselbe Version. [N]** Kritisch, durch P1.1 erledigt.
+      *Erledigt:* ohne Zusatz V3, `?ui=1` bleibt gemerkt bis `?ui=3`, eine alte Beta-Wahl „2“ landet in V3, `?ui=2` gilt nur für den Aufruf. Beta-Knopf entfernt. Geprüft im Browser ohne Server; das Durchspielen am echten Server machst du (Testliste unten).
+- [x] **P1.2 Einladungen führen in dieselbe Version. [N]** Kritisch, durch P1.1 erledigt.
       Heute: Der Gastgeber spielt V3, seine Gäste landen über QR-Code und Link im alten Design.
       Wo: `inviteUrl` in `src/ui/components.jsx:322`
+      *Erledigt durch P1.1:* der Link `/?code=` hat keinen Zusatz und öffnet damit bei Gästen ohne `?ui=1` Version 3.
 - [ ] **P1.3 „Laut“ als Standard. [N]** Kritisch, S **(Server)**.
       Tun: überall `volume: "loud"` für neue Tische, auch bei „Mit der Runde spielen“, das heute immer auf Ruhig stellt.
       Wo: `supabase/functions/_shared/settings.js:11`, `src/menue/MenuApp.jsx:132`, `src/menue/evenings.js:135`, `src/Lobby.jsx:24`, `src/App.jsx:44`

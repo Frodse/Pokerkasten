@@ -22,7 +22,7 @@ import GameMenu from "./menue/GameMenu.jsx";
 import { vibrate } from "./fun/sound.js";
 import { loadProfile } from "./menue/profile.js";
 import EveningEnd from "./menue/EveningEnd.jsx";
-import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
+import { SettingsPanel } from "./v2/Menu.jsx";
 
 /* Online-Tisch: Spielbildschirm. Jeder sieht denselben Tisch live, tippen
    darf jeder nur, was ihm zusteht – geprüft wird alles auf dem Server
@@ -571,7 +571,6 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
           <Button className={`chipsToggle ${chipsOn ? "on" : ""}`} aria-pressed={chipsOn}
             onClick={() => { storeChips(!chipsOn); setChipsOn(!chipsOn); }}>{T.chipsToggle}</Button>
           <HintLine>{T.chipsToggleHint}</HintLine>
-          <div style={{ marginTop: 12 }}><TryV2Button /></div>
         </>
       )}
     </>

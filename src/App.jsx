@@ -470,7 +470,7 @@ export default function PokerKasten() {
           </>
         )}
 
-        {/* Neues Menü nur bei ?ui=3 (menue/konzept.md), sonst die alte Startseite */}
+        {/* Neues Menü (menue/konzept.md) ist Standard, mit ?ui=1 die alte Startseite */}
         {screen === "home" && (UI_V3 ? <MenuApp onLocal={enterLocal} /> : <Lobby onLocal={() => setScreen("local")} />)}
 
         {/* Ein Handy für alle im neuen Menü (Bild 17): nur der Tisch vor dem Start ist neu */}
