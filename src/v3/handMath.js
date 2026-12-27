@@ -133,3 +133,11 @@ export function handOutcome(game, contribs) {
 
 // Wer voraussichtlich als Nächstes die Karten gibt, -1 = niemand
 export const nextDealer = (game) => nextAliveIdx(game.players, game.dealer);
+
+// Showdown: Tipp auf eine Person. Ohne Split ersetzt der Tipp die Auswahl,
+// mit Split kommen weitere dazu. Ein Tipp auf eine Gewählte nimmt sie heraus.
+export const pickWinner = (ids, id, split) =>
+  ids.includes(id) ? ids.filter((x) => x !== id) : split ? [...ids, id] : [id];
+
+// Split ausschalten: übrig bleibt nur die zuletzt Gewählte
+export const leaveSplit = (ids) => ids.slice(-1);

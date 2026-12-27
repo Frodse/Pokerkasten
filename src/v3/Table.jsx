@@ -13,7 +13,8 @@ import {
   seatsFrom, stageHeight, STAGE_W, SEAT_W, cardsShown, nextUp, raiseRange, quickStops, snapRaise, stepRaise,
   seatTag, lastEvent, potShares, stripeOf,
 } from "./betMath.js";
-import { contested, contribsOf, handOutcome, nextDealer, uncalled } from "./handMath.js";
+import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner, uncalled } from "./handMath.js";
+import { lockSince, tapOpen } from "./tapLock.js";
 
 /* Version 3 „Ein Licht am Tisch“ (v3/konzept.md), Schritt 1 und 2:
    Setzrunden, Showdown und Hand-Ende.
@@ -69,6 +70,18 @@ const Edge = ({ c, st, o, className = "", style }) => (
   <span className={`v3edge ${className}`} style={{ "--c": c, "--st": st, "--o": `${o}px`, ...style }} />
 );
 
+// Knopf im unteren Kasten und Rebuy am Sitz: reagiert erst LOCK_MS nach dem Erscheinen und nach
+// jedem Sprung von `lockKey` auf einen neuen Wert (z. B. „Wirklich?“), siehe tapLock.js
+function LockButton({ lockKey = "", onClick, ...rest }) {
+  const since = useRef(0);
+  const prev = useRef(undefined);
+  useLayoutEffect(() => {
+    since.current = lockSince(since.current, prev.current, lockKey, performance.now());
+    prev.current = lockKey;
+  }, [lockKey]);
+  return <button type="button" {...rest} onClick={(e) => { if (tapOpen(since.current, performance.now())) onClick?.(e); }} />;
+}
+
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
@@ -93,7 +106,7 @@ export default function Table({
   const drag = useRef(null);
   const lastTap = useRef(null);
   // Schritt 2: Gewinner-Auswahl gehört fest zu Hand und Pot, Rückfragen per zweitem Tipp
-  const [selection, setSelection] = useState({ key: "", ids: [] });
+  const [selection, setSelection] = useState({ key: "", ids: [], split: false });
   const [armedSeat, setArmedSeat] = useState(null); // Rebuy für einen anderen (Admin)
   const [armEnd, setArmEnd] = useState(false);
   const [rebuyText, setRebuyText] = useState(null); // eigener Rebuy, null = zu
@@ -273,9 +286,14 @@ export default function Table({
   const iProposed = !!proposal && proposal.by === mine.uid;
   const picked = proposal ? proposal.winners : selection.key === potKey ? selection.ids : [];
   const canPick = show && !proposal && !busy;
+  const split = selection.key === potKey && selection.split; // erst mit „Split“ sind mehrere wählbar
   function toggleWinner(id) {
     if (!canPick || !voterIds.includes(id)) return;
-    setSelection({ key: potKey, ids: picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id] });
+    setSelection({ key: potKey, ids: pickWinner(picked, id, split), split });
+  }
+  function toggleSplit() {
+    if (!canPick) return;
+    setSelection({ key: potKey, ids: split ? leaveSplit(picked) : picked, split: !split });
   }
   const giveLabel = (ids) => (ids.length ? T.giveTo(curPot?.amt ?? 0, ids.length > 1 ? T.nPlayers(ids.length) : nameOf(ids[0]) ?? T.you) : T.pickFirst);
   // Rest, den keiner gecallt hat: der Server gibt ihn nach dem letzten Pot von selbst zurück
@@ -351,7 +369,7 @@ export default function Table({
     sub = hint?.text ?? (deal.iDeal ? T.dealThen : deal.may ? T.dealMayToo : "");
   } else if (show) {
     big = potLabel ? T.whoWinsPot(potLabel) : T.whoWins;
-    if (!proposal) sub = note ?? T.pickHow;
+    if (!proposal) sub = note ?? (split ? T.pickSplit : T.pickHow);
     else if (iVote && !iAgreed) {
       const who = joinNames(winIds(proposal.winners).map((id) => nameOf(id) ?? T.you));
       sub = `${T.proposal(nameOf(players.find((p) => p.uid === proposal.by)?.id), T.giveTo(curPot.amt, who))} ${T.askAgree}`;
@@ -433,7 +451,7 @@ export default function Table({
           const isTurn = play && idx === turnIdx; // beim Aufdecken nur der Lichtkreis am Dealer
           const isDealer = p.id === dealerId;
           // Marke und was ein Tipp auf den Sitz tut, je Zustand
-          let tagText = "", plain = false, off = p.folded || p.away, ring = false, onTap = null, pressed;
+          let tagText = "", plain = false, off = p.folded || p.away, ring = false, onTap = null, pressed, lockKey;
           if (play || dealing) {
             const tag = seatTag(game, p);
             tagText = tag ? T.tag(tag.kind, tag.amount) : "";
@@ -451,14 +469,15 @@ export default function Table({
             if (p.out && isAdmin) {
               tagText = armedSeat === p.id ? T.sure : T.rebuyFor(buyInLabel(settings, null));
               onTap = () => rebuyFor(p);
+              lockKey = armedSeat === p.id ? "sure" : ""; // zweiter Tipp erst nach 400 ms
             } else {
               tagText = won > 0 ? T.plus(won) : p.out ? T.tagOut : p.away ? T.tagPause : isReady(p) ? T.tagReady : "";
               plain = !won && !p.out && !p.away;
             }
           }
-          const Tag = onTap ? "button" : "div";
+          const Tag = !onTap ? "div" : lockKey !== undefined ? LockButton : "button";
           return (
-            <Tag key={p.id} type={onTap ? "button" : undefined} onClick={onTap ?? undefined} aria-pressed={pressed}
+            <Tag key={p.id} type={onTap ? "button" : undefined} {...(lockKey !== undefined ? { lockKey } : {})} onClick={onTap ?? undefined} aria-pressed={pressed}
               disabled={onTap ? busy : undefined}
               className={`v3seat ${off ? "off" : ""} ${isTurn ? "turn" : ""} ${ring ? "picked" : ""} ${small ? "small" : ""} ${onTap ? "pick" : ""}`}
               style={{ left: x, top: y, "--c": colorVar(p.color) }}
@@ -549,16 +568,16 @@ export default function Table({
                   <div className="none">{T.noRaise}</div>
                 ) : (
                   <>
-                    <button type="button" className="pm" disabled={!ready || to === null} aria-label={T.less(sb)}
-                      onClick={() => choose(stepRaise(game, sb, to, -1))}>−</button>
+                    <LockButton className="pm" disabled={!ready || to === null} aria-label={T.less(sb)}
+                      onClick={() => choose(stepRaise(game, sb, to, -1))}>−</LockButton>
                     {stops.map((s) => (
-                      <button type="button" key={s.key} className={`stop ${to === s.to ? "on" : ""}`} aria-pressed={to === s.to}
+                      <LockButton key={s.key} className={`stop ${to === s.to ? "on" : ""}`} aria-pressed={to === s.to}
                         disabled={!ready} onClick={() => choose(to === s.to ? null : s.to)}>
                         {T.stop[s.key]}<b className="v3num">{num(s.key === "allIn" ? mine.chips : s.to)}</b>
-                      </button>
+                      </LockButton>
                     ))}
-                    <button type="button" className="pm" disabled={!ready || raiseAll} aria-label={T.more(sb)}
-                      onClick={() => choose(stepRaise(game, sb, to, 1))}>+</button>
+                    <LockButton className="pm" disabled={!ready || raiseAll} aria-label={T.more(sb)}
+                      onClick={() => choose(stepRaise(game, sb, to, 1))}>+</LockButton>
                   </>
                 )}
               </div>
@@ -566,21 +585,21 @@ export default function Table({
               {folding ? (
                 <div className="v3acts folding">
                   <div className="gone">{T.folded}</div>
-                  <button type="button" className="act primary" onClick={unfold}>{T.undoFold}</button>
+                  <LockButton className="act primary" onClick={unfold}>{T.undoFold}</LockButton>
                 </div>
               ) : (
                 <div className="v3acts">
-                  <button type="button" className="act" disabled={!ready} onClick={fold}>
+                  <LockButton className="act" lockKey={armed === "fold" ? "sure" : ""} disabled={!ready} onClick={fold}>
                     {armed === "fold" ? T.foldSure : B.fold}
-                  </button>
-                  <button type="button" className={`act ${to === null ? "primary" : ""}`} disabled={!ready} onClick={callGo}>
+                  </LockButton>
+                  <LockButton className={`act ${to === null ? "primary" : ""}`} lockKey={armed === "call" ? "sure" : ""} disabled={!ready} onClick={callGo}>
                     {armed === "call" ? T.sure : toCall > 0 ? (callAll ? B.allIn : B.call) : B.check}
                     {toCall > 0 && <span className="v3num n">{num(callCost)}</span>}
-                  </button>
-                  <button type="button" className={`act ${to !== null ? "primary" : ""}`} disabled={!ready || !can} onClick={raiseGo}>
+                  </LockButton>
+                  <LockButton className={`act ${to !== null ? "primary" : ""}`} lockKey={armed === "raise" ? "sure" : ""} disabled={!ready || !can} onClick={raiseGo}>
                     {armed === "raise" ? T.sure : raiseAll ? B.allIn : game.curBet ? (to !== null ? B.raiseTo : B.raise) : B.bet}
                     {to !== null && <span className="v3num n">{num(raiseAll ? mine.chips : to)}</span>}
-                  </button>
+                  </LockButton>
                 </div>
               )}
             </>
@@ -588,70 +607,72 @@ export default function Table({
 
           {dealing && deal.may && (
             <div className="v3one">
-              <button type="button" className="act primary" disabled={busy} onClick={onDealt}>
+              <LockButton className="act primary" disabled={busy} onClick={onDealt}>
                 {pending === "dealt" ? "…" : T.dealButton}
-              </button>
+              </LockButton>
             </div>
           )}
 
           {show && !proposal && (
-            <div className="v3one two">
-              <button type="button" className={`act ${picked.includes(mine.id) ? "on" : ""}`} aria-pressed={picked.includes(mine.id)}
-                disabled={!iVote || !canPick} onClick={() => toggleWinner(mine.id)}>{T.iWin}</button>
-              <button type="button" className="act primary" disabled={busy || picked.length === 0}
+            <div className="v3one three">
+              <LockButton className={`act ${picked.includes(mine.id) ? "on" : ""}`} aria-pressed={picked.includes(mine.id)}
+                disabled={!iVote || !canPick} onClick={() => toggleWinner(mine.id)}>{T.iWin}</LockButton>
+              <LockButton className={`act ${split ? "on" : ""}`} aria-pressed={split}
+                disabled={!canPick || voterIds.length < 2} onClick={toggleSplit}>{T.split}</LockButton>
+              <LockButton className="act primary" disabled={busy || picked.length === 0}
                 onClick={() => onSend({ action: "propose", winners: picked, potIdx: game.potIdx, handNum: game.handNum })}>
                 {pending === "propose" ? "…" : giveLabel(picked)}
-              </button>
+              </LockButton>
             </div>
           )}
           {show && proposal && iVote && !iAgreed && (
             <div className="v3one half">
-              <button type="button" className="act" disabled={busy}
-                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{T.disagree}</button>
-              <button type="button" className="act primary" disabled={busy}
-                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: true })}>{pending === "vote" ? "…" : T.agree}</button>
+              <LockButton className="act" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{T.disagree}</LockButton>
+              <LockButton className="act primary" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: true })}>{pending === "vote" ? "…" : T.agree}</LockButton>
             </div>
           )}
           {show && proposal && (iProposed || iAgreed) && (
             <div className="v3one">
-              <button type="button" className="act" disabled={busy}
-                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{iProposed ? T.withdraw : T.rejectAfter}</button>
+              <LockButton className="act" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{iProposed ? T.withdraw : T.rejectAfter}</LockButton>
             </div>
           )}
           {show && proposal && isAdmin && missing.length > 0 && (
             <div className="v3admin">
-              <button type="button" className="act" disabled={busy}
+              <LockButton className="act" disabled={busy}
                 onClick={() => onSend({ action: "award", winners: proposal.winners, potIdx: game.potIdx, handNum: game.handNum })}>
                 {T.forceAward(missing.length)}
-              </button>
+              </LockButton>
             </div>
           )}
 
           {end && (
             <div className="v3one">
               {mine.out ? (
-                <button type="button" className="act primary" disabled={busy} onClick={() => setRebuyText("")}>{T.rebuyMe}</button>
+                <LockButton key="rebuy" className="act primary" disabled={busy} onClick={() => setRebuyText("")}>{T.rebuyMe}</LockButton>
               ) : mine.away ? (
-                <button type="button" className="act primary" disabled={busy}
-                  onClick={() => onSend({ action: "pause", targetId: mine.uid })}>{T.resume}</button>
+                <LockButton key="resume" className="act primary" disabled={busy}
+                  onClick={() => onSend({ action: "pause", targetId: mine.uid })}>{T.resume}</LockButton>
               ) : !blocked && (
-                <button type="button" className={`act ${iReady ? "" : "primary"}`} aria-pressed={iReady} disabled={busy}
+                <LockButton key="ready" className={`act ${iReady ? "" : "primary"}`} aria-pressed={iReady} lockKey={iReady ? "done" : "open"} disabled={busy}
                   onClick={() => onSend({ action: "ready", handNum: game.handNum })}>
                   {iReady ? T.readyDone : T.ready}
                   {iReady && <span className="small">{T.readyUndo}</span>}
-                </button>
+                </LockButton>
               )}
             </div>
           )}
           {end && isAdmin && (
             <div className="v3admin">
-              <button type="button" className={`act ${armEnd ? "warn" : ""}`} disabled={busy}
+              <LockButton className={`act ${armEnd ? "warn" : ""}`} lockKey={armEnd ? "sure" : ""} disabled={busy}
                 onClick={() => (armEnd ? (setArmEnd(false), onSend({ action: "endEvening" })) : setArmEnd(true))}>
                 {armEnd ? T.sure : T.endEvening}
-              </button>
+              </LockButton>
               {notReady.length > 0 && !blocked && (
-                <button type="button" className="act" disabled={busy}
-                  onClick={() => onSend({ action: "nextHand", handNum: game.handNum })}>{T.forceStart}</button>
+                <LockButton className="act" disabled={busy}
+                  onClick={() => onSend({ action: "nextHand", handNum: game.handNum })}>{T.forceStart}</LockButton>
               )}
             </div>
           )}

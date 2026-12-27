@@ -287,6 +287,8 @@
 .v3one { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
 .v3one.two { grid-template-columns: 132px 1fr; }
 .v3one.half { grid-template-columns: 1fr 1fr; }
+.v3one.three { grid-template-columns: 108px 84px 1fr; }
+.v3one.three .act:not(.primary) { font-size: 17px; }
 .v3one .act, .v3admin .act {
   min-width: 0; padding: 0 8px; border-radius: 20px; border: 2px solid var(--v3-line); background: transparent;
   font-weight: 700;

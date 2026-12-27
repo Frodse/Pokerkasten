@@ -64,6 +64,12 @@ Farbe. Ist man selbst als Nächstes dran: „Danach bist du dran.“
 - All-in immer mit Rückfrage („Wirklich?“), auch wenn der Call All-in ist.
 - Fold: Ist Check gratis, erst Rückfrage. Danach 2,2 s „Zurücknehmen“, erst dann
   geht die Aktion an den Server. Ein Doppeltipp auf Fold darf nichts aufheben.
+- Knöpfe im unteren Kasten reagieren erst 400 ms, nachdem sie erschienen sind.
+  Dasselbe gilt für den zweiten Tipp, sobald ein Knopf auf „Wirklich?“ bzw.
+  „Trotzdem?“ umspringt, für „Bereit“ ↔ „Du bist bereit“ und für das
+  „Wirklich?“ beim Rebuy für andere am Sitz. Sonst callt ein
+  Doppeltipp auf „Bereit“ in der neuen Hand ungewollt (`src/v3/tapLock.js`).
+  Der Doppeltipp auf die farbige Fläche (unten) bleibt ohne Sperre.
 
 ### Doppeltipp = Check (Pflicht, nicht weglassen)
 
@@ -77,7 +83,10 @@ Farbe. Ist man selbst als Nächstes dran: „Danach bist du dran.“
 
 ## 5. Showdown und Hand-Ende
 
-- Gewinner direkt am Sitz antippen, mehrere = Split. Es bleibt die heutige Logik:
+- Gewinner direkt am Sitz antippen. Ein Tipp auf eine andere Person wechselt die
+  Auswahl, ein Tipp auf die Gewählte nimmt sie heraus. Split ist ein eigener
+  Knopf neben „Ich gewinne“; erst danach sind mehrere wählbar. Split aus lässt
+  nur die zuletzt Gewählte stehen. Es bleibt die heutige Logik:
   einer schlägt vor, alle mit Karten bestätigen oder lehnen ab, Admins können
   abkürzen (`spielregeln.md` ON1a, ON1b).
 - „teilen“ nur bei echtem Split desselben Pots. Bei mehreren Pots Ergebnis je Pot.
