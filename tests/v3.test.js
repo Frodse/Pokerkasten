@@ -50,6 +50,12 @@ describe("Sitzordnung", () => {
     const ps = g.players.map((p, i) => (i === 1 ? { ...p, out: true } : i === 3 ? { ...p, gone: true } : p));
     expect(seatsFrom(ps, 0).map((s) => s.idx)).toEqual([2]);
   });
+
+  it("zeigt Ausgeschiedene am Hand-Ende (für den Rebuy), Gegangene nie", () => {
+    const g = table([1000, 1000, 1000, 1000]);
+    const ps = g.players.map((p, i) => (i === 1 ? { ...p, out: true } : i === 3 ? { ...p, gone: true } : p));
+    expect(seatsFrom(ps, 0, true).map((s) => s.idx)).toEqual([1, 2]);
+  });
 });
 
 describe("Karten und Reihenfolge", () => {

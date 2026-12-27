@@ -30,6 +30,7 @@ import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 const { PHASES } = engine;
 const ANNOUNCE_MS = 3000; // Ansagen verschwinden von selbst
 const THINKING_MS = 30000; // „Lea überlegt noch.“ (nur „Laut“)
+const CLOCK_TOTAL_MS = 30000; // Länge der Uhr, wie CLOCK_MS in supabase/functions/game (nur für den Ring in V3)
 const TIMEOUT_RETRY_MS = 1500; // abgelaufene Uhr erneut melden, falls die Handy-Uhr vorgeht
 // 14.5: Chips als Stapel zeigen, pro Gerät, Standard aus
 const CHIPS_KEY = "pokerkasten-chips";
@@ -47,8 +48,8 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   const seated = !!mine && !mine.gone;
   const turn = players[cur];
   const myTurn = screen === "play" && seated && turn?.uid === meId;
-  // Version 3 (?ui=3, v3/konzept.md): nur in den Setzrunden und nur, wer mitspielt
-  const v3 = UI_V3 && screen === "play" && seated;
+  // Version 3 (?ui=3, v3/konzept.md): Setzrunden, Showdown und Hand-Ende, nur wer mitspielt
+  const v3 = UI_V3 && seated && (screen === "play" || screen === "showdown" || screen === "handEnd");
 
   const [pending, setPending] = useState(null); // Aktion, auf deren Antwort wir warten
   const busy = pending !== null;
@@ -526,7 +527,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
         {isAdmin && seated && (
           <>
             <Button disabled={busy} onClick={() => send({ action: "undo" })}><IconUndo />{T.undo}</Button>
-            {turn && (
+            {turn && screen === "play" && (
               <Button disabled={busy} onClick={() => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
                 {!clockRuns && <IconClock />}{clockRuns ? T.clockStop : T.clockStart(myTurn ? T.clockYou : turn.name)}
               </Button>
@@ -550,6 +551,9 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
       {v3 && (
         <Table3 game={game} turn={turn} myTurn={myTurn} mine={mine} pot={pot} toCall={toCall} sb={sbNow}
           dealerId={players[dealer]?.id} blinds={game.blinds} onAct={act} busy={busy} settings={settings}
+          vote={vote} note={note} isAdmin={isAdmin} pending={pending} onSend={send}
+          clockMs={clockRuns ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_TOTAL_MS}
+          onClock={isAdmin && seated ? () => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) }) : null}
           panels={newPanels} banner={newBanner} />
       )}
       {/* 5.4 B: ich bin dran – Rahmen in meiner Farbe */}

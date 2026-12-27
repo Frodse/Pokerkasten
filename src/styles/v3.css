@@ -66,6 +66,23 @@
   display: grid; place-items: center; padding: 0;
 }
 .v3 .v3menuBtn:focus-visible { outline-color: var(--ink); }
+.v3head .v3clockBtn {
+  position: absolute; right: 0; top: 52px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 24px;
+  background: transparent; display: grid; place-items: center; opacity: .45;
+}
+.v3head .v3clockBtn.on { opacity: 1; }
+.v3head .v3clockBtn svg { width: 24px; height: 24px; }
+
+/* Uhr: roter Ring außen um den Sitz, läuft im Uhrzeigersinn ab */
+.v3seat .clockRing {
+  position: absolute; left: 50%; top: 50%; width: calc(100% + 18px); height: calc(100% + 18px);
+  transform: translate(-50%, -50%) rotate(-90deg); overflow: visible; pointer-events: none;
+}
+.v3seat .clockRing circle {
+  fill: none; stroke: #E5484D; stroke-width: 4; stroke-linecap: round;
+  transition: stroke-dashoffset .25s linear;
+}
+.v3center .event.secs { font-size: 34px; line-height: 40px; letter-spacing: -1px; }
 
 /* ── Sitze ── */
 .v3seat {
@@ -116,7 +133,10 @@
 .v3center .pot.long { font-size: 62px; }
 .v3center .roll { display: flex; height: 26px; margin-top: 8px; }
 .v3center .roll .v3edge { width: 7px; height: 26px; }
-.v3center .event { margin-top: 14px; min-height: 40px; font-size: 16px; font-weight: 600; line-height: 20px; }
+.v3center .event {
+  margin-top: 14px; min-height: 40px; font-size: 16px; font-weight: 600; line-height: 20px;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
 
 /* Chip von der Seite: Rand mit Streifen, gerundet, mit Licht und Schatten */
 .v3edge {
@@ -253,3 +273,37 @@
   .v3banner { animation: v3fade 3s forwards; transform: translate3d(-50%, 0, 0); }
   @keyframes v3fade { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
 }
+
+/* ── Schritt 2: Showdown und Hand-Ende ── */
+/* Sitze, die man antippen kann (Gewinner wählen, Rebuy für andere) */
+.v3 button.v3seat {
+  padding: 0; border: 0; background: transparent; font: inherit; color: inherit;
+  pointer-events: auto; min-height: 88px; justify-content: flex-start;
+}
+.v3 button.v3seat:disabled { opacity: 1; }
+.v3seat.picked .disc { box-shadow: 0 0 0 4px var(--ink); }
+
+/* Knöpfe unten: eine Reihe, dazu für Admins eine zweite */
+.v3one { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; }
+.v3one.two { grid-template-columns: 132px 1fr; }
+.v3one.half { grid-template-columns: 1fr 1fr; }
+.v3one .act, .v3admin .act {
+  min-width: 0; padding: 0 8px; border-radius: 20px; border: 2px solid var(--v3-line); background: transparent;
+  font-weight: 700;
+}
+.v3one .act { height: 68px; font-size: 20px; line-height: 23px; }
+.v3one.two .act:first-child { font-size: 18px; }
+.v3one .act.primary { background: var(--v3-chalk); border-color: var(--v3-chalk); color: #17130F; font-size: 22px; }
+.v3one .act.on { background: var(--v3-chalk); border-color: var(--v3-chalk); color: #17130F; }
+.v3one .act:disabled { opacity: .45; }
+.v3one .act .small { display: block; font-size: 14px; font-weight: 600; line-height: 18px; color: #CFC3B2; }
+.v3admin { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.v3admin .act { height: 56px; font-size: 16px; line-height: 19px; color: #CFC3B2; }
+.v3admin .act.warn { border-color: var(--v3-chalk); color: var(--v3-chalk); }
+
+/* kleine Handys: die eigene Rolle ist hier nur Anzeige und fällt weg */
+.v3.compact .v3tray.result .v3roll { display: none; }
+.v3.compact .v3one { margin-top: 8px; }
+.v3.compact .v3one .act { height: 56px; font-size: 18px; line-height: 20px; }
+.v3.compact .v3one .act.primary { font-size: 19px; }
+.v3.compact .v3one .act .small { font-size: 13px; line-height: 15px; }

@@ -38,7 +38,7 @@ Deployment über Vercel
   (Version 2 ohne Server mit Mitspielern: `/?preview=v2&players=3`,
   Version 3: `/?preview=v3&players=5`)
 - `npm test` – Tests für den Rechenkern, die Tisch-Anzeige, die Chips von Version 2
-  und die Setz-Rechnung von Version 3
+  und die Rechnung von Version 3 (Setzen, Showdown, Hand-Ende)
 - `npm run build` – Produktions-Build
 
 ## Aufbau
@@ -46,7 +46,7 @@ Deployment über Vercel
   (online), `Results.jsx` (Bilanz), `ui/` (Bausteine, Slides, Regel-Karte,
   Icons, Wortmarke), `table/` (Tisch-Anzeige, Chipstapel, Spielereignisse),
   `v2/` (Version 2: Feld, Chips, Spielerleiste, Menü, Vorschau, Schalter `flag.js`),
-  `v3/` (Version 3, Schritt 1: Tisch, Setz-Rechnung, Vorschau; Konzept in `v3/konzept.md`),
+  `v3/` (Version 3, Schritt 1 und 2: Tisch, Setz- und Hand-Rechnung, Vorschau; Konzept in `v3/konzept.md`),
   `sessionFeed.js` (Live-Stand mit Polling-Ersatz), `device.js` (Bildschirm
   wach halten, Ton, Homescreen-Hinweis), `sw.js` (Offline-Start), `text/de.js` (alle Texte),
   `styles/` (Tokens und Stylesheet, `v2.css` und `v3.css` für Version 2 und 3)

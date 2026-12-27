@@ -26,17 +26,18 @@ export const SLOTS = {
 // Höhe der Fläche mit Sitzen und Pot; ab 7 anderen reichen die Sitze tiefer
 export const stageHeight = (others) => (others >= 7 ? 480 : 440);
 
-const atTable = (p) => !p.gone && !p.out;
+const atTable = (p, withOut) => !p.gone && (withOut || !p.out);
 
 /* Die anderen in Sitzreihenfolge ab dem Platz nach mir, mit Position.
-   Wer ausgeschieden ist oder gegangen ist, hat keinen Platz mehr.
+   Wer gegangen ist, hat keinen Platz mehr; wer ausgeschieden ist, nur mit
+   withOut (am Hand-Ende, für den Rebuy).
    → [{ p, idx, x, y }] */
-export function seatsFrom(players, meIdx) {
+export function seatsFrom(players, meIdx, withOut = false) {
   const n = players.length;
   const others = [];
   for (let k = 1; k < n; k++) {
     const idx = (meIdx + k) % n;
-    if (atTable(players[idx])) others.push({ p: players[idx], idx });
+    if (atTable(players[idx], withOut)) others.push({ p: players[idx], idx });
   }
   const slots = SLOTS[others.length] ?? [];
   return others.map((o, i) => ({ ...o, x: slots[i][0], y: slots[i][1] }));

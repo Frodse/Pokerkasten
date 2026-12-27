@@ -7,10 +7,30 @@ Letzte Aktualisierung: 27.12.2026
   Licht am Tisch“ für die Setzrunden am Online-Tisch nach `v3/konzept.md`.
   Einschalten pro Handy mit `?ui=3` im Link, zurück über Menü →
   Einstellungen → „Altes Design“. Ohne Server: `npm run dev` und
-  `/?preview=v3&players=5` (2 bis 9 Spieler, `me=…`, `bots=0`). Showdown und
-  Hand-Ende zeigen noch den bisherigen Bildschirm (Schritt 2), der Dealer-
+  `/?preview=v3&players=5` (2 bis 9 Spieler, `me=…`, `bots=0`). Der Dealer-
   Hinweis ist noch ein Banner (Schritt 3). Keine Regel- oder Serveränderung.
   Online gegen den echten Server noch nicht getestet.
+- **Version 3, Schritt 2 (27.12.2026, Branch `v3`):** Showdown und Hand-Ende
+  im selben Bildschirm, mit den vorhandenen Server-Aktionen (vorschlagen,
+  zustimmen/ablehnen, Admin vergibt, Bereit, Admin startet, Rebuy, Pause,
+  Abend beenden). Gewinner direkt am Sitz antippen, „Ich gewinne“; Licht bei
+  allen, die noch zustimmen bzw. noch nicht bereit sind. Ergebnis je Pot
+  wird aus Pots und Gewinnen zurückgerechnet (`src/v3/handMath.js`); nicht
+  gecallter Rest als „… gehen zurück an …“, nicht als Gewinn. Nach Neuladen
+  am Hand-Ende fehlt dieser Rest-Hinweis und die Pot-Rolle (die Einsätze
+  stehen dann nicht mehr im Spielstand). Vorschau spielt Abstimmung und
+  „Bereit“ nach (`admin=0`, `blindUp=n`, `beer=n`). Ausgeschiedene sitzen am
+  Hand-Ende wieder auf ihrem Platz (für den Rebuy). Rechenkern und Server
+  unverändert. Online gegen den echten Server noch nicht getestet.
+  Nachgezogen aus design.md 2.4: „steigen in n“ im Kopf, Hinweistext des
+  Rechenkerns unter dem Pot (ohne „Blinds gesetzt“, das steht an den
+  Sitzen), kurze Anfänger-Erklärung unter „Du bist dran“. Im Kasten steht
+  beim Setzen „Du setzt“ groß links, „Bleiben dir“ rechts.
+  Uhr in V3: Admins haben einen unauffälligen Uhr-Knopf unter dem Menü
+  (nochmal tippen hält an). Wer dran ist, bekommt eine kurze Vibration, „Die
+  Uhr läuft. Danach Fold.“ und die Sekunden unter dem Pot; alle anderen
+  sehen nur einen roten Ring um seinen Sitz, der abläuft. Vorschau dazu mit
+  `noob=1` und `botMs=20000` (Mitspieler überlegen länger).
 - **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
   Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
   testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in

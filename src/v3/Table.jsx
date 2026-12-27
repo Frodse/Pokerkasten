@@ -3,19 +3,28 @@ import { v3 as T, num } from "../text/de.js";
 import { SUIT_OF, SUIT_SHAPE } from "../ui/components.jsx";
 import { useReducedMotion } from "../ui/slides.jsx";
 import { Panel } from "../v2/Menu.jsx";
+import { Button } from "../ui/components.jsx";
+import { IconClock } from "../ui/icons.jsx";
+import { Confetti } from "../Results.jsx";
+import { BuyInField, buyInLabel, parseAmount } from "../buyIn.jsx";
 import { playTurnSound } from "../device.js";
-import { PHASES, blindsFor, canRaise, validateAction } from "../../supabase/functions/_shared/engine.js";
+import { PHASES, active, alive, blindsFor, blockedReason, canRaise, validateAction } from "../../supabase/functions/_shared/engine.js";
 import {
   seatsFrom, stageHeight, STAGE_W, SEAT_W, cardsShown, nextUp, raiseRange, quickStops, snapRaise, stepRaise,
   seatTag, lastEvent, potShares, stripeOf,
 } from "./betMath.js";
+import { contested, contribsOf, handOutcome, nextDealer, uncalled } from "./handMath.js";
 
-/* Version 3 „Ein Licht am Tisch“ (v3/konzept.md), Schritt 1: Setzrunden.
+/* Version 3 „Ein Licht am Tisch“ (v3/konzept.md), Schritt 1 und 2:
+   Setzrunden, Showdown und Hand-Ende.
    Das Handy ist dunkel in der eigenen Sitzfarbe und leuchtet nur, wenn man
-   selbst handeln muss. Die anderen sitzen dort, wo sie am Tisch sitzen
-   (der Nächste im Uhrzeigersinn links unten). Gesetzt wird mit der
+   selbst handeln muss: am Zug, im Showdown solange man noch zustimmen muss,
+   am Hand-Ende bis man bereit ist. Die anderen sitzen dort, wo sie am Tisch
+   sitzen (der Nächste im Uhrzeigersinn links unten). Gesetzt wird mit der
    Chip-Rolle (schieben), der Schnellwahl oder −/+; die Regeln prüft der
-   Rechenkern. Props wie Felt.jsx, dazu `settings` für die Pot-Größen. */
+   Rechenkern. Props wie Felt.jsx, dazu `settings` für die Pot-Größen und für
+   Showdown und Hand-Ende `vote`, `note`, `isAdmin`, `pending` und `onSend`
+   (schickt eine vorhandene Server-Aktion, z. B. { action: "propose", … }). */
 
 const CHIPS = 28;            // Chips in der eigenen Rolle
 const DRAG_MIN = 0.02;       // bloßes Berühren ändert nichts (Anteil der Breite)
@@ -29,6 +38,7 @@ const BANNER_MS = 3000;      // Runden-Banner (wie V2)
 const COMPACT_H = 740;       // darunter: kleinerer Kasten unten
 const TRAY_H = { full: 296, compact: 232 }; // Kasten am eigenen Zug, ohne Rand unten
 const BIG_H = { full: 96, compact: 76 };    // Platz für den großen Text
+const ARM_MS = 3000;         // zweiter Tipp (Rebuy für andere, Abend beenden)
 
 const colorVar = (color) => `var(--${color || "seat-chalk"})`;
 
@@ -59,7 +69,10 @@ const Edge = ({ c, st, o, className = "", style }) => (
   <span className={`v3edge ${className}`} style={{ "--c": c, "--st": st, "--o": `${o}px`, ...style }} />
 );
 
-export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings }) {
+export default function Table({
+  game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
+  vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
+}) {
   const reduced = useReducedMotion();
   const root = useRef(null);
   const probe = useRef(null);
@@ -78,10 +91,27 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
   const flyTimer = useRef(null);
   const drag = useRef(null);
   const lastTap = useRef(null);
+  // Schritt 2: Gewinner-Auswahl gehört fest zu Hand und Pot, Rückfragen per zweitem Tipp
+  const [selection, setSelection] = useState({ key: "", ids: [] });
+  const [armedSeat, setArmedSeat] = useState(null); // Rebuy für einen anderen (Admin)
+  const [armEnd, setArmEnd] = useState(false);
+  const [rebuyText, setRebuyText] = useState(null); // eigener Rebuy, null = zu
 
-  const { players } = game;
+  const { players, screen } = game;
+  const play = screen === "play";
+  const show = screen === "showdown";
+  const end = screen === "handEnd";
   const meIdx = players.indexOf(mine);
-  const seats = seatsFrom(players, meIdx);
+  const seats = seatsFrom(players, meIdx, end);
+  const byId = (id) => players.find((p) => p.id === id);
+
+  // Einsätze der Hand merken: am Hand-Ende stehen sie nicht mehr im Spielstand
+  // (für „… gehen zurück an …“ und die Pot-Rolle). Nach Neuladen am Hand-Ende fehlen sie.
+  const memo = useRef({ hand: -1, contribs: null, shares: [] });
+  if (!end && players.some((p) => p.contrib > 0)) {
+    memo.current = { hand: game.handNum, contribs: contribsOf(players), shares: potShares(players) };
+  }
+  const known = memo.current.hand === game.handNum ? memo.current : null;
   const H = stageHeight(seats.length);
   const { b: bb } = blindsFor(game.handNum, settings);
 
@@ -125,6 +155,19 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
     return () => clearTimeout(timer);
   }, [hint]);
   const say = (text) => setHint({ text, key: Date.now() });
+
+  useEffect(() => {
+    if (armedSeat === null) return;
+    const timer = setTimeout(() => setArmedSeat(null), ARM_MS);
+    return () => clearTimeout(timer);
+  }, [armedSeat]);
+  useEffect(() => {
+    if (!armEnd) return;
+    const timer = setTimeout(() => setArmEnd(false), ARM_MS);
+    return () => clearTimeout(timer);
+  }, [armEnd]);
+  // Neue Hand oder neuer Pot: Rückfragen und Rebuy-Eingabe schließen
+  useEffect(() => { setArmedSeat(null); setArmEnd(false); if (!end) setRebuyText(null); }, [game.handNum, screen, game.potIdx]);
 
   /* ── Setzen ── */
   const can = myTurn && canRaise(game);
@@ -211,26 +254,126 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
     send("check");
   }
 
+  /* ── Showdown (Schritt 2): einer schlägt vor, alle mit Karten bestätigen (ON1a, ON1b) ── */
+  const nameOf = (id) => (id === mine.id ? null : byId(id)?.name ?? "");
+  const joinNames = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0] ?? "");
+  const potKey = `${game.handNum}:${game.potIdx}`;
+  const curPot = show ? game.pots[game.potIdx] : null;
+  const potLabel = show ? contested(game.pots).find((c) => c.idx === game.potIdx)?.label ?? null : null;
+  const voterIds = curPot ? curPot.elig.filter((id) => !byId(id)?.gone) : [];
+  const proposal = show && vote?.kind === "award" && vote.handNum === game.handNum && vote.potIdx === game.potIdx ? vote : null;
+  const agreed = (id) => !!proposal && proposal.yes.includes(byId(id)?.uid);
+  const missing = proposal ? voterIds.filter((id) => !agreed(id)) : [];
+  const iVote = voterIds.includes(mine.id);
+  const iAgreed = agreed(mine.id);
+  const iProposed = !!proposal && proposal.by === mine.uid;
+  const picked = proposal ? proposal.winners : selection.key === potKey ? selection.ids : [];
+  const canPick = show && !proposal && !busy;
+  function toggleWinner(id) {
+    if (!canPick || !voterIds.includes(id)) return;
+    setSelection({ key: potKey, ids: picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id] });
+  }
+  const giveLabel = (ids) => (ids.length ? T.giveTo(curPot?.amt ?? 0, ids.length > 1 ? T.nPlayers(ids.length) : nameOf(ids[0]) ?? T.you) : T.pickFirst);
+  // Rest, den keiner gecallt hat: der Server gibt ihn nach dem letzten Pot von selbst zurück
+  const showBack = show ? uncalled(contribsOf(players)) : null;
+
+  /* ── Hand-Ende (Schritt 2) ── */
+  const outcome = end ? handOutcome(game, known?.contribs ?? null) : null;
+  const readyYes = end && vote?.kind === "ready" && vote.handNum === game.handNum ? vote.yes : [];
+  const isReady = (p) => readyYes.includes(p.uid);
+  const iActive = !mine.out && !mine.away && !mine.gone;
+  const iReady = isReady(mine);
+  const blocked = end ? blockedReason(players) : null; // Z6/Z7
+  const notReady = end ? active(players).filter((p) => !isReady(p)) : [];
+  const { s: sbNext, b: bbNext } = blindsFor(game.handNum + 1, settings);
+  const beerNow = game.handNum > 0 && settings.beerEvery > 0 && game.handNum % settings.beerEvery === 0;
+  const beerPayer = alive(players).slice().sort((a, b) => b.chips - a.chips)[0];
+  const winIds = (ids) => [...ids].sort((a, b) => (a === mine.id ? -1 : b === mine.id ? 1 : 0)); // „Du“ zuerst
+  const wonLine = (r) => T.won(winIds(r.ids).map(nameOf), r.amt);
+  function rebuyFor(p) {
+    if (busy) return;
+    if (armedSeat !== p.id) { setArmedSeat(p.id); return; }
+    setArmedSeat(null);
+    onSend({ action: "rebuy", targetId: p.uid });
+  }
+
   /* ── Was gezeigt wird ── */
-  const lit = myTurn;
-  const turnIdx = game.screen === "play" ? game.cur : -1;
+  const lit = play ? myTurn : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked : false;
+  const turnIdx = play ? game.cur : -1;
   const lampSeat = !lit ? seats.find((s) => s.idx === turnIdx) : null;
   const nextIdx = nextUp(game);
-  const small = players.filter((p) => !p.gone && !p.out).length > 7;
-  const shown = cardsShown(game.phase);
-  const ev = lastEvent(game);
-  const evText = ev && T.event(ev.kind, ev.id === mine.id ? null : players.find((p) => p.id === ev.id)?.name, ev.amount);
-  const myTag = seatTag(game, mine);
+  const small = seats.length + 1 > 7;
+  const shown = end && !outcome.foldWin ? 5 : cardsShown(game.phase);
+  const ev = play ? lastEvent(game) : null;
+  const myTag = play ? seatTag(game, mine) : null;
+
+  let evText = "";
+  // Hinweistext des Rechenkerns (z. B. „Lea spielt ab der nächsten Hand mit“);
+  // „Blinds gesetzt …“ steht schon als Betrag an den Sitzen
+  const notice = game.notice && !game.notice.startsWith("Blinds gesetzt") ? game.notice : "";
+  if (play) evText = [notice, ev && T.event(ev.kind, ev.id === mine.id ? null : byId(ev.id)?.name, ev.amount)].filter(Boolean).join(" ");
+  if (show) {
+    evText = [game.runout && T.runout, showBack && T.back(showBack.amt, nameOf(showBack.id))].filter(Boolean).join(" ") || T.showCards;
+  }
+  if (end) {
+    evText = [
+      blocked === "chips" && T.needChips, blocked && blocked !== "chips" && T.needActive,
+      beerNow && beerPayer && T.drinks(nameOf(beerPayer.id)),
+      settings.blindUp > 0 && bbNext > blindsFor(game.handNum, settings).b && T.blindsUp(sbNext, bbNext),
+      iReady && notReady.length > 0 && T.waitingFor(notReady.length), notice,
+    ].filter(Boolean).join(" ");
+  }
 
   let big = "", sub = "";
   if (myTurn) {
     big = T.yourTurn;
     const shortAllIn = !can && turn.acted && turn.bet < game.curBet && turn.chips + turn.bet > game.curBet;
-    sub = hint?.text ?? (folding ? "" : toCall === 0 && to === null ? T.doubleTap : shortAllIn ? T.shortAllIn : "");
-  } else if (turn) {
+    const explain = mine.noob ? (toCall > 0 ? T.explainBet(callCost) : T.explainFree) : "";
+    sub = hint?.text ?? (folding ? ""
+      : clockMs !== null ? T.clockMine(toCall > 0)
+      : shortAllIn ? T.shortAllIn
+      : toCall === 0 && to === null ? (explain ? `${explain} ${T.doubleTap}` : T.doubleTap)
+      : explain);
+  } else if (play && turn) {
     big = T.isTurn(turn.name);
     sub = hint?.text ?? (mine.folded ? T.outThisHand : nextIdx >= 0 && players[nextIdx] === mine ? T.nextUp : "");
+  } else if (show) {
+    big = potLabel ? T.whoWinsPot(potLabel) : T.whoWins;
+    if (!proposal) sub = note ?? T.pickHow;
+    else if (iVote && !iAgreed) {
+      const who = joinNames(winIds(proposal.winners).map((id) => nameOf(id) ?? T.you));
+      sub = `${T.proposal(nameOf(players.find((p) => p.uid === proposal.by)?.id), T.giveTo(curPot.amt, who))} ${T.askAgree}`;
+    }
+    else sub = missing.length ? T.confirming(joinNames(missing.map((id) => nameOf(id) ?? "du")), missing.length) : "";
+  } else if (end) {
+    const [first, ...rest] = outcome.results;
+    const back = outcome.back && T.back(outcome.back.amt, nameOf(outcome.back.id));
+    big = first ? wonLine(first) : back ?? "";
+    const nd = nextDealer(game);
+    const parts = [
+      outcome.foldWin && T.allFolded,
+      ...rest.map((r) => (r.label !== null ? T.potLine(r.label, wonLine(r)) : `${wonLine(r)}.`)),
+      first && back,
+    ].filter(Boolean);
+    sub = parts.length ? parts.join(" ") : nd >= 0 ? T.nextDeal(nameOf(players[nd].id)) : "";
   }
+
+  // Uhr startet, während ich dran bin: einmal kurz vibrieren
+  const myClock = myTurn && clockMs !== null;
+  useEffect(() => {
+    if (!myClock) return;
+    try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+  }, [myClock]);
+
+  // Licht an außerhalb des eigenen Zugs (den macht OnlineGame): Vibration und Ton, nach 20 s nochmal
+  const litKey = !play && lit ? `${screen}:${game.handNum}:${game.potIdx}:${proposal?.id ?? ""}` : null;
+  useEffect(() => {
+    if (!litKey) return;
+    const buzz = () => { try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ } playTurnSound(); };
+    buzz();
+    const timer = setTimeout(buzz, REPEAT_MS);
+    return () => clearTimeout(timer);
+  }, [litKey]);
 
   // Maße: Fläche mit Sitzen und Pot so groß, dass alles ohne Scrollen passt
   const compact = box.h < COMPACT_H;
@@ -239,7 +382,8 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
   const stage = { left: (box.w - STAGE_W * k) / 2, top: box.top, width: STAGE_W, height: H, transform: `scale(${k})` };
 
   const stripe = stripeOf(mine.color);
-  const shares = potShares(players);
+  const shares = end ? known?.shares ?? [] : potShares(players);
+  const potShown = show ? curPot?.amt ?? 0 : end ? outcome.total : pot;
   const gripLeft = `clamp(0px, calc(${(frac * 100).toFixed(2)}% - 20px), calc(100% - 40px))`;
 
   return (
@@ -255,33 +399,73 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
       <div className="v3grain" aria-hidden="true" />
 
       <div className="v3head">
-        <div className="info">{T.hand(game.handNum)}<br />{T.blinds(sb, bb)}</div>
+        <div className="info">
+          {T.hand(game.handNum)}<br />{T.blinds(sb, bb)}
+          {settings.blindUp > 0 && <> · {T.riseIn(settings.blindUp - ((game.handNum - 1) % settings.blindUp))}</>}
+        </div>
         <button type="button" className="v3menuBtn" aria-label={T.menuOpen} onClick={() => setMenu(true)}>
           <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
             <path d="M4 9h18M4 17h18" />
           </svg>
         </button>
+        {onClock && play && turn && (
+          <button type="button" className={`v3clockBtn ${clockMs !== null ? "on" : ""}`} aria-pressed={clockMs !== null}
+            aria-label={clockMs !== null ? T.clockStop : T.clockStart(turn.name)} disabled={busy} onClick={onClock}>
+            <IconClock />
+          </button>
+        )}
       </div>
 
       <div className="v3stage" style={stage}>
         {seats.map(({ p, idx, x, y }) => {
-          const tag = seatTag(game, p);
-          const tagText = tag && T.tag(tag.kind, tag.amount);
           const isTurn = idx === turnIdx;
           const isDealer = p.id === dealerId;
+          // Marke und was ein Tipp auf den Sitz tut, je Zustand
+          let tagText = "", plain = false, off = p.folded || p.away, ring = false, onTap = null, pressed;
+          if (play) {
+            const tag = seatTag(game, p);
+            tagText = tag ? T.tag(tag.kind, tag.amount) : "";
+            plain = tag?.kind === "fold";
+          } else if (show) {
+            const can = voterIds.includes(p.id);
+            off = !can;
+            ring = picked.includes(p.id);
+            tagText = ring ? T.wins : "";
+            if (can && canPick) { onTap = () => toggleWinner(p.id); pressed = ring; }
+          } else if (end) {
+            const won = outcome.won[p.id] ?? 0;
+            off = p.out || p.away;
+            ring = won > 0;
+            if (p.out && isAdmin) {
+              tagText = armedSeat === p.id ? T.sure : T.rebuyFor(buyInLabel(settings, null));
+              onTap = () => rebuyFor(p);
+            } else {
+              tagText = won > 0 ? T.plus(won) : p.out ? T.tagOut : p.away ? T.tagPause : isReady(p) ? T.tagReady : "";
+              plain = !won && !p.out && !p.away;
+            }
+          }
+          const Tag = onTap ? "button" : "div";
           return (
-            <div key={p.id} className={`v3seat ${p.folded || p.away ? "off" : ""} ${isTurn ? "turn" : ""} ${small ? "small" : ""}`}
+            <Tag key={p.id} type={onTap ? "button" : undefined} onClick={onTap ?? undefined} aria-pressed={pressed}
+              disabled={onTap ? busy : undefined}
+              className={`v3seat ${off ? "off" : ""} ${isTurn ? "turn" : ""} ${ring ? "picked" : ""} ${small ? "small" : ""} ${onTap ? "pick" : ""}`}
               style={{ left: x, top: y, "--c": colorVar(p.color) }}
-              role="img" aria-label={T.seatLabel(p.name, p.chips, tagText, isDealer, isTurn)}>
+              role={onTap ? undefined : "img"} aria-label={T.seatLabel(p.name, p.chips, tagText, isDealer, isTurn)}>
               <span className="disc">
                 <span className="fill" />
                 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{SUIT_SHAPE[SUIT_OF[p.color]]}</svg>
                 {isDealer && <span className="d v3num">D</span>}
+                {isTurn && clockMs !== null && (
+                  <svg className="clockRing" viewBox="0 0 66 66" aria-hidden="true">
+                    <circle cx="33" cy="33" r="30" pathLength="100" strokeDasharray="100"
+                      strokeDashoffset={100 * (1 - Math.min(1, clockMs / clockTotal))} />
+                  </svg>
+                )}
               </span>
               <span className="name">{p.name}</span>
               <span className="chips v3num">{num(p.chips)}</span>
-              {tagText && <span className={`tag ${tag.kind === "fold" ? "plain" : ""}`}>{tagText}</span>}
-            </div>
+              {tagText && <span className={`tag ${plain ? "plain" : ""}`}>{tagText}</span>}
+            </Tag>
           );
         })}
 
@@ -289,14 +473,18 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
           <div className="cards" role="img" aria-label={T.cards(PHASES[game.phase], shown)}>
             {[0, 1, 2, 3, 4].map((i) => <span key={i} className={i < shown ? "on" : ""} />)}
           </div>
-          <div className="potLbl">{T.pot}</div>
-          <div className={`pot v3num ${pot > 9999 ? "long" : ""}`}>{num(pot)}</div>
+          <div className="potLbl">{show ? T.potName(potLabel) : end ? T.inPot : T.pot}</div>
+          <div className={`pot v3num ${potShown > 9999 ? "long" : ""}`}>{num(potShown)}</div>
           <div className="roll" aria-hidden="true">
             {shares.flatMap((s) => Array.from({ length: s.count }, (_, i) => (
               <Edge key={`${s.id}:${i}`} c={colorVar(s.color)} st={stripeOf(s.color)} o={(i * 7 + s.id * 5) % 26} />
             )))}
           </div>
-          <div className="event">{evText}</div>
+          {myTurn && clockMs !== null ? (
+            <div className="event secs v3num" aria-hidden="true">{T.clockSecs(Math.ceil(clockMs / 1000))}</div>
+          ) : (
+            <div className="event">{evText}</div>
+          )}
         </div>
       </div>
 
@@ -307,19 +495,20 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
           <div className="s" key={hint?.key}>{sub}</div>
         </div>
 
-        <div className={`v3tray ${myTurn ? "acting" : ""}`}>
+        <div className={`v3tray ${myTurn ? "acting" : ""} ${play ? "" : "result"}`}>
           <div className="top">
             <div className="mineStack">
-              <span>{cost ? T.leftOver : T.yourChips}</span>
-              <span className="v3num n">{num(mine.chips - cost)}</span>
+              <span>{cost ? T.youBetLbl : T.yourChips}</span>
+              <span className="v3num n">{num(cost || mine.chips)}</span>
               {mine.id === dealerId && <span className="d v3num" aria-label={T.dealer}>D</span>}
             </div>
             <div className="right">
-              {myTurn ? (cost ? T.youBet(cost) : "") : myTag ? T.tag(myTag.kind, myTag.amount) : ""}
+              {myTurn ? (cost ? T.leftOverAmt(mine.chips - cost) : "") : myTag ? T.tag(myTag.kind, myTag.amount)
+                : end && outcome.won[mine.id] ? T.plus(outcome.won[mine.id]) : show && picked.includes(mine.id) ? T.wins : ""}
             </div>
           </div>
 
-          <div className={`v3roll ${mine.folded ? "off" : ""}`}>
+          <div className={`v3roll ${(mine.folded && !end) || mine.out ? "off" : ""}`}>
             {myTurn && (
               <input type="range" min={game.curBet} max={range.max} step={sb} value={to ?? game.curBet}
                 onChange={onRange} disabled={!ready || !can} aria-label={T.slider}
@@ -384,9 +573,72 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
               )}
             </>
           )}
+
+          {show && !proposal && (
+            <div className="v3one two">
+              <button type="button" className={`act ${picked.includes(mine.id) ? "on" : ""}`} aria-pressed={picked.includes(mine.id)}
+                disabled={!iVote || !canPick} onClick={() => toggleWinner(mine.id)}>{T.iWin}</button>
+              <button type="button" className="act primary" disabled={busy || picked.length === 0}
+                onClick={() => onSend({ action: "propose", winners: picked, potIdx: game.potIdx, handNum: game.handNum })}>
+                {pending === "propose" ? "…" : giveLabel(picked)}
+              </button>
+            </div>
+          )}
+          {show && proposal && iVote && !iAgreed && (
+            <div className="v3one half">
+              <button type="button" className="act" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{T.disagree}</button>
+              <button type="button" className="act primary" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: true })}>{pending === "vote" ? "…" : T.agree}</button>
+            </div>
+          )}
+          {show && proposal && (iProposed || iAgreed) && (
+            <div className="v3one">
+              <button type="button" className="act" disabled={busy}
+                onClick={() => onSend({ action: "vote", voteId: proposal.id, agree: false })}>{iProposed ? T.withdraw : T.rejectAfter}</button>
+            </div>
+          )}
+          {show && proposal && isAdmin && missing.length > 0 && (
+            <div className="v3admin">
+              <button type="button" className="act" disabled={busy}
+                onClick={() => onSend({ action: "award", winners: proposal.winners, potIdx: game.potIdx, handNum: game.handNum })}>
+                {T.forceAward(missing.length)}
+              </button>
+            </div>
+          )}
+
+          {end && (
+            <div className="v3one">
+              {mine.out ? (
+                <button type="button" className="act primary" disabled={busy} onClick={() => setRebuyText("")}>{T.rebuyMe}</button>
+              ) : mine.away ? (
+                <button type="button" className="act primary" disabled={busy}
+                  onClick={() => onSend({ action: "pause", targetId: mine.uid })}>{T.resume}</button>
+              ) : !blocked && (
+                <button type="button" className={`act ${iReady ? "" : "primary"}`} aria-pressed={iReady} disabled={busy}
+                  onClick={() => onSend({ action: "ready", handNum: game.handNum })}>
+                  {iReady ? T.readyDone : T.ready}
+                  {iReady && <span className="small">{T.readyUndo}</span>}
+                </button>
+              )}
+            </div>
+          )}
+          {end && isAdmin && (
+            <div className="v3admin">
+              <button type="button" className={`act ${armEnd ? "warn" : ""}`} disabled={busy}
+                onClick={() => (armEnd ? (setArmEnd(false), onSend({ action: "endEvening" })) : setArmEnd(true))}>
+                {armEnd ? T.sure : T.endEvening}
+              </button>
+              {notReady.length > 0 && !blocked && (
+                <button type="button" className="act" disabled={busy}
+                  onClick={() => onSend({ action: "nextHand", handNum: game.handNum })}>{T.forceStart}</button>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
+      {end && settings.volume === "loud" && <Confetti seed={game.handNum} />}
       {banner}
       {banner2 && (
         <div className="v3banner" key={banner2.key} role="status" aria-live="polite">
@@ -408,6 +660,17 @@ export default function Table({ game, turn, myTurn, mine, pot, toCall, sb, deale
         </div>
       )}
       {panel && panels?.[panel] && <Panel onClose={() => setPanel(null)}>{panels[panel]}</Panel>}
+      {end && rebuyText !== null && mine.out && (
+        <Panel onClose={() => setRebuyText(null)}>
+          <div className="title">{T.rebuyTitle}</div>
+          <BuyInField settings={settings} value={rebuyText} onChange={setRebuyText} label={T.rebuyTitle} />
+          <div className="row" style={{ marginTop: 12 }}>
+            <Button onClick={() => setRebuyText(null)}>{T.cancel}</Button>
+            <Button primary disabled={busy || (parseAmount(rebuyText) !== null && !(parseAmount(rebuyText) > 0))}
+              onClick={() => { onSend({ action: "rebuy", amount: parseAmount(rebuyText) }); setRebuyText(null); }}>{T.buyNow}</Button>
+          </div>
+        </Panel>
+      )}
     </div>
   );
 }
