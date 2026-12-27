@@ -51,10 +51,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: keine Vollfläche, Knöpfe sofort frei. Dafür 450 ms Pot-Bereich in Gegnerfarbe, Stempel „ALL-IN 1.000“, tiefer Schlag, danach pulsierender Ring am Sitz.
       Wo: `src/fun/useFun.js:215`
       *Erledigt:* `answerAllIn` in `useFun`: Pot-Bereich 450 ms in Gegnerfarbe mit Stempel „ALL-IN 980“, danach Ausblenden, tiefer Schlag, kurze Vibration, Ring am Sitz pulsiert, bis ich nicht mehr dran bin. Keine Vollfläche, Knöpfe frei. Nur bei „Große Momente“ an, wie das übrige All-in. In der Vorschau mit `&me=1&bots=0`, FX → All-in geprüft.
-- [ ] **P2.3 Setzen fühlt sich taub an. [N, nur Code]** Hoch, M.
+- [x] **P2.3 Setzen fühlt sich taub an. [N, nur Code]** Hoch, M.
       Heute: Ziehen und Stufen geben keinen Klick. Nach dem Tippen kommen Ton und Chipflug zum Pot erst mit der Server-Antwort.
       Tun: leiser Tick je Chip (höchstens alle 35 ms, steigende Tonhöhe). Beim Tippen sofort Ton, Vibration und Flug, Schlüssel vormerken wie bei `localCheck`.
       Wo: `src/v3/Table.jsx:202-218`
+      *Erledigt:* `betTick` klickt leise je Chip (höchstens 8 auf einmal, alle 35 ms, steigende Tonhöhe), ausgelöst nur durch Ziehen, Stufen, − und +, nicht beim Zugbeginn. Beim Tippen auf Call/Raise rechnet `ownBetFx` den Zug mit dem Rechenkern vor; Ton, Vibration und Chipflug laufen sofort, der Schlüssel wird vorgemerkt wie bei `localCheck`. Lehnt der Server ab, fällt die Pot-Zahl nach 3 s zurück. Ton und Vibration am echten Handy nicht geprüft.
 - [ ] **P2.4 Schwellen wachsen mit dem Abend.** Hoch, S.
       Heute: Riesenpot ab 50 Big Blinds. Steigen die Blinds, wird er immer seltener. In einer Simulation mit einfachen Bots sank der Anteil von 13 % der Hände (Hand 1–8) auf 0 % (ab Hand 25). Die Zahlen sind eine Modellrechnung, keine echten Abende.
       Tun: Riesenpot ab 50 BB oder 30 % aller Chips am Tisch, stark ab 15 BB oder 12 %.

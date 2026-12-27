@@ -102,6 +102,8 @@ const RECIPES = {
   thump(ctx, v = 0.6) { tone(ctx, 95, 0.32, v, "sine", 38); tone(ctx, 230, 0.13, v * 0.4, "triangle", 120); hiss(ctx, 700, 0.05, v * 0.25, 400); },
   slam(ctx) { tone(ctx, 130, 0.5, 0.9, "sine", 32); tone(ctx, 330, 0.22, 0.35, "triangle", 110); hiss(ctx, 1800, 0.28, 0.5, 200, 0.6); },
   tick(ctx, p = 1) { tone(ctx, 950 * p, 0.03, 0.09, "square"); },
+  // leiser Klick je Chip beim Ziehen und Stufen (UX P2.3), at = Verzögerung in s
+  tickSoft(ctx, p = 1, at = 0) { tone(ctx, 1100 * p, 0.022, 0.045, "square", 1100 * p, at); },
 };
 
 /* Ton abspielen, wenn die Einstellung es erlaubt. Ohne freigeschalteten

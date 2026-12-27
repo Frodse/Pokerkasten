@@ -7,7 +7,7 @@ import { Button } from "../ui/components.jsx";
 import { IconClock } from "../ui/icons.jsx";
 import { BuyInField, buyInLabel, parseAmount } from "../buyIn.jsx";
 import { playTurnSound } from "../device.js";
-import { PHASES, active, alive, blindsFor, blockedReason, canRaise, opponentCanBet, validateAction } from "../../supabase/functions/_shared/engine.js";
+import { PHASES, active, alive, applyAction, blindsFor, blockedReason, canRaise, opponentCanBet, validateAction } from "../../supabase/functions/_shared/engine.js";
 import {
   seatsFrom, stageHeight, STAGE_W, SEAT_W, cardsShown, nextUp, raiseRange, quickStops, snapRaise, stepRaise,
   seatTag, lastEvent, potShares, stripeOf,
@@ -16,6 +16,7 @@ import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner,
 // Knöpfe im unteren Kasten und Rebuy am Sitz: Sperre gegen Doppeltipp (src/ui/tapLock.js)
 import LockButton from "../ui/LockButton.jsx";
 import { useFun } from "../fun/useFun.js";
+import { ownBetFx } from "../fun/track.js";
 import FunMoment, { FunWave } from "../fun/FunMoment.jsx";
 import { useSoundSetting, vibrate } from "../fun/sound.js";
 import { fun as FT } from "../text/de.js";
@@ -197,13 +198,25 @@ export default function Table({
   const ready = myTurn && !busy && !sent && !folding;
   const B = T.buttons(mine.noob);
 
-  const choose = (target) => { if (!ready || !can) return; setSel(target); setArmed(""); setHint(null); };
+  // UX P2.3: Ziehen und Stufen klicken leise je Chip, der sich hebt oder senkt
+  const liftedFor = (target) => {
+    const c = target !== null ? target - mine.bet : callCost;
+    return c ? Math.max(1, Math.round((mine.chips ? c / mine.chips : 0) * CHIPS)) : 0;
+  };
+  const choose = (target) => {
+    if (!ready || !can) return;
+    const next = liftedFor(target);
+    if (next !== lifted) fun.betTick(lifted / CHIPS, next / CHIPS, Math.abs(next - lifted));
+    setSel(target); setArmed(""); setHint(null);
+  };
 
   function send(kind, amount) {
     if (!ready) return;
     const why = validateAction(game, kind, amount);
     if (why) { say(why); return; }
     setSent(true); setArmed("");
+    // UX P2.3: Ton, Vibration und Chipflug sofort, nicht erst mit der Server-Antwort
+    if (kind !== "check") fun.localBet(ownBetFx(game, mine.id, applyAction, kind, amount, settings));
     const go = () => onAct(kind, amount);
     if (reduced || kind === "check") { go(); return; }
     setFlying(true);

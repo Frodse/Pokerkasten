@@ -3,7 +3,7 @@
 // Rechenkern.
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
-import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot } from "../src/fun/track.js";
+import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx } from "../src/fun/track.js";
 import { soundAllowed } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
@@ -207,6 +207,40 @@ describe("Fallen im Online-Spiel", () => {
     expect(seen.filter((k) => k === "check")).toHaveLength(3);
   });
 });
+
+describe("Eigener Einsatz sofort (UX P2.3)", () => {
+  it("Call und Raise: vorgezogen mit demselben Schlüssel wie vom Server, läuft nur einmal", () => {
+    const g0 = table([1000, 1000, 1000]); // 0 ist dran
+    const t = createTracker(0);
+    t.next(g0);
+    const fx = ownBetFx(g0, 0, applyAction, "raise", 60, S);
+    expect(fx).toEqual(expect.objectContaining({ kind: "chips", id: 0, amount: 60, allIn: false }));
+    t.mark(fx.key);
+    expect(t.next(act(g0, "raise", 60))).toEqual([]);
+  });
+  it("Call des Small Blind und All-in des Big Blind", () => {
+    const g0 = act(g0Of(), "call");  // 0 callt, SB (1) ist dran und callt 10
+    const g1 = act(g0, "call");      // BB (2) ist dran
+    const fx = ownBetFx(g0, 1, applyAction, "call", undefined, S);
+    expect(fx).toEqual(expect.objectContaining({ id: 1, amount: 10 }));
+    expect(deriveFun(g0, act(g0, "call"), 1)[0].key).toBe(fx.key);
+    const all = ownBetFx(g1, 2, applyAction, "raise", 1000, S);
+    expect(all).toEqual(expect.objectContaining({ allIn: true, amount: 980 }));
+  });
+  it("Raise, der die Straße schließt nicht, Call der sie schließt: gleicher Schlüssel", () => {
+    const g1 = act(act(g0Of(), "call"), "call"); // BB (2) dran
+    const g2 = act(g1, "raise", 60);              // 0, 1 müssen wieder ran
+    const g3 = act(g2, "call");                   // 0 callt
+    const fx = ownBetFx(g3, 1, applyAction, "call", undefined, S); // 1 schließt die Straße
+    expect(deriveFun(g3, act(g3, "call"), 1)[0].key).toBe(fx.key);
+  });
+  it("Check, Fold und ungültige Züge: kein vorgezogener Flug", () => {
+    const g0 = table([1000, 1000, 1000]);
+    expect(ownBetFx(g0, 0, applyAction, "fold", undefined, S)).toBe(null);
+    expect(ownBetFx(g0, 0, () => { throw new Error("x"); }, "raise", 60, S)).toBe(null);
+  });
+});
+const g0Of = () => table([1000, 1000, 1000]);
 
 describe("Ton: nur ich, ganzer Tisch, aus", () => {
   it("nur ich spielt nur Eigenes", () => {

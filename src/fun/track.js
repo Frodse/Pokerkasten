@@ -170,5 +170,16 @@ export function createTracker(meId) {
   };
 }
 
+/* Eigener Einsatz, bevor der Server antwortet (UX P2.3): der Rechenkern
+   rechnet den Zug hier schon einmal vor; es zählt nur der Chip-Effekt, mit
+   genau dem Schlüssel, den der Stand vom Server später auch hat.
+   applyAction kommt als Parameter, damit track.js ohne Rechenkern bleibt. */
+export function ownBetFx(game, meId, applyAction, kind, amount, settings) {
+  try {
+    const next = applyAction(game, kind, amount, settings);
+    return deriveFun(game, next, meId).find((f) => f.kind === "chips" && f.id === meId) ?? null;
+  } catch (e) { return null; }
+}
+
 // Schlüssel des eigenen Checks, bevor der Server antwortet (siehe actionKey)
 export const checkKey = (game, me) => `${game.handNum}:${game.phase}:${me.id}:check:${me.bet}:${me.contrib}`;

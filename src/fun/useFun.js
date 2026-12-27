@@ -26,6 +26,8 @@ import { sound, useSoundSetting, vibrate } from "./sound.js";
      runs: { [id]: Siege in Folge } (nur bei „Laut“ gefüllt)
      skip(): Vollfläche überspringen
      localCheck(x, y): eigener Doppeltipp-Check, Ringe sofort an der Stelle
+     localBet(fx): eigener Call/Raise, Ton, Vibration und Flug sofort (track.ownBetFx)
+     betTick(from, to): leiser Klick je Chip beim Ziehen und Stufen (Anteil 0…1)
    test: { kind, key } nur aus der Vorschau, löst einen Effekt von Hand aus. */
 
 const FLY_D = 0.42;          // Flugzeit je Chip in s (mit Abstand 0,5–0,8 s)
@@ -40,6 +42,10 @@ const PULSE_MS = 95;
 const COUNT_MS = { 2: 950, 3: 1700 };
 const AFTER_MS = { 2: 600, 3: 1100 };
 const WAVE_MS = { 2: 750, 3: 1100 };
+const AHEAD_MS = 3000;        // eigener Einsatz vorgezogen: so lange wartet die Pot-Zahl auf den Server
+const TICK_MS = 35;           // Klick je Chip beim Ziehen: höchstens so oft
+const TICK_MAX = 8;           // … und höchstens so viele auf einmal
+const TICK_BACKLOG_MS = 280;
 
 const chipCount = (amount, sb) => Math.min(16, Math.max(2, Math.round(2.4 * Math.log2(1 + amount / Math.max(1, sb)))));
 
@@ -187,19 +193,22 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   }
 
   // Chips zum Pot; die Pot-Zahl zählt mit jedem Treffer bis zum neuen Stand hoch
-  function toPot(list, own, { d = FLY_D } = {}) {
+  // ahead: eigener Einsatz vor der Server-Antwort; die Pot-Zahl zählt vom alten Pot hoch
+  // und bleibt auf dem neuen Wert, bis der neue Stand da ist
+  function toPot(list, own, { d = FLY_D, ahead = false } = {}) {
     const { game: g, reduced: red, sb: s } = live.current;
     const target = point(potEl());
     const total = list.reduce((sum, x) => sum + x.amount, 0);
-    const potNow = g.players.reduce((sum, p) => sum + p.contrib, 0);
+    const potNow = g.players.reduce((sum, p) => sum + p.contrib, 0) + (ahead ? total : 0);
     const counts = (g.screen === "play" || g.screen === "deal") && potNow >= total;
+    if (ahead) aheadPot.current = true;
     play("whoosh", own);
     if (own) vibrate(25);
     if (red || !target || !fx.current) return;
     const got = list.map(() => 0); // Anteil, der je Spieler schon gelandet ist
     const show = () => setPot(potNow - total + Math.round(list.reduce((sum, x, i) => sum + x.amount * got[i], 0)));
     let open = list.length;
-    const done = () => { if (--open === 0) setPot(null); };
+    const done = () => { if (--open === 0 && !ahead) setPot(null); };
     if (counts) show();
     list.forEach(({ id, amount, n }, i) => {
       const from = anchor(id);
@@ -221,7 +230,8 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   async function allIn(id, amount) {
     if (live.current.myTurn && id !== live.current.mine.id) { answerAllIn(id, amount); return; }
     const token = ++seq.current;
-    if (!(await wait(ALLIN_DELAY_MS, token)) || live.current.myTurn) return;
+    // eigenes All-in läuft schon beim Tippen (localBet), da bin ich noch kurz am Zug
+    if (!(await wait(ALLIN_DELAY_MS, token)) || (live.current.myTurn && id !== live.current.mine.id)) return;
     const own = id === live.current.mine.id;
     const p = player(id);
     setMoment({ kind: "allIn", color: p?.color, sub: live.current.text.allInBy(own ? null : p?.name, amount), key: token });
@@ -354,11 +364,11 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     });
   }
 
-  function run(f) {
+  function run(f, { ahead = false } = {}) {
     const { mine: me, loud: isLoud } = live.current;
     switch (f.kind) {
       case "chips":
-        toPot([{ id: f.id, amount: f.amount }], f.id === me.id);
+        toPot([{ id: f.id, amount: f.amount }], f.id === me.id, { ahead });
         if (f.allIn && isLoud) allIn(f.id, f.amount);
         break;
       case "blinds":
@@ -380,7 +390,10 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     }
   }
 
+  // neuer Stand vom Server: vorgezogene Pot-Zahl loslassen
+  const aheadPot = useRef(false);
   useEffect(() => {
+    if (aheadPot.current) { aheadPot.current = false; setPot(null); }
     const list = tracker.current.next(game, {
       now: performance.now(),
       visible: typeof document === "undefined" || document.visibilityState !== "hidden",
@@ -415,6 +428,34 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     else run(fake);
   }, [test?.key]);
 
+  /* Eigener Call oder Raise (UX P2.3): Ton, Vibration und Flug beim Tippen,
+     nicht erst mit der Server-Antwort. Lehnt der Server ab, bleibt der Stand
+     gleich; die vorgezogene Pot-Zahl fällt dann nach AHEAD_MS zurück. */
+  function localBet(f) {
+    if (!f || tracker.current.seen(f.key)) return;
+    tracker.current.mark(f.key);
+    run(f, { ahead: true });
+    clearTimeout(aheadTimer.current);
+    aheadTimer.current = setTimeout(() => { if (aheadPot.current) { aheadPot.current = false; setPot(null); } }, AHEAD_MS);
+  }
+  const aheadTimer = useRef(null);
+  useEffect(() => () => clearTimeout(aheadTimer.current), []);
+
+  // Ziehen und Stufen: ein leiser Klick je Chip, höchstens alle 35 ms, Tonhöhe steigt mit dem Einsatz
+  const tickAt = useRef(0);
+  function betTick(from, to, n) {
+    if (n <= 0) return;
+    const now = performance.now();
+    let t = Math.max(now, tickAt.current);
+    for (let i = 1; i <= Math.min(n, TICK_MAX); i++) {
+      if (t - now > TICK_BACKLOG_MS) break;
+      const u = from + ((to - from) * i) / Math.min(n, TICK_MAX);
+      play("tickSoft", true, [0.75 + 0.9 * u, (t - now) / 1000]);
+      t += TICK_MS;
+    }
+    tickAt.current = t;
+  }
+
   // Doppeltipp-Check: sofort klopfen, am Finger; der Stand vom Server zeigt es nicht noch einmal
   function localCheck(x, y) {
     tracker.current.mark(checkKey(game, mine));
@@ -423,5 +464,5 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     rings({ x, y });
   }
 
-  return { canvasRef, numRef, pot, stack, flip, moment, wave, alert, allInSeat, hold, runs: loud ? runs : {}, skip, localCheck };
+  return { canvasRef, numRef, pot, stack, flip, moment, wave, alert, allInSeat, hold, runs: loud ? runs : {}, skip, localCheck, localBet, betTick };
 }
