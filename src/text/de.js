@@ -488,7 +488,22 @@ export const v3 = {
     allIn: noob ? "Alles rein" : "All-in",
   }),
   sure: "Wirklich?",
+  allInSure: (amt) => `All-in ${num(amt)}?`, // UX P3.2
   foldSure: "Trotzdem?",
+  sending: "Wird gesendet …", // UX P3.4
+  // UX P3.7: Betrag in der Hauptzeile am eigenen Zug
+  due: (amt) => `${num(amt)} zu zahlen`,
+  dueFree: "Check ist gratis",
+  // UX P3.3: Menü offen, während ich dran bin
+  backYourTurn: (amt) => (amt > 0 ? `Du bist dran, ${num(amt)} zu zahlen` : "Du bist dran, Check ist gratis"),
+  // UX P3.6: großer Call, kurz zurücknehmbar
+  calling: (amt) => `Call ${num(amt)}`,
+  // UX P3.5: raus, während die anderen weiterspielen
+  outWaitRebuy: "Du bist raus. Rebuy geht am Ende dieser Hand.",
+  rebuyNext: "Rebuy zur nächsten Hand …",
+  rebuyQueued: "Rebuy vorgemerkt",
+  rebuyQueuedSub: "Du spielst die nächste Hand mit.",
+  rebuyNextTitle: "Rebuy zur nächsten Hand",
   folded: "Gefoldet",
   undoFold: "Zurücknehmen",
   // Marke am Sitz

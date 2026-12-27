@@ -110,6 +110,11 @@
   font-size: 15px; font-weight: 700; line-height: 17px;
 }
 .v3seat .chips { font-size: 16px; line-height: 18px; }
+/* UX P3.8: auf kleinen Handys wird die Fläche verkleinert (scale k). Name, Stack und
+   Marke bleiben trotzdem mindestens 13, 14 und 12 px groß am Bildschirm. */
+.v3stage .v3seat .name { font-size: max(15px, calc(13px / var(--k, 1))); line-height: 1.15; }
+.v3stage .v3seat .chips { font-size: max(16px, calc(14px / var(--k, 1))); line-height: 1.15; }
+.v3stage .v3seat .tag { font-size: max(13px, calc(12px / var(--k, 1))); line-height: 1.5; }
 .v3seat .tag {
   margin-top: 3px; padding: 0 8px; border-radius: 10px; white-space: nowrap;
   background: var(--v3-chalk); color: #17130F; font-size: 13px; font-weight: 700; line-height: 20px;
@@ -161,6 +166,8 @@
 }
 .v3big .t.long { font-size: 34px; }
 .v3big .t.mine { font-size: 32px; }
+/* UX P3.7: „20 zu zahlen“ bzw. „Check ist gratis“ direkt unter „Du bist dran“ */
+.v3big .t .due { display: block; margin-top: 2px; font-size: 24px; letter-spacing: -.5px; }
 .v3big .s { margin-top: 8px; min-height: 22px; font-size: 17px; font-weight: 600; line-height: 22px; }
 
 .v3tray {
@@ -216,6 +223,8 @@
   font-size: 19px; font-weight: 700; line-height: 23px;
 }
 .v3acts .act.primary { background: var(--v3-chalk); border-color: var(--v3-chalk); color: #17130F; }
+/* UX P3.4: gesperrte Knöpfe sehen gesperrt aus */
+.v3acts .act:disabled, .v3stops .stop:disabled { opacity: .4; }
 .v3acts .act .n { display: block; font-size: 23px; }
 .v3acts .gone { height: 72px; display: grid; place-items: center; font-size: 19px; font-weight: 700; color: #CFC3B2; }
 .v3acts.folding .act { font-size: 20px; }
@@ -232,6 +241,7 @@
 .v3.compact .v3big .t { font-size: 32px; }
 .v3.compact .v3big .t.long { font-size: 28px; }
 .v3.compact .v3big .t.mine { font-size: 28px; }
+.v3.compact .v3big .t .due { font-size: 21px; margin-top: 0; }
 .v3.compact .v3big .s { margin-top: 4px; font-size: 15px; line-height: 20px; }
 
 /* ── Banner (Runde, Dealer), Fehler, Menü ── */

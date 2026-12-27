@@ -10,6 +10,8 @@
 //   note  = Hinweis zur Abstimmung, z. B. wer einen Vorschlag abgelehnt hat
 //   deal  = seit wann der Dealer aufdeckt {handNum, phase, since} (Bildschirm
 //           "deal", DL6: nach 10 s dürfen alle „Liegt“ tippen), sonst null
+//   rebuyNext = vorgemerkte Rebuys [{uid, chips}] von Ausgeschiedenen, gebucht
+//           am Ende der laufenden Hand (UX P3.5, _shared/flow.js)
 // players.is_host = Admin. Es kann mehrere Admins geben, mindestens einer bleibt.
 // sessions.history = Undo-Verlauf (höchstens 20 Spielstände)
 // sessions.version = steigt bei jeder Änderung (Schutz gegen gleichzeitiges Tippen)
@@ -20,6 +22,7 @@ import { db, UserError, checkToken, serve, mutate } from "../_shared/server.js";
 import { cleanSettings, chipsFor, cleanBuyIn, withVolume } from "../_shared/settings.js";
 import * as engine from "../_shared/engine.js";
 import { withHandLog, handJustEnded, handsToKeep } from "../_shared/handlog.js";
+import { carryReady, mayQueueRebuy, queueRebuy, unqueueRebuy, applyQueuedRebuys } from "../_shared/flow.js";
 
 const UNDO_DEPTH = 20; // UN5
 const CLOCK_MS = 30000;  // Uhr für Spieler, die nicht reagieren
@@ -147,9 +150,16 @@ function withGame(session, game, extra = {}) {
     game = vote.kind === "award" ? awardWith(game, vote.winners) : engine.nextHand(game, session.state.settings);
     game = withHandLog(voted, game, { action: vote.kind }, now);
     if (handJustEnded(voted, game)) ended.push(game.handLog);
-    vote = voteFor(vote, game);
+    // UX P3.9: wer beim letzten Pot „Stimmt“ getippt hat, ist schon bereit
+    vote = vote.kind === "award" && game.screen === "handEnd" ? carryReady(vote, game) : voteFor(vote, game);
   }
-  const state = { ...session.state, game, clock: clockFor(session.state, game), deal: dealFor(session.state, game), vote, note: "note" in extra ? note : session.state.note ?? null };
+  // UX P3.5: vorgemerkte Rebuys am Hand-Ende buchen (gehören zum selben Undo-Schritt wie das Hand-Ende)
+  const queued = applyQueuedRebuys(game, session.state.rebuyNext, session.state.settings);
+  game = queued.game;
+  const state = {
+    ...session.state, game, clock: clockFor(session.state, game), deal: dealFor(session.state, game), vote,
+    note: "note" in extra ? note : session.state.note ?? null, rebuyNext: queued.queue,
+  };
   // nach dem Schreiben: fertige Hände speichern bzw. nach Undo spätere löschen
   const own = rest.after;
   const after = async (written) => {
@@ -450,6 +460,24 @@ async function rebuy(body) {
   });
 }
 
+// UX P3.5: Rebuy zur nächsten Hand vormerken (oder mit cancel zurücknehmen).
+// Nur wer raus ist, nur für sich selbst, während die Hand läuft. Gebucht wird
+// am Hand-Ende wie RB1, kein eigener Undo-Schritt.
+async function rebuyNext(body) {
+  const player = await whoAsks(body);
+  return mutate(player.session_id, (session) => {
+    const game = requireGame(session);
+    const idx = requireSeated(game, player);
+    const me = game.players[idx];
+    const queue = session.state.rebuyNext ?? [];
+    if (body.cancel) return { state: { ...session.state, rebuyNext: unqueueRebuy(queue, player.id) } };
+    if (!mayQueueRebuy(game, me)) throw new UserError(me.out ? "Rebuy geht jetzt direkt." : "Du bist nicht ausgeschieden.");
+    const settings = session.state.settings;
+    const chips = chipsFor(settings, cleanBuyIn(settings, body.amount ?? null));
+    return { state: { ...session.state, rebuyNext: queueRebuy(queue, player.id, chips) } };
+  });
+}
+
 // X1–X3: Tisch verlassen (selbst) oder Spieler entfernen (Admin).
 // Wer geht, ist kein Admin mehr. Bleibt kein aktiver Admin, rückt der nächste
 // aktive Spieler nach.
@@ -484,4 +512,4 @@ async function move(body) {
   });
 }
 
-serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, leave, move, volume });
+serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, rebuyNext, leave, move, volume });

@@ -615,11 +615,11 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
           vote={vote} note={note} isAdmin={isAdmin} pending={pending} onSend={send}
           clockMs={clockRuns ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_TOTAL_MS}
           onClock={isAdmin && seated ? () => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) }) : null}
-          deal={deal} onDealt={sendDealt}
+          deal={deal} onDealt={sendDealt} rebuyQueued={!!session.state.rebuyNext?.some((q) => q.uid === meId)}
           panels={newPanels} banner={newBanner}
-          gameMenu={({ onClose, soundMode, onSound }) => (
+          gameMenu={({ onClose, soundMode, onSound, backLabel }) => (
             <GameMenu game={game} meId={meId} isAdmin={isAdmin} isAdminSeat={isAdminSeat} seated={seated} code={session.code}
-              settings={settings} busy={busy} turn={turn} clockRuns={clockRuns} soundMode={soundMode} onSound={onSound}
+              settings={settings} busy={busy} turn={turn} clockRuns={clockRuns} soundMode={soundMode} onSound={onSound} backLabel={backLabel}
               onSend={send} onHome={onHome} onClose={onClose} />
           )} />
       )}

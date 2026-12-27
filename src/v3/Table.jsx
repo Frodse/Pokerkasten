@@ -44,7 +44,10 @@ const BANNER_MS = 3000;      // Runden-Banner (wie V2)
 const COMPACT_H = 740;       // darunter: kleinerer Kasten unten
 const TRAY_H = { full: 296, compact: 232 }; // Kasten am eigenen Zug, ohne Rand unten
 const BIG_H = { full: 96, compact: 76 };    // Platz für den großen Text
-const ARM_MS = 3000;         // zweiter Tipp (Rebuy für andere, Abend beenden)
+const ARM_MS = 3000;         // zweiter Tipp (Rebuy für andere, Abend beenden, All-in, Fold bei Check)
+const CALL_UNDO_MS = 1500;   // UX P3.6: so lange lässt sich ein großer Call zurücknehmen
+const CALL_UNDO_SHARE = 0.25; // ab diesem Anteil des eigenen Stacks
+const SENDING_MS = 400;      // UX P3.4: danach steht „Wird gesendet …“
 
 const colorVar = (color) => `var(--${color || "seat-chalk"})`;
 
@@ -79,7 +82,7 @@ const Edge = ({ c, st, o, className = "", style }) => (
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
-  deal = null, onDealt = null, funTest = null, gameMenu = null,
+  deal = null, onDealt = null, funTest = null, gameMenu = null, rebuyQueued = false,
 }) {
   const reduced = useReducedMotion();
   const root = useRef(null);
@@ -89,6 +92,9 @@ export default function Table({
   const [sel, setSel] = useState(null);         // gewähltes Raise-Ziel, null = Call bzw. Check
   const [armed, setArmed] = useState("");       // "fold" | "call" | "raise": wartet auf zweiten Tipp
   const [folding, setFolding] = useState(false); // Fold läuft, kann noch zurückgenommen werden
+  const [calling, setCalling] = useState(null);  // UX P3.6: großer Call läuft (Betrag), kann noch zurückgenommen werden
+  const [raiseArm, setRaiseArm] = useState(0);   // UX P3.1: zählt „Raise“ → „Raise auf …“, sperrt den zweiten Tipp
+  const [slow, setSlow] = useState(false);       // UX P3.4: Server braucht länger als SENDING_MS
   const [sent, setSent] = useState(false);       // abgeschickt, warten auf den neuen Stand
   const [flying, setFlying] = useState(false);
   const [hint, setHint] = useState(null);
@@ -96,6 +102,7 @@ export default function Table({
   const [panel, setPanel] = useState(null);
   const [banner2, setBanner2] = useState(null);
   const foldTimer = useRef(null);
+  const callTimer = useRef(null);
   const flyTimer = useRef(null);
   const drag = useRef(null);
   const lastTap = useRef(null);
@@ -130,10 +137,10 @@ export default function Table({
 
   // Neuer Zug, neue Straße oder neuer Stack: Auswahl zurücksetzen
   const turnKey = `${game.handNum}:${game.phase}:${game.cur}:${game.curBet}:${mine.chips}:${myTurn}`;
-  const stopTimers = () => { clearTimeout(foldTimer.current); clearTimeout(flyTimer.current); };
+  const stopTimers = () => { clearTimeout(foldTimer.current); clearTimeout(flyTimer.current); clearTimeout(callTimer.current); };
   useEffect(() => {
     stopTimers();
-    setSel(null); setArmed(""); setFolding(false); setSent(false); setFlying(false); setHint(null);
+    setSel(null); setArmed(""); setFolding(false); setCalling(null); setRaiseArm(0); setSent(false); setFlying(false); setHint(null);
     return stopTimers;
   }, [turnKey]);
   // Server hat abgelehnt (busy vorbei, Stand gleich): wieder bedienbar
@@ -171,6 +178,12 @@ export default function Table({
   }, [hint]);
   const say = (text) => setHint({ text, key: Date.now() });
 
+  // UX P3.2: „All-in …?“ und „Trotzdem?“ bleiben nicht ewig scharf
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(""), ARM_MS);
+    return () => clearTimeout(timer);
+  }, [armed]);
   useEffect(() => {
     if (armedSeat === null) return;
     const timer = setTimeout(() => setArmedSeat(null), ARM_MS);
@@ -182,7 +195,7 @@ export default function Table({
     return () => clearTimeout(timer);
   }, [armEnd]);
   // Neue Hand oder neuer Pot: Rückfragen und Rebuy-Eingabe schließen
-  useEffect(() => { setArmedSeat(null); setArmEnd(false); if (!end) setRebuyText(null); }, [game.handNum, screen, game.potIdx]);
+  useEffect(() => { setArmedSeat(null); setArmEnd(false); setRebuyText(null); }, [game.handNum, screen, game.potIdx]);
 
   /* ── Setzen ── */
   const can = myTurn && canRaise(game);
@@ -195,7 +208,14 @@ export default function Table({
   const frac = mine.chips ? cost / mine.chips : 0;
   const lifted = cost ? Math.max(1, Math.round(frac * CHIPS)) : 0;
   const raiseAll = to !== null && to === range.max;
-  const ready = myTurn && !busy && !sent && !folding;
+  const ready = myTurn && !busy && !sent && !folding && calling === null;
+  // UX P3.4: abgeschickt, aber noch kein neuer Stand: nach SENDING_MS „Wird gesendet …“
+  const waiting = myTurn && (sent || busy) && !folding;
+  useEffect(() => {
+    if (!waiting) { setSlow(false); return; }
+    const timer = setTimeout(() => setSlow(true), SENDING_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
   const B = T.buttons(mine.noob);
 
   // UX P2.3: Ziehen und Stufen klicken leise je Chip, der sich hebt oder senkt
@@ -210,8 +230,8 @@ export default function Table({
     setSel(target); setArmed(""); setHint(null);
   };
 
-  function send(kind, amount) {
-    if (!ready) return;
+  function send(kind, amount, force = false) {
+    if (!ready && !force) return;
     const why = validateAction(game, kind, amount);
     if (why) { say(why); return; }
     setSent(true); setArmed("");
@@ -227,11 +247,20 @@ export default function Table({
   function callGo() {
     if (!ready) return;
     if (callAll && armed !== "call") { setSel(null); setArmed("call"); return; }
+    // UX P3.6: großer Call (ab 25 % des Stacks, nicht All-in) geht erst nach 1,5 s raus
+    if (toCall > 0 && !callAll && !reduced && callCost >= CALL_UNDO_SHARE * mine.chips) {
+      if (validateAction(game, "call")) { send("call"); return; }
+      setSel(null); setArmed(""); setHint(null); setCalling(callCost);
+      clearTimeout(callTimer.current);
+      callTimer.current = setTimeout(() => { setCalling(null); send("call", undefined, true); }, CALL_UNDO_MS);
+      return;
+    }
     send(toCall > 0 ? "call" : "check");
   }
+  function uncall() { clearTimeout(callTimer.current); setCalling(null); }
   function raiseGo() {
     if (!ready || !can) return;
-    if (to === null) { choose(range.min); return; }
+    if (to === null) { choose(range.min); setRaiseArm((n) => n + 1); return; } // UX P3.1: zweiter Tipp erst nach 400 ms
     if (raiseAll && armed !== "raise") { setArmed("raise"); return; }
     send("raise", to);
   }
@@ -362,24 +391,28 @@ export default function Table({
     ].filter(Boolean).join(" ");
   }
 
-  let big = "", sub = "";
+  // UX P3.5: wer raus ist, erfährt, wann Rebuy geht
+  const outNow = mine.out && !end;
+  let big = "", sub = "", due = "";
   if (myTurn) {
     big = T.yourTurn;
+    // UX P3.7: was der Zug kostet, steht in der Hauptzeile
+    due = folding ? "" : toCall > 0 ? T.due(callCost) : mine.noob ? T.explainFree.replace(/\.$/, "") : T.dueFree;
     const noOpponent = !can && toCall > 0 && turn.chips > toCall && !opponentCanBet(game); // M8
     const shortAllIn = !can && !noOpponent && turn.acted && turn.bet < game.curBet && turn.chips + turn.bet > game.curBet;
-    const explain = mine.noob ? (toCall > 0 ? T.explainBet(callCost) : T.explainFree) : "";
-    sub = hint?.text ?? (folding ? ""
+    sub = hint?.text ?? (folding || calling !== null ? ""
+      : slow ? T.sending
       : clockMs !== null ? T.clockMine(toCall > 0)
       : noOpponent ? T.noOpponent
       : shortAllIn ? T.shortAllIn
-      : toCall === 0 && to === null ? (explain ? `${explain} ${T.doubleTap}` : T.doubleTap)
-      : explain);
+      : toCall === 0 && to === null ? T.doubleTap
+      : "");
   } else if (play && turn) {
     big = T.isTurn(turn.name);
-    sub = hint?.text ?? (mine.folded ? T.outThisHand : nextIdx >= 0 && players[nextIdx] === mine ? T.nextUp : "");
+    sub = hint?.text ?? (outNow ? (rebuyQueued ? T.rebuyQueuedSub : T.outWaitRebuy) : mine.folded ? T.outThisHand : nextIdx >= 0 && players[nextIdx] === mine ? T.nextUp : "");
   } else if (dealing) {
     big = deal.iDeal ? T.dealYou(game.phase) : T.dealOther(deal.dealerName);
-    sub = hint?.text ?? (deal.iDeal ? T.dealThen : deal.may ? T.dealMayToo : "");
+    sub = hint?.text ?? (deal.iDeal ? T.dealThen : deal.may ? T.dealMayToo : outNow ? (rebuyQueued ? T.rebuyQueuedSub : T.outWaitRebuy) : "");
   } else if (show) {
     big = potLabel ? T.whoWinsPot(potLabel) : T.whoWins;
     if (!proposal) sub = note ?? (split ? T.pickSplit : T.pickHow);
@@ -388,6 +421,7 @@ export default function Table({
       sub = `${T.proposal(nameOf(players.find((p) => p.uid === proposal.by)?.id), T.giveTo(curPot.amt, who))} ${T.askAgree}`;
     }
     else sub = missing.length ? T.confirming(joinNames(missing.map((id) => nameOf(id) ?? "du")), missing.length) : "";
+    if (!sub && outNow) sub = rebuyQueued ? T.rebuyQueuedSub : T.outWaitRebuy;
   } else if (end) {
     const [first, ...rest] = outcome.results;
     const back = outcome.back && T.back(outcome.back.amt, nameOf(outcome.back.id));
@@ -422,9 +456,11 @@ export default function Table({
   const compact = box.h < COMPACT_H;
   const usable = box.h - box.top - box.bottom - TRAY_H[compact ? "compact" : "full"] - BIG_H[compact ? "compact" : "full"];
   const k = Math.max(0.5, Math.min(box.w / STAGE_W, usable / H, 1.25));
-  const stage = { left: (box.w - STAGE_W * k) / 2, top: box.top, width: STAGE_W, height: H, transform: `scale(${k})` };
+  const stage = { left: (box.w - STAGE_W * k) / 2, top: box.top, width: STAGE_W, height: H, transform: `scale(${k})`, "--k": k };
 
   const stripe = stripeOf(mine.color);
+  // UX P3.3: offenes Menü am eigenen Zug: der Knopf unten sagt, dass ich dran bin
+  const backLabel = myTurn ? T.backYourTurn(callCost) : null;
   const shares = end ? known?.shares ?? [] : potShares(players);
   const potShown = fun.pot ?? (show ? curPot?.amt ?? 0 : end ? outcome.total : pot);
   const gripLeft = `clamp(0px, calc(${(frac * 100).toFixed(2)}% - 20px), calc(100% - 40px))`;
@@ -551,7 +587,7 @@ export default function Table({
             <div className="t funWaveName v3num" key={fun.wave.key} style={{ animationDuration: `${fun.wave.ms}ms` }}>{fun.wave.text}</div>
           ) : (
             <>
-              <div className={`t ${myTurn ? "mine" : big.length > 16 ? "long" : ""}`}>{big}</div>
+              <div className={`t ${myTurn ? "mine" : big.length > 16 ? "long" : ""}`}>{big}{due && <span className="due">{due}</span>}</div>
               <div className="s" key={hint?.key}>{sub}</div>
             </>
           )}
@@ -614,10 +650,10 @@ export default function Table({
                 )}
               </div>
 
-              {folding ? (
+              {folding || calling !== null ? (
                 <div className="v3acts folding">
-                  <div className="gone">{T.folded}</div>
-                  <LockButton className="act primary" onClick={unfold}>{T.undoFold}</LockButton>
+                  <div className="gone">{folding ? T.folded : T.calling(calling)}</div>
+                  <LockButton className="act primary" onClick={folding ? unfold : uncall}>{T.undoFold}</LockButton>
                 </div>
               ) : (
                 <div className="v3acts">
@@ -625,12 +661,12 @@ export default function Table({
                     {armed === "fold" ? T.foldSure : B.fold}
                   </LockButton>
                   <LockButton className={`act ${to === null ? "primary" : ""}`} lockKey={armed === "call" ? "sure" : ""} disabled={!ready} onClick={callGo}>
-                    {armed === "call" ? T.sure : toCall > 0 ? (callAll ? B.allIn : B.call) : B.check}
-                    {toCall > 0 && <span className="v3num n">{num(callCost)}</span>}
+                    {armed === "call" ? T.allInSure(callCost) : toCall > 0 ? (callAll ? B.allIn : B.call) : B.check}
+                    {toCall > 0 && armed !== "call" && <span className="v3num n">{num(callCost)}</span>}
                   </LockButton>
-                  <LockButton className={`act ${to !== null ? "primary" : ""}`} lockKey={armed === "raise" ? "sure" : ""} disabled={!ready || !can} onClick={raiseGo}>
-                    {armed === "raise" ? T.sure : raiseAll ? B.allIn : game.curBet ? (to !== null ? B.raiseTo : B.raise) : B.bet}
-                    {to !== null && <span className="v3num n">{num(raiseAll ? mine.chips : to)}</span>}
+                  <LockButton className={`act ${to !== null ? "primary" : ""}`} lockKey={armed === "raise" ? "sure" : raiseArm ? `to${raiseArm}` : ""} disabled={!ready || !can} onClick={raiseGo}>
+                    {armed === "raise" ? T.allInSure(mine.chips) : raiseAll ? B.allIn : game.curBet ? (to !== null ? B.raiseTo : B.raise) : B.bet}
+                    {to !== null && armed !== "raise" && <span className="v3num n">{num(raiseAll ? mine.chips : to)}</span>}
                   </LockButton>
                 </div>
               )}
@@ -680,6 +716,20 @@ export default function Table({
             </div>
           )}
 
+          {/* UX P3.5: raus, während die anderen spielen: Rebuy für die nächste Hand vormerken */}
+          {outNow && !mine.gone && (play || dealing || show) && (
+            <div className="v3one">
+              {rebuyQueued ? (
+                <LockButton key="queued" className="act" aria-pressed="true" lockKey="done" disabled={busy}
+                  onClick={() => onSend({ action: "rebuyNext", cancel: true })}>
+                  {T.rebuyQueued}<span className="small">{T.readyUndo}</span>
+                </LockButton>
+              ) : (
+                <LockButton key="queue" className="act primary" lockKey="open" disabled={busy} onClick={() => setRebuyText("")}>{T.rebuyNext}</LockButton>
+              )}
+            </div>
+          )}
+
           {end && (
             <div className="v3one">
               {mine.out ? (
@@ -724,7 +774,7 @@ export default function Table({
 
       {/* Neues Menü (src/menue/GameMenu.jsx): Blatt mit Stand, Hände, Tisch */}
       {menu && gameMenu && (
-        <div className="mn overlay">{gameMenu({ onClose: () => setMenu(false), soundMode, onSound: cycleSound })}</div>
+        <div className="mn overlay">{gameMenu({ onClose: () => setMenu(false), soundMode, onSound: cycleSound, backLabel })}</div>
       )}
       {menu && !gameMenu && (
         <div className="v3sheet" role="dialog" aria-modal="true" aria-label={T.menuTitle}>
@@ -737,18 +787,18 @@ export default function Table({
               {FT.soundItem(FT.sound[soundMode])}
             </button>
           </div>
-          <button type="button" className="back" onClick={() => setMenu(false)}>{T.backToTable}</button>
+          <button type="button" className="back" onClick={() => setMenu(false)}>{backLabel ?? T.backToTable}</button>
         </div>
       )}
       {panel && panels?.[panel] && <Panel onClose={() => setPanel(null)}>{panels[panel]}</Panel>}
-      {end && rebuyText !== null && mine.out && (
+      {(end || outNow) && rebuyText !== null && mine.out && (
         <Panel onClose={() => setRebuyText(null)}>
-          <div className="title">{T.rebuyTitle}</div>
+          <div className="title">{end ? T.rebuyTitle : T.rebuyNextTitle}</div>
           <BuyInField settings={settings} value={rebuyText} onChange={setRebuyText} label={T.rebuyTitle} />
           <div className="row" style={{ marginTop: 12 }}>
             <Button onClick={() => setRebuyText(null)}>{T.cancel}</Button>
             <Button primary disabled={busy || (parseAmount(rebuyText) !== null && !(parseAmount(rebuyText) > 0))}
-              onClick={() => { onSend({ action: "rebuy", amount: parseAmount(rebuyText) }); setRebuyText(null); }}>{T.buyNow}</Button>
+              onClick={() => { onSend({ action: end ? "rebuy" : "rebuyNext", amount: parseAmount(rebuyText) }); setRebuyText(null); }}>{T.buyNow}</Button>
           </div>
         </Panel>
       )}

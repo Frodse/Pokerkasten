@@ -50,7 +50,7 @@ function Card({ c }) {
 
 export default function GameMenu({
   game, meId, isAdmin, isAdminSeat, seated, code, settings, busy, turn, clockRuns,
-  soundMode, onSound, onSend, onHome, onClose, initialTab = "stand",
+  soundMode, onSound, onSend, onHome, onClose, initialTab = "stand", backLabel = null,
 }) {
   const [tab, setTab] = useState(initialTab);
   const [sub, setSub] = useState(null); // invite | Spieler-id
@@ -68,7 +68,7 @@ export default function GameMenu({
     const vi = visible.indexOf(person);
     const target = person.uid === meId ? {} : { targetId: person.uid };
     return (
-      <Sheet title={person.name} onClose={() => setSub(null)} actionLabel={T.backToTableShort}>
+      <Sheet title={person.name} onClose={() => setSub(null)} actionLabel={backLabel ?? T.backToTableShort}>
         {r.pause && <Row toggle={!!person.away} disabled={busy} onClick={() => onSend({ action: "pause", targetId: person.uid })}>{T.personPause}</Row>}
         {r.rebuy && <Row lock disabled={busy} onClick={() => onSend({ action: "rebuy", ...target })}>{T.rebuy(buyInLabel(settings, null))}</Row>}
         {person.out && !r.rebuy && (person.uid === meId || isAdmin) && <Row hint={T.rebuyHint}>{T.rebuy(buyInLabel(settings, null))}</Row>}
@@ -82,7 +82,7 @@ export default function GameMenu({
   }
 
   return (
-    <Sheet title={T.handTitle(handNum)} onClose={onClose} actionLabel={T.backToTableShort}>
+    <Sheet title={T.handTitle(handNum)} onClose={onClose} actionLabel={backLabel ?? T.backToTableShort}>
       <Segments value={tab} onChange={setTab} items={["stand", "hands", "table"].map((key) => ({ key, label: T.seg[key] }))} />
 
       {tab === "stand" && (

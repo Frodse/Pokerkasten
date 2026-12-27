@@ -7,6 +7,7 @@ import { HintLine } from "../ui/components.jsx";
 import { v2 as T2 } from "../text/de.js";
 import { dealView } from "../dealView.js";
 import GameMenu from "../menue/GameMenu.jsx";
+import { carryReady, queueRebuy, unqueueRebuy, applyQueuedRebuys, mayQueueRebuy } from "../../supabase/functions/_shared/flow.js";
 
 /* Nur zum Entwickeln (npm run dev, /?preview=v3): Version 3 ohne Server.
    Spielstand rechnet der echte Rechenkern, die anderen spielen automatisch
@@ -81,10 +82,19 @@ function awardWith(game, winners) {
   }
   return next;
 }
+// Vorgemerkte Rebuys am Hand-Ende buchen (UX P3.5, wie der Server)
+function queued(st) {
+  const { game, queue } = applyQueuedRebuys(st.game, st.rebuyNext, SETTINGS);
+  return { ...st, game, rebuyNext: queue };
+}
 // Ist die Abstimmung komplett, wird sie ausgeführt
 function settle(st) {
   const { game, vote } = st;
-  if (vote?.kind === "award" && voters(game).every((u) => vote.yes.includes(u))) return { ...st, game: awardWith(game, vote.winners), vote: null };
+  if (vote?.kind === "award" && voters(game).every((u) => vote.yes.includes(u))) {
+    const next = awardWith(game, vote.winners);
+    // UX P3.9: „Stimmt“ zählt als „Bereit“
+    return queued({ ...st, game: next, vote: next.screen === "handEnd" ? carryReady(vote, next) : null });
+  }
   if (vote?.kind === "ready" && engine.active(game.players).length >= 2 && engine.active(game.players).every((p) => vote.yes.includes(p.uid))) {
     return { ...st, game: engine.nextHand(game, SETTINGS), vote: null };
   }
@@ -101,7 +111,7 @@ function server(st, body, uid) {
       if (!body.agree) return { ...st, vote: null, note: `${me.name} hat den Vorschlag abgelehnt.` };
       return settle({ ...st, vote: { ...st.vote, yes: [...new Set([...st.vote.yes, uid])] } });
     case "award":
-      return { ...st, game: awardWith(game, body.winners), vote: null, note: null };
+      return queued({ ...st, game: awardWith(game, body.winners), vote: null, note: null });
     case "ready": {
       const cur = st.vote?.kind === "ready" ? st.vote : { kind: "ready", handNum: game.handNum, yes: [] };
       const yes = cur.yes.includes(uid) ? cur.yes.filter((u) => u !== uid) : [...cur.yes, uid];
@@ -109,6 +119,10 @@ function server(st, body, uid) {
     }
     case "nextHand":
       return { ...st, game: engine.nextHand(game, SETTINGS), vote: null };
+    case "rebuyNext":
+      if (body.cancel) return { ...st, rebuyNext: unqueueRebuy(st.rebuyNext, uid) };
+      if (!mayQueueRebuy(game, me)) return st;
+      return { ...st, rebuyNext: queueRebuy(st.rebuyNext, uid, body.amount ?? SETTINGS.startChips) };
     case "rebuy":
       return settle({ ...st, game: engine.rebuy(game, target.id, SETTINGS, body.amount ?? SETTINGS.startChips) });
     case "pause":
@@ -176,7 +190,7 @@ export default function Preview() {
       const why = engine.validateAction(g, kind, amount);
       if (why) { setLog(why); return s; }
       setLog(`${g.players[g.cur].name}: ${kind}${amount ? ` ${amount}` : ""}`);
-      return { ...s, game: engine.applyAction(g, kind, amount, SETTINGS) };
+      return queued({ ...s, game: engine.applyAction(g, kind, amount, SETTINGS) });
     });
   }
   const send = (uid) => (body) => setSt((s) => { setLog(`${body.action}`); return server(s, body, uid); });
@@ -220,11 +234,12 @@ export default function Preview() {
         dealerId={players[game.dealer]?.id} blinds={game.blinds} onAct={apply}
         vote={vote} note={note} isAdmin={ADMIN} pending={null} onSend={send(mine.uid)}
         deal={deal} onDealt={() => send(mine.uid)({ action: "dealt" })} funTest={funTest}
+        rebuyQueued={!!st.rebuyNext?.some((q) => q.uid === mine.uid)}
         clockMs={clockOn ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_MS}
         onClock={ADMIN ? () => { setNow(Date.now()); setClock(clockOn ? null : { key: turnKey, until: Date.now() + CLOCK_MS }); } : null}
-        gameMenu={({ onClose, soundMode, onSound }) => (
+        gameMenu={({ onClose, soundMode, onSound, backLabel }) => (
           <GameMenu game={game} meId={mine.uid} isAdmin={ADMIN} isAdminSeat={(p) => ADMIN && p.uid === mine.uid} seated code="4827"
-            settings={SETTINGS} busy={false} turn={turn} clockRuns={!!clockOn} soundMode={soundMode} onSound={onSound}
+            settings={SETTINGS} busy={false} turn={turn} clockRuns={!!clockOn} soundMode={soundMode} onSound={onSound} backLabel={backLabel}
             onSend={send(mine.uid)} onHome={() => setLog("Startseite")} onClose={onClose} />
         )}
         panels={{
