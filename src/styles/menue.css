@@ -313,6 +313,31 @@
   .mnsettlehead .big { font-size: 54px; line-height: 60px; }
 }
 
+/* ── Abende (Bild 14) ── */
+.mnevhead { margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-end; }
+.mnevhead .t { font-size: 16px; font-weight: 600; }
+.mnevhead .v { font-size: 44px; line-height: 48px; letter-spacing: -1.5px; }
+.mnevhead .r { text-align: right; font-size: 16px; line-height: 22px; font-weight: 600; }
+.mnchart { position: relative; margin-top: 10px; display: flex; align-items: flex-end; gap: 8px; border-bottom: 3px solid var(--mn-line); }
+.mnchart .buy { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--mn-tab); pointer-events: none; }
+.mn .mnchart button { position: relative; flex: 1 1 0; height: 100%; display: flex; flex-direction: column-reverse; transition: opacity .15s; }
+.mn .mnchart button.dim { opacity: .4; }
+.mnchart .zero { font-size: 18px; line-height: 26px; text-align: center; }
+.mnchart .flat {
+  flex: none; width: 100%; border-radius: 2.5px;
+  box-shadow: inset 0 -1px 0 rgba(23, 19, 15, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
+  background-image: linear-gradient(90deg, rgba(23, 19, 15, .55), rgba(255, 255, 255, .2) 42%, rgba(23, 19, 15, .55)),
+    linear-gradient(90deg, var(--c) 16%, var(--st) 16% 32%, var(--c) 32% 66%, var(--st) 66% 82%, var(--c) 82%);
+  background-position: 0 0, var(--o, 0px) 0;
+}
+.mndates { display: flex; gap: 8px; margin-top: 6px; }
+.mndates span { flex: 1 1 0; text-align: center; font-size: 13px; font-weight: 700; line-height: 16px; }
+.mnlegend { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--mn-second); }
+.mn.lit .mnlegend { color: inherit; }
+.mndebt { display: flex; align-items: center; gap: 12px; padding: 0 0 8px; }
+.mndebt span { flex: 1; font-size: 17px; line-height: 23px; font-weight: 700; }
+.mn .mndebt .mnb { flex: none; min-height: 48px; border-radius: 16px; font-size: 16px; padding: 0 16px; }
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

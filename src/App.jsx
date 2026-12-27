@@ -73,6 +73,7 @@ export default function PokerKasten() {
   const [newName, setNewName] = useState("");
   const [newBuyIn, setNewBuyIn] = useState(1000);
   const [ownerChips, setOwnerChips] = useState(null); // neues Menü: eigener Buy-in in Chips (Zeile 0)
+  const [eveningId, setEveningId] = useState(null);   // Schlüssel des Abends, damit er nur einmal gespeichert wird
 
   const bb = sb * 2;
   const settings = { sb, blindUp, startChips, buyInEuro, volume };
@@ -92,11 +93,11 @@ export default function PokerKasten() {
   const snapshot = () => ({
     screen, players, dealer, phase, cur, curBet, minRaise, handNum,
     notice, runout, pots, potIdx, winnersSel, handResult, lastAction,
-    names, noobs, colors, startChips, sb, beerEvery, blindUp, buyInEuro, volume,
+    names, noobs, colors, startChips, sb, beerEvery, blindUp, buyInEuro, volume, eveningId,
   });
 
   const restore = (s) => {
-    setNames(s.names); setNoobs(s.noobs ?? s.names.map(() => false)); setColors(s.colors ?? SEAT_COLORS.slice(0, s.names.length)); setStartChips(s.startChips); setSb(s.sb); setBeerEvery(s.beerEvery); setBlindUp(s.blindUp ?? 0); setBuyInEuro(s.buyInEuro ?? 10); setVolume(s.volume ?? "quiet");
+    setNames(s.names); setNoobs(s.noobs ?? s.names.map(() => false)); setColors(s.colors ?? SEAT_COLORS.slice(0, s.names.length)); setStartChips(s.startChips); setSb(s.sb); setBeerEvery(s.beerEvery); setBlindUp(s.blindUp ?? 0); setBuyInEuro(s.buyInEuro ?? 10); setVolume(s.volume ?? "quiet"); setEveningId(s.eveningId ?? null);
     setPlayers(s.players); setDealer(s.dealer); setPhase(s.phase); setCur(s.cur);
     setCurBet(s.curBet); setMinRaise(s.minRaise); setHandNum(s.handNum);
     setNotice(s.notice); setRunout(s.runout); setPots(s.pots); setPotIdx(s.potIdx);
@@ -176,6 +177,7 @@ export default function PokerKasten() {
     if (next === g) return;
     histRef.current = []; setHistLen(0);
     setSaved(null);
+    setEveningId(`local:${Date.now()}:${Math.floor(Math.random() * 1e6)}`);
     apply(next);
   };
 
@@ -541,7 +543,8 @@ export default function PokerKasten() {
         {/* Neues Menü (?ui=3): Siegerbild und Abrechnung, „ohne Geld“ bei 0 € */}
         {(screen === "over" || screen === "settle") && UI_V3 && (
           <EveningEnd players={players} settings={{ ...settings, money: buyInEuro > 0 }}
-            isMe={(p) => !!p && p.name === loadProfile()?.name} color={loadProfile()?.color} onClose={() => setScreen("home")} />
+            isMe={(p) => !!p && p.name === loadProfile()?.name} color={loadProfile()?.color} onClose={() => setScreen("home")}
+            eveningId={eveningId ?? `local:${handNum}:${players.map((p) => `${p.name}${p.chips}`).join(",")}`} kind="local" />
         )}
 
         {screen === "over" && !UI_V3 && (

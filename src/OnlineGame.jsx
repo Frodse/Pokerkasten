@@ -210,7 +210,8 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
 
   // Neues Menü (?ui=3): Siegerbild und Abrechnung nach menue/konzept.md
   if (screen === "over" && UI_V3) {
-    return <EveningEnd players={players} settings={settings} isMe={(p) => !!p && p.uid === meId} color={mine?.color} onClose={onExit} />;
+    return <EveningEnd players={players} settings={settings} isMe={(p) => !!p && p.uid === meId} color={mine?.color} onClose={onExit}
+      eveningId={`online:${session.id}`} kind="online" />;
   }
   if (screen === "over") {
     return (

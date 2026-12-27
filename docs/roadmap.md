@@ -77,7 +77,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **M7 Sieger und Abrechnung.** Bilder 12, 13, online und lokal. Beträge nur aus `engine.balance` und `engine.settle`.
       Platz für einen Titel pro Person vorsehen (kommt in S4).
       *Fertig, wenn:* das Siegerbild keine Euro zeigt und „ohne Geld“ überall ohne Euro auskommt.
-- [ ] **M8 Abende.** Bilder 14, 19, Konzept Kap. 5 Stufe A. Am Abend-Ende auf dem Handy speichern, lokal und online. Im Tab
+- [x] **M8 Abende.** Bilder 14, 19, Konzept Kap. 5 Stufe A. Am Abend-Ende auf dem Handy speichern, lokal und online. Im Tab
       Platz für „Deine Werte“ lassen (kommt in S5).
       *Fertig, wenn:* Tests decken ab: Summe 0, Rebuys, früher gegangen, ohne Geld, kein doppeltes Speichern nach Neuladen.
 

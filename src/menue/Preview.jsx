@@ -6,6 +6,8 @@ import JoinCode from "./JoinCode.jsx";
 import LocalLobby from "./LocalLobby.jsx";
 import GameMenu from "./GameMenu.jsx";
 import EveningEnd from "./EveningEnd.jsx";
+import EveningsTab, { StoredEvening } from "./EveningsTab.jsx";
+import { eveningRecord } from "./evenings.js";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
@@ -103,7 +105,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney", "eveningsFull", "eveningOpen"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -204,6 +206,30 @@ function EndScene({ scene }) {
     initialStep={scene === "winner" ? "winner" : "settle"} />;
 }
 
+// Abende wie im Prototyp: ich, Jonas, Mia, Tom, Ben, je 1.000 Chips = 10 €
+const EVE = [["2026-10-22", [890, 410, 2600, 1100, 0]], ["2026-10-29", [350, 1190, 960, 0, 2500]], ["2026-11-05", [2480, 0, 1370, 650, 500]],
+  ["2026-11-19", [1240, 1780, 330, 1650, 0]], ["2026-11-26", [0, 1500, 650, 2050, 800]], ["2026-12-10", [2160, 840, 700, 1300, 0]],
+  ["2026-12-17", [680, 1100, 2210, 520, 490]]];
+const WHO = [["Lea", "seat-red"], ["Jonas", "seat-blue"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Ben", "seat-chalk"]];
+const previewEvenings = () => EVE.map(([date, fin], k) => {
+  const e = eveningRecord({ id: `p${k}`, kind: "online", date: `${date}T20:00:00.000Z`, settings: DEFAULT_SETTINGS, isMe: (p) => p?.name === "Lea",
+    players: fin.map((chips, i) => ({ id: i, name: WHO[i][0], color: WHO[i][1], chips, buyIn: 1000 })) });
+  if (k < 6) e.paid = Object.fromEntries(e.transfers.map((t) => [t.key, true]));
+  return e;
+});
+function EveningsScene({ scene }) {
+  const [list, setList] = useState(previewEvenings);
+  const [open, setOpen] = useState(scene === "eveningOpen" ? "p6" : null);
+  const e = open && list.find((x) => x.id === open);
+  if (e) return <StoredEvening evening={e} color="seat-red" onChange={() => {}} onBack={() => setOpen(null)} />;
+  return (
+    <Screen seat="seat-red">
+      <EveningsTab evenings={list} onChange={setList} color="seat-red" onOpenEvening={setOpen} />
+      <Tabs tab="evenings" onTab={() => {}} color="seat-red" />
+    </Screen>
+  );
+}
+
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
@@ -212,5 +238,6 @@ export default function Preview() {
   if (scene.startsWith("local")) return <LocalScene scene={scene} />;
   if (scene.startsWith("menu")) return <MenuScene scene={scene} />;
   if (["winner", "settle", "settleNoMoney"].includes(scene)) return <EndScene scene={scene} />;
+  if (scene === "eveningsFull" || scene === "eveningOpen") return <EveningsScene scene={scene} />;
   return <Scenes scene={scene} />;
 }

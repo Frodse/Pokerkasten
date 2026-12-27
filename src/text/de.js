@@ -760,4 +760,16 @@ export const menue = {
   leftMark: "gegangen",
   closeCase: "Koffer zu",
   shareFile: "pokerkasten-sieger.png",
+  // Abende (Bild 14)
+  allTogether: "Alle Abende zusammen",
+  eveningsCount: (n) => (n === 1 ? "1 Abend" : `${n} Abende`),
+  wonCount: (n) => `${n} gewonnen`,
+  stackLegend: "Stapel: dein Endstand. Linie: dein Buy-in.",
+  youPayTo: (name, amt) => `Du zahlst ${name} ${amt}`,
+  paysYou: (name, amt) => `${name} zahlt dir ${amt}`,
+  paidButton: "Bezahlt",
+  youWin: "Du gewinnst",
+  wins: (name) => `${name} gewinnt`,
+  stackAria: (date, value) => `${date}: ${value}`,
+  backToList: "Zurück zu den Abenden",
 };

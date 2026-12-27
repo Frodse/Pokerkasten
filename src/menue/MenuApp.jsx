@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import Lobby, { loadSeat, storeSeat, loadDisplay, storeDisplay, callLobby, LINK_CODE } from "../Lobby.jsx";
 import JoinCode from "./JoinCode.jsx";
+import EveningsTab, { StoredEvening } from "./EveningsTab.jsx";
+import { loadEvenings } from "./evenings.js";
 import { menue as T } from "../text/de.js";
 import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs } from "./ui.jsx";
 import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX } from "./profile.js";
@@ -134,6 +136,8 @@ export default function MenuApp({ onLocal }) {
   const [mode, setMode] = useState(() => (loadDisplay()?.sessionId || (loadSeat() && !LINK_CODE) ? "lobby" : LINK_CODE ? "join" : "menu"));
   const [seatCode, setSeatCode] = useState(null); // Code des Tisches, an dem dieses Handy sitzt
   const [joining, setJoining] = useState(false);
+  const [evenings, setEvenings] = useState(loadEvenings);
+  const [openEvening, setOpenEvening] = useState(null); // gespeicherter Abend, dessen Abrechnung offen ist
   const [tab, setTab] = useState("play");
   const [seat, setSeat] = useState(loadSeat);
   const [running, setRunning] = useState(null);
@@ -204,6 +208,9 @@ export default function MenuApp({ onLocal }) {
     );
   }
 
+  const stored = openEvening && evenings.find((e) => e.id === openEvening);
+  if (stored) return <StoredEvening evening={stored} color={profile.color} onChange={setEvenings} onBack={() => setOpenEvening(null)} />;
+
   const lit = tab === "play" || tab === "me";
   return (
     <Screen seat={profile.color} lit={lit}>
@@ -211,7 +218,10 @@ export default function MenuApp({ onLocal }) {
         <PlayTab mode={home} running={running} opening={opening} error={error}
           onOpen={() => create(profile)} onBack={() => setMode("lobby")} onJoin={() => setMode("join")} onLocal={onLocal} />
       )}
-      {tab === "evenings" && <EmptyTab title={T.evenings} text={T.noEveningSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
+      {tab === "evenings" && (
+        <EveningsTab evenings={evenings} onChange={setEvenings} euroOn={profile.euro !== false} color={profile.color}
+          canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} onOpenEvening={setOpenEvening} />
+      )}
       {tab === "group" && <EmptyTab title={T.group} text={T.noGroupSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
       {tab === "me" && <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} />}
       <Tabs tab={tab} onTab={setTab} color={profile.color} />

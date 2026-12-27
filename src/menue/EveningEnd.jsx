@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { menue as T } from "../text/de.js";
 import { euro } from "../Results.jsx";
 import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon } from "./ui.jsx";
 import { eveningSummary, myLine, transferKey } from "./evening.js";
 import { winnerImage, shareImage } from "./shareImage.js";
+import { eveningRecord, saveEvening, setPaid, loadEvenings } from "./evenings.js";
 
 /* Abend-Ende (menue/konzept.md Kap. 3, Bilder 12, 13), online und lokal:
    1. Siegerbild in der Farbe der Person, ohne Euro. „Teilen“ erzeugt genau dieses Bild.
@@ -11,20 +12,24 @@ import { winnerImage, shareImage } from "./shareImage.js";
       dann der Endstand. „Koffer zu“ beendet. Die App überweist nichts.
    titles: { [Spieler-id]: Text } – Platz für einen Titel pro Person (kommt in S4). */
 export default function EveningEnd({
-  players, settings, isMe, color, onClose, titles = {}, paid: paidIn, onPaid, initialStep = "winner",
+  players, settings, isMe, color, onClose, titles = {}, eveningId, kind, initialStep = "winner",
 }) {
   const summary = useMemo(() => eveningSummary(players, settings, isMe), [players, settings]);
   const [step, setStep] = useState(initialStep); // winner | settle
   const [shareMsg, setShareMsg] = useState("");
-  const [paidLocal, setPaidLocal] = useState({});
-  const paid = paidIn ?? paidLocal;
-  const togglePaid = (t) => {
-    const next = { ...paid, [transferKey(t)]: !paid[transferKey(t)] };
-    (onPaid ?? setPaidLocal)(next);
+  const [paidLocal, setPaidLocal] = useState(() => loadEvenings().find((e) => e.id === eveningId)?.paid ?? {});
+  const paid = paidLocal;
+  // Abend auf dem Handy speichern, genau einmal (gleicher Schlüssel nach Neuladen)
+  useEffect(() => {
+    if (eveningId) saveEvening(eveningRecord({ id: eveningId, kind, players, settings, isMe }));
+  }, [eveningId]);
+  const togglePaid = (key, done) => {
+    const next = { ...paid, [key]: done };
+    setPaidLocal(next);
+    if (eveningId) setPaid(eveningId, key, done);
   };
-  const { winner, money, rows, transfers } = summary;
+  const { winner } = summary;
   if (!winner) return null;
-  const amount = (r) => (money ? euro(r.cents, true) : T.chipsSigned(r.result));
 
   if (step === "winner") {
     const title = T.winsEvening(winner.name);
@@ -51,12 +56,22 @@ export default function EveningEnd({
     );
   }
 
+  return (
+    <Settlement summary={summary} color={color} paid={paid} onToggle={togglePaid} titles={titles}
+      onBack={() => setStep("winner")} onClose={onClose} />
+  );
+}
+
+/* Abrechnung (Bild 13), auch für gespeicherte Abende (Tab Abende) */
+export function Settlement({ summary, color, paid = {}, onToggle, titles = {}, onBack, onClose, closeLabel = T.closeCase, title = T.settleTitle }) {
+  const { winner, money, rows, transfers } = summary;
+  const amount = (r) => (money ? euro(r.cents, true) : T.chipsSigned(r.result));
   const mine = myLine(summary);
   const lead = mine ? (mine.kind === "get" ? T.youGet : mine.kind === "pay" ? T.youPay : T.youEven) : T.topResult(winner.name);
   const big = mine ? (money ? euro(mine.amount) : T.chipsSigned(mine.amount)) : amount(winner);
   return (
     <Screen seat={color ?? winner.color}>
-      <Head title={T.settleTitle} onBack={() => setStep("winner")} backLabel={T.back} />
+      <Head title={title} onBack={onBack} backLabel={T.back} />
       <div className="mnsettlehead">
         <div className="lead">{lead}</div>
         <div className="mnnum big">{big}</div>
@@ -69,10 +84,11 @@ export default function EveningEnd({
             {transfers.length === 0 && <div className="mnsheettext">{T.allSquare}</div>}
             <div style={{ paddingBottom: 14 }}>
               {transfers.map((t) => {
-                const done = !!paid[transferKey(t)];
+                const key = t.key ?? transferKey(t);
+                const done = !!paid[key];
                 return (
-                  <button type="button" key={transferKey(t)} className={`mnrow mnpay ${done ? "done" : ""}`} aria-pressed={done}
-                    aria-label={T.paidAria(t.from, t.to, done)} onClick={() => togglePaid(t)}>
+                  <button type="button" key={key} className={`mnrow mnpay ${done ? "done" : ""}`} aria-pressed={done}
+                    aria-label={T.paidAria(t.from, t.to, done)} onClick={() => onToggle?.(key, !done)}>
                     <Disc color={t.fromColor} size={30} />
                     <span className="main"><b>{t.from}</b> an <b>{t.to}</b></span>
                     <span className="mnnum amt">{euro(t.cents)}</span>
@@ -97,7 +113,7 @@ export default function EveningEnd({
         ))}
       </Box>
       <div className="mnbox" style={{ paddingTop: 10, borderRadius: 0 }}>
-        <Btn primary wide lock onClick={onClose}>{T.closeCase}</Btn>
+        <Btn primary wide lock onClick={onClose}>{closeLabel}</Btn>
       </div>
     </Screen>
   );
