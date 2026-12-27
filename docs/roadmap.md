@@ -111,7 +111,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 
 Kommt schon jetzt, weil sich Abende ohne Mitschrift später nicht auswerten lassen.
 
-- [ ] **S1 Hand-Protokoll.** Reine Funktionen in `supabase/functions/_shared/handlog.js`: Handnummer, Blinds, Beteiligte mit
+- [x] **S1 Hand-Protokoll.** Reine Funktionen in `supabase/functions/_shared/handlog.js`: Handnummer, Blinds, Beteiligte mit
       Position und Stack, alle Züge mit Phase, Betrag und Zeit, Pots, Gewinner, Showdown ja/nein. Das Protokoll der laufenden Hand
       liegt als eigenes Feld im Spielstand, damit Undo es mitnimmt. `engine.js` bleibt unverändert.
       *Fertig, wenn:* Tests zeigen: Fold-Sieg, Split, Side Pot, Uhr abgelaufen, Verlassen mitten in der Hand, Undo, und die
