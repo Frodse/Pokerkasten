@@ -69,7 +69,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **M4 Mit Code dazu.** Bilder 06, 07, 20. Eigener Ziffernblock, dazu Einfügen und echte Tastatur. Tisch-Anzeige verbinden.
       Behalten: Wiedereinstieg, Einladungslink `?code=`, Nachzügler ins laufende Spiel, nächste freie Farbe.
       *Fertig, wenn:* auch ein Link zu einem anderen Tisch erst fragt und der alte Platz erhalten bleibt.
-- [ ] **M5 Ein Handy für alle.** Bild 17. Nur der Tisch vor dem Start ist neu, danach der bisherige lokale Spielbildschirm.
+- [x] **M5 Ein Handy für alle.** Bild 17. Nur der Tisch vor dem Start ist neu, danach der bisherige lokale Spielbildschirm.
       *Fertig, wenn:* Dazusetzen, Anfänger, Farbe, Entfernen, Regeln und Fortsetzen eines alten Spielstands gehen.
 - [ ] **M6 Menü im Spiel.** Bilder 09 bis 11. Blatt mit Stand, Hände, Tisch ersetzt in V3 die alten Menü-Seiten. Rechte wie
       design.md Kap. 6. Endgültige Knöpfe: zwei Tipps mit 400 ms Sperre.

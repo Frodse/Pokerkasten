@@ -266,6 +266,12 @@
   .mncode span { width: 58px; height: 80px; font-size: 48px; line-height: 74px; }
 }
 
+/* Eingabefeld im dunklen Blatt */
+.mn .mnfield {
+  display: block; width: 100%; height: 60px; margin-top: 8px; padding: 0 16px; border: 2px solid var(--mn-line);
+  border-radius: 16px; background: #0B0908; color: var(--mn-chalk); font-size: 22px; font-weight: 700;
+}
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

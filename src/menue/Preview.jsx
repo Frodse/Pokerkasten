@@ -3,6 +3,7 @@ import { FirstStart, PlayTab, EmptyTab, MeTab } from "./MenuApp.jsx";
 import { menue as TM } from "../text/de.js";
 import OnlineLobby from "./OnlineLobby.jsx";
 import JoinCode from "./JoinCode.jsx";
+import LocalLobby from "./LocalLobby.jsx";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
@@ -100,7 +101,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -153,10 +154,27 @@ function JoinScene({ scene }) {
   );
 }
 
+// Ein Handy für alle ohne Server
+function LocalScene({ scene }) {
+  const [rows, setRows] = useState(scene === "localAlone" ? [{ name: "Lea", color: "seat-red", noob: false }]
+    : [{ name: "Lea", color: "seat-red", noob: false }, { name: "Mia", color: "seat-green", noob: false }, { name: "Jonas", color: "seat-blue", noob: true }]);
+  const [rules, setRules] = useState(DEFAULT_SETTINGS);
+  const [chips, setChips] = useState(null);
+  const saved = scene === "localSaved" ? { snap: { handNum: 14, players: [
+    { id: 0, name: "Lea", color: "seat-red", chips: 1430 }, { id: 1, name: "Mia", color: "seat-green", chips: 860 },
+    { id: 2, name: "Tom", color: "seat-yellow", chips: 1930 }, { id: 3, name: "Ben", color: "seat-chalk", chips: 0, out: true }] } } : null;
+  return (
+    <LocalLobby rows={rows} onRows={setRows} rules={rules} onRules={setRules} ownerChips={chips} onOwnerChips={setChips}
+      saved={saved} onResume={() => {}} onStart={() => {}} onHome={() => {}}
+      initialSheet={scene === "localAdd" ? "add" : scene === "localPerson" ? 2 : null} />
+  );
+}
+
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
   if (["lobby", "alone", "guest", "nine", "rules", "invite"].includes(scene)) return <LobbyScene scene={scene} />;
   if (["code", "found", "clash", "other", "late", "offline"].includes(scene)) return <JoinScene scene={scene} />;
+  if (scene.startsWith("local")) return <LocalScene scene={scene} />;
   return <Scenes scene={scene} />;
 }

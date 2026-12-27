@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import Lobby from "./Lobby.jsx";
 import MenuApp from "./menue/MenuApp.jsx";
+import LocalLobby from "./menue/LocalLobby.jsx";
+import { loadProfile, ownerRows } from "./menue/profile.js";
 import { UI_V3 } from "./v2/flag.js";
 import { Confetti, BalanceView, SettleView } from "./Results.jsx";
 import * as engine from "../supabase/functions/_shared/engine.js";
@@ -69,6 +71,7 @@ export default function PokerKasten() {
   const lastTap = useRef(0);
   const [newName, setNewName] = useState("");
   const [newBuyIn, setNewBuyIn] = useState(1000);
+  const [ownerChips, setOwnerChips] = useState(null); // neues Menü: eigener Buy-in in Chips (Zeile 0)
 
   const bb = sb * 2;
   const settings = { sb, blindUp, startChips, buyInEuro, volume };
@@ -168,11 +171,22 @@ export default function PokerKasten() {
   /* ── Setup ── */
   const startGame = () => {
     const g = game();
-    const next = engine.startGame(g, names.map((name, i) => ({ name, noob: noobs[i], color: colors[i] })), settings, Math.random());
+    const next = engine.startGame(g, names.map((name, i) => ({ name, noob: noobs[i], color: colors[i], ...(i === 0 && ownerChips ? { chips: ownerChips } : {}) })), settings, Math.random());
     if (next === g) return;
     histRef.current = []; setHistLen(0);
     setSaved(null);
     apply(next);
+  };
+
+  // Neues Menü: du sitzt in Zeile 0 (Name, Farbe, Anfänger aus dem Profil), die
+  // anderen vom letzten Mal bleiben sitzen
+  const enterLocal = () => {
+    const me = loadProfile();
+    if (me) {
+      const rows = ownerRows(me, names, noobs, colors);
+      setNames(rows.names); setNoobs(rows.noobs); setColors(rows.colors);
+    }
+    setScreen("local");
   };
 
   /* ── Actions ── */
@@ -435,7 +449,7 @@ export default function PokerKasten() {
       <div className="wrap" hidden={inGame}>
         <Wordmark />
 
-        {screen === "local" && (
+        {screen === "local" && !UI_V3 && (
           <>
             <div className="title">{T.localTitle}</div>
             <HintLine left>
@@ -454,7 +468,18 @@ export default function PokerKasten() {
         )}
 
         {/* Neues Menü nur bei ?ui=3 (menue/konzept.md), sonst die alte Startseite */}
-        {screen === "home" && (UI_V3 ? <MenuApp onLocal={() => setScreen("local")} /> : <Lobby onLocal={() => setScreen("local")} />)}
+        {screen === "home" && (UI_V3 ? <MenuApp onLocal={enterLocal} /> : <Lobby onLocal={() => setScreen("local")} />)}
+
+        {/* Ein Handy für alle im neuen Menü (Bild 17): nur der Tisch vor dem Start ist neu */}
+        {screen === "local" && UI_V3 && (
+          <LocalLobby
+            rows={names.map((name, i) => ({ name, color: colors[i], noob: !!noobs[i] }))}
+            onRows={(rows) => { setNames(rows.map((r) => r.name)); setColors(rows.map((r) => r.color)); setNoobs(rows.map((r) => r.noob)); }}
+            rules={{ money: buyInEuro > 0, buyInEuro, startChips, sb, blindUp, beerEvery, volume }}
+            onRules={(r) => { setBuyInEuro(r.money ? r.buyInEuro : 0); setSb(r.sb); setBlindUp(r.blindUp); setBeerEvery(r.beerEvery); setVolume(r.volume); }}
+            ownerChips={ownerChips} onOwnerChips={setOwnerChips}
+            saved={checked ? saved : null} onResume={resumeSaved} onStart={startGame} onHome={() => setScreen("home")} />
+        )}
 
         {screen === "setup" && (
           <>

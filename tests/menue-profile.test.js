@@ -99,3 +99,18 @@ describe("Mit Code dazu", () => {
     expect(seatSituation({ playerId: 1 }, null, "4827")).toBe("other"); // Code noch unbekannt: lieber fragen
   });
 });
+
+import { ownerRows } from "../src/menue/profile.js";
+
+describe("Ein Handy für alle: wer sitzt am Tisch", () => {
+  const lea = { name: "Lea", color: "seat-red" };
+  it("neuer Tisch: nur du", () => {
+    expect(ownerRows(lea, ["", ""], [false, false], ["seat-red", "seat-blue"])).toEqual({ names: ["Lea"], noobs: [false], colors: ["seat-red"] });
+  });
+  it("die anderen vom letzten Mal bleiben, Farbe von dir wird frei gemacht", () => {
+    const r = ownerRows({ ...lea, help: true }, ["Tom", "Mia", "lea", "Ben"], [false, true, false, false], ["seat-red", "seat-red", "seat-blue", "seat-green"]);
+    expect(r.names).toEqual(["Lea", "Mia", "Ben"]);
+    expect(r.noobs).toEqual([true, true, false]);
+    expect(r.colors).toEqual(["seat-red", "seat-blue", "seat-green"]);
+  });
+});

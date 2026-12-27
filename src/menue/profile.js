@@ -1,4 +1,4 @@
-import { isSeatColor } from "../../supabase/functions/_shared/seats.js";
+import { isSeatColor, firstFreeColor } from "../../supabase/functions/_shared/seats.js";
 
 /* Name und Farbe auf dem Handy (menue/konzept.md Kap. 5, Stufe A): einmal beim
    ersten Start gewählt, gelten an jedem Tisch, änderbar unter Ich. */
@@ -47,5 +47,25 @@ export function once(fn) {
   return (...args) => {
     if (!running) running = Promise.resolve().then(() => fn(...args)).finally(() => { running = null; });
     return running;
+  };
+}
+
+/* Ein Handy für alle: du sitzt in Zeile 0 (Name, Farbe, Anfänger aus dem
+   Profil), die anderen vom letzten Mal bleiben sitzen. Wer deine Farbe hatte,
+   bekommt die nächste freie. → { names, noobs, colors } */
+export function ownerRows(profile, names, noobs, colors) {
+  const rest = names
+    .map((n, i) => ({ n: String(n ?? "").trim(), noob: !!noobs[i], c: colors[i] }))
+    .filter((r, i) => i > 0 && r.n && r.n.toLowerCase() !== profile.name.toLowerCase());
+  const taken = [profile.color];
+  const restColors = rest.map((r) => {
+    const c = r.c && !taken.includes(r.c) ? r.c : firstFreeColor(taken);
+    taken.push(c);
+    return c;
+  });
+  return {
+    names: [profile.name, ...rest.map((r) => r.n)],
+    noobs: [!!profile.help, ...rest.map((r) => r.noob)],
+    colors: [profile.color, ...restColors],
   };
 }
