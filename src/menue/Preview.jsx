@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { FirstStart, PlayTab, EmptyTab, MeTab } from "./MenuApp.jsx";
+import { menue as TM } from "../text/de.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
 } from "./ui.jsx";
@@ -94,6 +96,28 @@ function Parts() {
   );
 }
 
+// Bildschirme des Menüs mit gespielten Daten
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me"];
+
+function Scenes({ scene }) {
+  const [profile, setProfile] = useState({ name: "Lea", color: "seat-red" });
+  const [tab, setTab] = useState(scene === "evenings" || scene === "group" || scene === "me" ? scene : "play");
+  const [opening, setOpening] = useState(false);
+  if (scene === "first") return <FirstStart initial={{ name: "Lea", color: "seat-red" }} onDone={() => {}} />;
+  const mode = scene === "running" ? "running" : "open";
+  return (
+    <Screen seat={profile.color} lit={tab === "play" || tab === "me"}>
+      {tab === "play" && <PlayTab mode={mode} running={TM.runningSub(14, 1430)} opening={opening} onOpen={() => setOpening(true)} onBack={() => {}} onJoin={() => {}} onLocal={() => {}} />}
+      {tab === "evenings" && <EmptyTab title={TM.evenings} text={TM.noEveningSub} canOpen />}
+      {tab === "group" && <EmptyTab title={TM.group} text={TM.noGroupSub} canOpen />}
+      {tab === "me" && <MeTab profile={profile} onChange={setProfile} />}
+      <Tabs tab={tab} onTab={setTab} color={profile.color} />
+    </Screen>
+  );
+}
+
 export default function Preview() {
-  return <Parts />;
+  const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
+  if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
+  return <Scenes scene={scene} />;
 }

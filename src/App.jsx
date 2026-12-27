@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import Lobby from "./Lobby.jsx";
+import MenuApp from "./menue/MenuApp.jsx";
+import { UI_V3 } from "./v2/flag.js";
 import { Confetti, BalanceView, SettleView } from "./Results.jsx";
 import * as engine from "../supabase/functions/_shared/engine.js";
 import { common as T, labels } from "./text/de.js";
@@ -451,7 +453,8 @@ export default function PokerKasten() {
           </>
         )}
 
-        {screen === "home" && <Lobby onLocal={() => setScreen("local")} />}
+        {/* Neues Menü nur bei ?ui=3 (menue/konzept.md), sonst die alte Startseite */}
+        {screen === "home" && (UI_V3 ? <MenuApp onLocal={() => setScreen("local")} /> : <Lobby onLocal={() => setScreen("local")} />)}
 
         {screen === "setup" && (
           <>

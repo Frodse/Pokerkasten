@@ -77,6 +77,13 @@
 .mnhero { font-family: var(--f-display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -1.5px; text-wrap: balance; }
 .mnsub { margin-top: 10px; min-height: 23px; font-size: 17px; line-height: 23px; font-weight: 600; text-wrap: balance; }
 
+/* Namensfeld auf dem hellen Filz (Bilder 01, 16) */
+.mn .mnnameinput {
+  width: 100%; max-width: 300px; height: 60px; border: 0; border-bottom: 4px solid #17130F; border-radius: 0;
+  background: transparent; color: #17130F; text-align: center; font-size: 28px; font-weight: 700; outline-offset: 6px;
+}
+.mn .mnnameinput.left { display: block; max-width: none; height: 48px; padding: 0; border-bottom-width: 3px; text-align: left; }
+
 /* Kopf mit Pfeil zurück */
 .mnhead {
   position: relative; flex: none; height: calc(60px + env(safe-area-inset-top));

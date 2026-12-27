@@ -1,0 +1,182 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "../supabaseClient";
+import Lobby, { loadSeat, storeSeat, loadDisplay, callLobby, LINK_CODE } from "../Lobby.jsx";
+import { menue as T } from "../text/de.js";
+import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs } from "./ui.jsx";
+import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX } from "./profile.js";
+import { SEAT_COLORS } from "../../supabase/functions/_shared/seats.js";
+
+/* Neues Menü (menue/konzept.md), nur bei ?ui=3. Vier Tabs: Spielen, Abende,
+   Runde, Ich. Der Tisch selbst läuft über src/Lobby.jsx (Server-Aktionen,
+   Wiedereinstieg, Spiel). Ohne ?ui=3 zeigt App.jsx weiter die alte Startseite. */
+
+// Erster Start (Bild 01): Name und Farbe, einmal
+export function FirstStart({ initial, onDone }) {
+  const [name, setName] = useState(initial?.name ?? "");
+  const [color, setColor] = useState(initial?.color ?? SEAT_COLORS[0]);
+  const ok = !!cleanName(name);
+  const short = typeof window !== "undefined" && window.innerHeight < 700; // 360 × 640: kleinere Scheibe
+  const submit = (e) => { e.preventDefault(); if (ok) onDone({ name: cleanName(name), color }); };
+  return (
+    <Screen seat={color} lit>
+      <form onSubmit={submit} style={{ display: "contents" }}>
+        <Felt>
+          <Mark lit />
+          <div className="grow" style={short ? { gap: 10 } : undefined}>
+            <Disc color={color} dark size={short ? 72 : 116} style={{ boxShadow: "0 8px 22px rgba(23,19,15,.35)" }} />
+            <label htmlFor="mnName" className="mnd" style={{ fontSize: short ? 28 : 32, lineHeight: 1.05, letterSpacing: -1 }}>{T.askName}</label>
+            <input id="mnName" className="mnnameinput" type="text" maxLength={NAME_MAX} autoComplete="off" enterKeyHint="done"
+              value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+        </Felt>
+        <Box>
+          <div className="lead">{T.yourColorAlways}</div>
+          <Palette value={color} onPick={setColor} />
+          <Btn primary wide type="submit" disabled={!ok} style={{ marginTop: 20 }}>{T.letsGo}</Btn>
+          <div className="foot">{T.noAccount}</div>
+        </Box>
+      </form>
+    </Screen>
+  );
+}
+
+// Spielen (Bilder 02, 18): Koffer, ein Hauptknopf, zwei Nebenknöpfe
+export function PlayTab({ mode, running, opening, error, onOpen, onBack, onJoin, onLocal }) {
+  const big = mode === "running" ? T.running : T.caseOpen;
+  const sub = mode === "running" ? running ?? T.checking : mode === "local" ? T.notConfigured : T.caseOpenSub;
+  return (
+    <>
+      <Felt>
+        <Mark lit />
+        <div className="grow" style={{ gap: 22 }}>
+          <Case open={opening} width={250} rattle={opening} onClick={mode === "open" ? onOpen : mode === "running" ? onBack : undefined}
+            label={mode === "running" ? T.backToTable : T.openTable} />
+          <div>
+            <div className="mnhero">{big}</div>
+            <div className="mnsub" role="status">{error || sub}</div>
+          </div>
+        </div>
+      </Felt>
+      <Box className="tabbed">
+        {mode === "running" && <Btn primary wide onClick={onBack}>{T.backToTable}</Btn>}
+        {mode === "open" && <Btn primary wide lock disabled={opening} onClick={onOpen}>{T.openTable}</Btn>}
+        {mode === "local" ? (
+          <Btn primary wide onClick={onLocal}>{T.onePhone}</Btn>
+        ) : (
+          <div className="mnbtns">
+            <Btn small onClick={onJoin}>{T.joinCode}</Btn>
+            <Btn small onClick={onLocal}>{T.onePhone}</Btn>
+          </div>
+        )}
+      </Box>
+    </>
+  );
+}
+
+// Abende und Runde ohne gespeicherten Abend (Bild 19)
+export function EmptyTab({ title, text, onOpen, canOpen }) {
+  return (
+    <>
+      <Felt>
+        <h1 className="mnh1">{title}</h1>
+        <div className="grow" style={{ gap: 22 }}>
+          <Case width={190} />
+          <div className="mnd" style={{ fontSize: 32, lineHeight: 1.05, letterSpacing: -1 }}>{T.noEvening}</div>
+          <div style={{ maxWidth: 290, fontSize: 17, lineHeight: "24px", fontWeight: 600 }}>{text}</div>
+        </div>
+      </Felt>
+      {canOpen && <Box className="tabbed"><Btn primary wide onClick={onOpen}>{T.openTable}</Btn></Box>}
+    </>
+  );
+}
+
+// Ich: Name und Farbe ändern (weitere Einstellungen folgen in N1)
+export function MeTab({ profile, onChange }) {
+  const [name, setName] = useState(profile.name);
+  const commit = () => { const clean = cleanName(name); if (clean) onChange({ ...profile, name: clean }); else setName(profile.name); };
+  return (
+    <>
+      <Felt className="fit" style={{ paddingBottom: 20 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 16, paddingBottom: 20 }}>
+          <Disc color={profile.color} dark size={76} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <label htmlFor="mnName2" style={{ fontSize: 16, fontWeight: 600 }}>{T.yourName}</label>
+            <input id="mnName2" className="mnnameinput left" type="text" maxLength={NAME_MAX} autoComplete="off" enterKeyHint="done"
+              value={name} onChange={(e) => setName(e.target.value)} onBlur={commit}
+              onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          </div>
+        </div>
+      </Felt>
+      <Box className="scroll tabbed">
+        <Palette value={profile.color} onPick={(color) => onChange({ ...profile, color })} />
+      </Box>
+    </>
+  );
+}
+
+export default function MenuApp({ onLocal }) {
+  const [profile, setProfile] = useState(loadProfile);
+  // lobby: am Tisch (auch Tisch-Anzeige), join: alte Beitreten-Seite, menu: Tabs
+  const [mode, setMode] = useState(() => (loadDisplay()?.sessionId || (loadSeat() && !LINK_CODE) ? "lobby" : LINK_CODE ? "join" : "menu"));
+  const [tab, setTab] = useState("play");
+  const [seat, setSeat] = useState(loadSeat);
+  const [running, setRunning] = useState(null);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState("");
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  const online = !!supabase;
+  const home = homeMode({ profile, seat, online });
+
+  // Laufender Tisch: Hand und eigene Chips für den Untertitel (Bild 18)
+  useEffect(() => {
+    if (mode !== "menu" || !seat || !online) return;
+    let active = true;
+    callLobby({ action: "rejoin", ...seat }).then((res) => {
+      if (!active) return;
+      const game = res.session.state?.game;
+      const mine = game?.players?.find((p) => p.uid === res.player.id);
+      setRunning(game && mine ? T.runningSub(game.handNum, mine.chips) : T.waitingSub(res.session.code));
+    }).catch((e) => {
+      if (!active) return;
+      if (e.rejected) { storeSeat(null); setSeat(null); } else setRunning(e.message);
+    });
+    return () => { active = false; };
+  }, [mode, seat]);
+
+  // „Tisch aufmachen“: erstellt sofort einen Tisch, zweimal tippen nur einen
+  const create = useMemo(() => once(async (p) => {
+    setOpening(true); setError("");
+    try {
+      const res = await callLobby({ action: "create", name: p.name, color: p.color });
+      storeSeat({ playerId: res.player.id, token: res.token });
+      if (alive.current) { setSeat(loadSeat()); setMode("lobby"); }
+    } catch (e) {
+      if (alive.current) setError(e.message);
+    }
+    if (alive.current) setOpening(false);
+  }), []);
+
+  const backToMenu = () => { setSeat(loadSeat()); setRunning(null); setTab("play"); setMode("menu"); };
+
+  if (!profile) {
+    return <FirstStart onDone={(p) => { setProfile(saveProfile(p)); if (LINK_CODE) setMode("join"); }} />;
+  }
+  if (mode === "lobby") return <Lobby onLocal={onLocal} onHome={backToMenu} profile={profile} />;
+  if (mode === "join") return <Lobby onLocal={onLocal} profile={profile} onBack={backToMenu} />;
+
+  const lit = tab === "play" || tab === "me";
+  return (
+    <Screen seat={profile.color} lit={lit}>
+      {tab === "play" && (
+        <PlayTab mode={home} running={running} opening={opening} error={error}
+          onOpen={() => create(profile)} onBack={() => setMode("lobby")} onJoin={() => setMode("join")} onLocal={onLocal} />
+      )}
+      {tab === "evenings" && <EmptyTab title={T.evenings} text={T.noEveningSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
+      {tab === "group" && <EmptyTab title={T.group} text={T.noGroupSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
+      {tab === "me" && <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} />}
+      <Tabs tab={tab} onTab={setTab} color={profile.color} />
+    </Screen>
+  );
+}

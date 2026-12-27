@@ -25,7 +25,7 @@ export function Screen({ seat, lit, offline, className = "", children }) {
 }
 
 // Oberer Teil auf dem Filz
-export const Felt = ({ className = "", children }) => <div className={`mnfelt ${className}`}>{children}</div>;
+export const Felt = ({ className = "", style, children }) => <div className={`mnfelt ${className}`} style={style}>{children}</div>;
 
 // Unterer dunkler Kasten
 export const Box = ({ className = "", children }) => <div className={`mnbox ${className}`}>{children}</div>;

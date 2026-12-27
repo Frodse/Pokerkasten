@@ -59,7 +59,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **M1 Bausteine.** Filz mit Licht, Kasten, Knöpfe, Zeile, Blatt, Chiprolle, Koffer, Tabs. V3-Bausteine und Schriften aus
       `src/styles/v3.css` wiederverwenden. Vorschau `/?preview=menue` in `src/main.jsx` neben v2 und v3.
       *Fertig, wenn:* die Vorschau jeden Baustein ohne Server zeigt und die Werte aus Kap. 2 stimmen.
-- [ ] **M2 Erster Start und Spielen.** Bilder 01, 02, 18. Name und Farbe einmal, danach an jedem Tisch vorbelegt. „Tisch
+- [x] **M2 Erster Start und Spielen.** Bilder 01, 02, 18. Name und Farbe einmal, danach an jedem Tisch vorbelegt. „Tisch
       aufmachen“ erstellt sofort einen Tisch, zweimal tippen nur einen. Tabs Abende und Runde zeigen „Noch kein Abend“.
       *Fertig, wenn:* neuer Nutzer, bekannter Nutzer und laufender Tisch je den richtigen Hauptknopf sehen.
 - [ ] **M3 Tisch vor dem Start.** Bilder 03, 04, 05, 08, 21. Host und Gast, Regeln, Einladen. Nur vorhandene Server-Aktionen aus

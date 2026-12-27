@@ -27,7 +27,7 @@ const SEAT_KEY = "pokerkasten-online-seat"; // { playerId, token } für den Wied
 
 // Tisch-Anzeige (Kap. 14): verbundener Tisch, damit sie nach dem Neuladen von selbst zurückkommt
 const DISPLAY_KEY = "pokerkasten-display"; // { sessionId, code }
-function loadDisplay() {
+export function loadDisplay() {
   try { return JSON.parse(window.localStorage.getItem(DISPLAY_KEY)); } catch (e) { return null; }
 }
 function storeDisplay(value) {
@@ -40,7 +40,7 @@ function storeDisplay(value) {
 export function loadSeat() {
   try { return JSON.parse(window.localStorage.getItem(SEAT_KEY)); } catch (e) { return null; }
 }
-function storeSeat(seat) {
+export function storeSeat(seat) {
   try {
     if (seat) window.localStorage.setItem(SEAT_KEY, JSON.stringify(seat));
     else window.localStorage.removeItem(SEAT_KEY);
@@ -59,11 +59,11 @@ function takeLinkCode() {
     return /^\d{4}$/.test(code) ? code : null;
   } catch (e) { return null; }
 }
-const LINK_CODE = takeLinkCode();
+export const LINK_CODE = takeLinkCode();
 
 // Fehler vom Server (z. B. "Tisch ist voll") tragen rejected = true,
 // Verbindungsprobleme nicht.
-async function callServer(fn, body) {
+export async function callServer(fn, body) {
   const { data, error } = await supabase.functions.invoke(fn, { body });
   if (!error) return data;
   const err = new Error(T.noConnection);
@@ -73,17 +73,20 @@ async function callServer(fn, body) {
   } catch (e) { /* keine lesbare Antwort */ }
   throw err;
 }
-const callLobby = (body) => callServer("lobby", body);
+export const callLobby = (body) => callServer("lobby", body);
 
-export default function Lobby({ onLocal }) {
+/* Neues Menü (?ui=3, src/menue/MenuApp.jsx) nutzt die Lobby übergangsweise mit
+   drei Zusätzen: `onHome` statt der alten Startseite, `profile` füllt Name und
+   Farbe vor, `onBack` zeigt auf der alten Startseite einen Weg zurück. */
+export default function Lobby({ onLocal, onHome, profile, onBack }) {
   // loading | home | create | table | displayCode | display
   const [view, setView] = useState(() => (loadDisplay()?.sessionId ? "display" : loadSeat() ? "loading" : "home"));
   const [displayCode, setDisplayCode] = useState("");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(profile?.name ?? "");
   const [code, setCode] = useState(LINK_CODE ?? "");
   const [joinBuyIn, setJoinBuyIn] = useState("");
   const [found, setFound] = useState(null);     // Tisch zum eingegebenen Code: { status, settings, taken } | "none"
-  const [color, setColor] = useState(SEAT_COLORS[0]); // gewünschte Sitzfarbe beim Erstellen/Beitreten
+  const [color, setColor] = useState(profile?.color ?? SEAT_COLORS[0]); // gewünschte Sitzfarbe beim Erstellen/Beitreten
   const [colorOpen, setColorOpen] = useState(false);  // Farbauswahl in der Lobby
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -117,6 +120,8 @@ export default function Lobby({ onLocal }) {
     }
   };
   useEffect(() => { if (supabase && view !== "display") rejoin(); }, []);
+  // Neues Menü: statt der alten Startseite zurück ins Menü
+  useEffect(() => { if (onHome && view === "home") onHome(); }, [view]);
 
   // Code eingegeben: nachsehen, ob dort schon gespielt wird (dann Buy-in abfragen)
   useEffect(() => {
@@ -435,8 +440,9 @@ export default function Lobby({ onLocal }) {
         <Button onClick={() => goTo("displayCode")}>{T.displayConnect}</Button>
         <Button onClick={onLocal}>{T.playLocal}</Button>
       </div>
-      <div className="stack" style={{ marginTop: 16 }}><TryV2Button /></div>
-      <InstallHint />
+      {!onBack && <div className="stack" style={{ marginTop: 16 }}><TryV2Button /></div>}
+      {onBack && <div className="stack" style={{ marginTop: 16 }}><Button onClick={onBack}>{T.back}</Button></div>}
+      {!onBack && <InstallHint />}
     </>
   );
 }

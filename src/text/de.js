@@ -600,4 +600,29 @@ export const menue = {
   tabs: { play: "Spielen", evenings: "Abende", group: "Runde", me: "Ich" },
   openCase: "Koffer öffnen",
   colorTaken: (color, name) => `${color}, hat ${name}`,
+  // Erster Start (Bild 01)
+  askName: "Wie heißt du am Tisch?",
+  yourColorAlways: "Deine Farbe an jedem Tisch",
+  letsGo: "Los geht’s",
+  noAccount: "Kein Konto, keine E-Mail.",
+  // Spielen (Bilder 02, 18)
+  caseOpen: "Koffer auf",
+  caseOpenSub: "Chips, Blinds und Pot sind schon drin.",
+  openTable: "Tisch aufmachen",
+  joinCode: "Mit Code dazu",
+  onePhone: "Ein Handy für alle",
+  backToTable: "Zurück an den Tisch",
+  running: "Dein Tisch läuft",
+  runningSub: (hand, chips) => `Hand ${hand}, du hast ${num(chips)} Chips.`,
+  waitingSub: (code) => `Tisch ${code}, noch nicht gestartet.`,
+  checking: "Einen Moment …",
+  notConfigured: "Online-Tische sind auf diesem Gerät nicht eingerichtet.",
+  // Abende und Runde ohne Daten (Bild 19)
+  evenings: "Abende",
+  group: "Runde",
+  noEvening: "Noch kein Abend",
+  noEveningSub: "Nach eurem ersten Abend siehst du hier, wer gewonnen hat und wer noch zahlt.",
+  noGroupSub: "Nach eurem ersten Abend siehst du hier, mit wem du am häufigsten spielst.",
+  // Ich
+  yourName: "Dein Name",
 };
