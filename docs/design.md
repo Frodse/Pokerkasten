@@ -1272,3 +1272,37 @@ Mitspielern, die automatisch spielen (`players`, `me`, `stack`, `sb`,
 - Chips der anderen fliegen sichtbar in den Pot.
 - Showdown und Hand-Ende im grünen Stil.
 - Test am echten Tisch, danach V2 als Standard und V1 online entfernen.
+
+## 17. Neues Menü „Die App um den Tisch“ (ab 27.12.2026, nur `?ui=3`)
+
+Verbindlich für die Optik ist `menue/konzept.md` (Werte Kap. 2, Bilder in
+`menue/bilder/`), für Funktionen und Rechte weiter Kap. 2 und 6 dieses
+Dokuments. Wo welche alte Funktion jetzt sitzt: `docs/menue-abgleich.md`.
+
+### 17.1 Aufbau
+Filz oben (was ist), dunkler Kasten unten (was du tun kannst), genau ein
+heller Hauptknopf. Vier Tabs: Spielen, Abende, Runde, Ich. Am Tisch, beim
+Code und bei der frischen Abrechnung keine Tabs. Endgültige Knöpfe (Tisch
+verlassen, vom Tisch nehmen, Abend beenden, Daten löschen) brauchen zwei
+Tipps, der zweite zählt erst 400 ms nach dem Umspringen auf „Wirklich?“.
+
+### 17.2 Abweichungen vom Konzept
+- Das Blatt einer Person öffnet sich per Tipp auf ihre Zeile im Menü,
+  Reiter Stand, nicht per Tipp auf den Sitz: Doppeltipp auf den Filz = Check
+  muss immer gehen.
+- Vor dem Spielstart fehlen „Rechte geben“ und „Vom Tisch nehmen“, weil der
+  Server dafür in der Lobby keine Aktion hat (siehe menue-abgleich.md).
+- „Tisch verlassen“ vor dem Start: Gast unten im Kasten, Admin unten im
+  Blatt Regeln.
+- Datenschutz, Impressum und Feedback unter Ich fehlen, bis die Texte da sind.
+
+### 17.3 Umsetzung
+`src/menue/`: `ui.jsx` (Bausteine), `MenuApp.jsx` (Tabs, erster Start,
+Spielen, Ich), `TableLobby.jsx` + `OnlineLobby.jsx` + `LocalLobby.jsx`
+(Tisch vor dem Start), `JoinCode.jsx`, `GameMenu.jsx` (Menü im Spiel, V3),
+`EveningEnd.jsx` (Sieger, Abrechnung), `EveningsTab.jsx` (Abende, Runde),
+reine Logik in `profile.js`, `rules.js`, `join.js`, `evening.js`,
+`evenings.js`. Styles `src/styles/menue.css` (Klassen `mn…`), Texte in
+`src/text/de.js` unter `menue`. Ansehen ohne Server: `/?preview=menue`
+(alle Bausteine) bzw. `&scene=first|home|running|evenings|eveningsFull|group|groupFull|me|lobby|alone|guest|nine|rules|invite|code|found|clash|other|late|offline|local|localSaved|localAdd|localPerson|menuStand|menuHands|menuTable|winner|settle|settleNoMoney`.
+Ohne `?ui=3` bleibt alles wie vorher.

@@ -123,7 +123,7 @@ Kommt schon jetzt, weil sich Abende ohne Mitschrift später nicht auswerten lass
 
 ### Abgabe
 
-- [ ] **A1 Zusammenfassen.** `docs/status.md`, `docs/design.md` und `docs/architektur.md` nachziehen. Branch `roadmap` pushen
+- [x] **A1 Zusammenfassen.** `docs/status.md`, `docs/design.md` und `docs/architektur.md` nachziehen. Branch `roadmap` pushen
       (nicht `main`). In `docs/abgabe.md` in normalem Deutsch: was neu ist, was blockiert ist, Server-Befehle in richtiger
       Reihenfolge (Datenbank, dann `game`, dann App), Testliste für zwei Handys und für den Spieleabend.
       *Fertig, wenn:* `npm test` und `npm run build` grün sind und `git status` sauber ist.

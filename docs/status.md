@@ -3,6 +3,13 @@
 Letzte Aktualisierung: 27.12.2026
 
 ## Wo wir stehen
+- **Roadmap Etappe 1 (27.12.2026, Branch `roadmap`):** neues Menü bei
+  `?ui=3` (erster Start, Spielen, Tisch vor dem Start, Mit Code dazu, Ein
+  Handy für alle, Menü im Spiel, Sieger und Abrechnung, Abende, Runde, Ich),
+  Abende auf dem Handy gespeichert, Hand-Protokoll (S1) und Speichern in
+  der Tabelle `hands` (S2, noch nicht hochgeladen). Spielspaß D1 bis D4 aus
+  `spielspass` geprüft. Was neu ist und wie man testet: `docs/abgabe.md`.
+  Ohne `?ui=3` sieht alles aus wie vorher. 282 Tests grün.
 - **Spielspaß, Schritt 2 (27.12.2026, Branch `spielspass`):** große Momente
   nach `spielspass/konzept.md` Kap. 3, nur bei „Laut“ und nur in V3: starker
   Pot (ab 15 BB), Riesenpot (ab 50 BB, „Tippen zum Überspringen“), großer

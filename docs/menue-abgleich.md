@@ -18,7 +18,7 @@ Gilt nur für das neue Menü bei `?ui=3`. Ohne `?ui=3` bleibt alles wie heute.
 | „Zurück an deinen Tisch“ nach Einladungslink zu anderem Tisch | `Lobby.jsx` | Mit Code dazu: erst fragen, alter Platz bleibt (M4) |
 | Beta-Schalter „Neue Version testen“ | `v2/Menu.jsx` `TryV2Button` | entfällt im neuen Menü, nur noch `?ui=` (Konzept Kap. 4) |
 | Tisch-Anzeige verbinden | `Lobby.jsx` „displayCode“ | Mit Code dazu → „Dieses Gerät in die Tischmitte legen“ (M4) |
-| Homescreen-Hinweis | `components.jsx` `InstallHint` | einmal nach dem ersten beendeten Abend, nur im Browser (Konzept Kap. 3, M8) |
+| Homescreen-Hinweis | `components.jsx` `InstallHint` | fehlt im neuen Menü (Konzept: einmal nach dem ersten beendeten Abend, nur im Browser; keine eigene Roadmap-Aufgabe) |
 | „Online-Tisch nicht eingerichtet“ | `Lobby.jsx` ohne Supabase | bleibt als Hinweis, Hauptknopf „Ein Handy für alle“ (M2) |
 
 ## 2.2 Setup (Einzel-Handy)

@@ -188,6 +188,17 @@ Function `game` vor jedem Zug (16.10.2026).
   Hochgeladen am 27.12.2026 (App zuerst, dann `game`).
   27.12.2026: Sitzfarbe `seat-chalk` ist jetzt Hellgrün (design.md 4.2).
   Nur App, kein Server: Der Name bleibt, `_shared/seats.js` unverändert.
+  27.12.2026 (Roadmap S2): Hand-Protokoll. Neues Feld `game.handLog`
+  (`_shared/handlog.js`, nur Anzeige/Statistik, keine Regel) und neue
+  Tabelle `hands` (Migration `20261227000000_haende.sql`, ohne Leserecht für
+  Handys). Reihenfolge: Datenbank, dann `game`, dann App. Ohne Tabelle läuft
+  das Spiel normal, nur das Mitschreiben fehlt. Befehle: `docs/abgabe.md`.
+  Noch nicht hochgeladen.
+- Neues Menü (`?ui=3`, Roadmap Etappe 1): nur App, nutzt die vorhandenen
+  Aktionen von `lobby` und `game`. Daten nur auf dem Handy (localStorage):
+  `pokerkasten-profile` (Name, Farbe, Einstellungen), `pokerkasten-evenings`
+  (gespeicherte Abende, einmal pro Abend: online `online:<Tisch-id>`, lokal
+  eine ID im Spielstand).
 - Version 2 (Beta, design.md Kap. 16) braucht sonst keine Server-Änderung:
   Sie schickt dieselben Aktionen an `game` (`act` mit check/call/raise/fold).
   Welche Aktion aus den gewählten Chips wird, rechnet `src/v2/chipMath.js`
