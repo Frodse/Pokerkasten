@@ -5,6 +5,7 @@ import OnlineLobby from "./OnlineLobby.jsx";
 import JoinCode from "./JoinCode.jsx";
 import LocalLobby from "./LocalLobby.jsx";
 import GameMenu from "./GameMenu.jsx";
+import EveningEnd from "./EveningEnd.jsx";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
@@ -102,7 +103,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -194,6 +195,15 @@ function MenuScene({ scene }) {
   );
 }
 
+// Abend-Ende ohne Server: Lea sieht Sieger und Abrechnung
+function EndScene({ scene }) {
+  const ps = [["Lea", "seat-red", 1430], ["Mia", "seat-green", 1930], ["Jonas", "seat-blue", 860], ["Tom", "seat-yellow", 480], ["Ben", "seat-chalk", 300]]
+    .map(([name, color, chips], i) => ({ id: i, uid: i + 1, name, color, chips, buyIn: 1000 }));
+  const settings = scene === "settleNoMoney" ? { ...DEFAULT_SETTINGS, money: false, buyInEuro: 0 } : DEFAULT_SETTINGS;
+  return <EveningEnd players={ps} settings={settings} isMe={(p) => p?.uid === 1} color="seat-red" onClose={() => {}}
+    initialStep={scene === "winner" ? "winner" : "settle"} />;
+}
+
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
@@ -201,5 +211,6 @@ export default function Preview() {
   if (["code", "found", "clash", "other", "late", "offline"].includes(scene)) return <JoinScene scene={scene} />;
   if (scene.startsWith("local")) return <LocalScene scene={scene} />;
   if (scene.startsWith("menu")) return <MenuScene scene={scene} />;
+  if (["winner", "settle", "settleNoMoney"].includes(scene)) return <EndScene scene={scene} />;
   return <Scenes scene={scene} />;
 }

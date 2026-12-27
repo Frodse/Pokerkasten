@@ -74,7 +74,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **M6 Menü im Spiel.** Bilder 09 bis 11. Blatt mit Stand, Hände, Tisch ersetzt in V3 die alten Menü-Seiten. Rechte wie
       design.md Kap. 6. Endgültige Knöpfe: zwei Tipps mit 400 ms Sperre.
       *Fertig, wenn:* Einladen, Rückgängig, Uhr, Pause, Rebuy, Admin-Rechte, Umsetzen, Entfernen und Verlassen erreichbar sind.
-- [ ] **M7 Sieger und Abrechnung.** Bilder 12, 13, online und lokal. Beträge nur aus `engine.balance` und `engine.settle`.
+- [x] **M7 Sieger und Abrechnung.** Bilder 12, 13, online und lokal. Beträge nur aus `engine.balance` und `engine.settle`.
       Platz für einen Titel pro Person vorsehen (kommt in S4).
       *Fertig, wenn:* das Siegerbild keine Euro zeigt und „ohne Geld“ überall ohne Euro auskommt.
 - [ ] **M8 Abende.** Bilder 14, 19, Konzept Kap. 5 Stufe A. Am Abend-Ende auf dem Handy speichern, lokal und online. Im Tab

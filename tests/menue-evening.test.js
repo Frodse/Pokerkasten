@@ -1,0 +1,45 @@
+import { describe, it, expect } from "vitest";
+import { eveningSummary, myLine, hasMoney, transferKey } from "../src/menue/evening.js";
+import { menue as T } from "../src/text/de.js";
+
+const settings = { money: true, buyInEuro: 10, startChips: 1000 };
+const P = (id, name, chips, extra = {}) => ({ id, uid: `u${id}`, name, chips, buyIn: 1000, color: "seat-red", ...extra });
+const players = [P(0, "Lea", 1430), P(1, "Mia", 1930), P(2, "Tom", 480), P(3, "Ben", 160)];
+
+describe("Abend-Ende: Sieger und Abrechnung", () => {
+  it("Sieger ist der mit dem höchsten Ergebnis, Summe 0", () => {
+    const s = eveningSummary(players, settings);
+    expect(s.winner.name).toBe("Mia");
+    expect(s.rows.reduce((a, r) => a + r.cents, 0)).toBe(0);
+    expect(s.rows.reduce((a, r) => a + r.result, 0)).toBe(0);
+  });
+  it("eigene Zahl: Lea bekommt 4,30 € von Tom", () => {
+    const s = eveningSummary(players, settings, (p) => p?.uid === "u0");
+    const mine = myLine(s);
+    expect(mine.kind).toBe("get");
+    expect(mine.amount).toBe(430);
+    expect(T.partners(mine.partners)).toMatch(/^von /);
+  });
+  it("Siegerbild nennt keine Euro", () => {
+    const s = eveningSummary(players, settings);
+    const text = `${T.winsEvening(s.winner.name)} ${T.fromTo(s.winner.buyIn, s.winner.final)}`;
+    expect(text).not.toMatch(/€|EUR/);
+  });
+  it("ohne Geld: keine Überweisungen, eigene Zahl in Chips", () => {
+    for (const noMoney of [{ ...settings, money: false, buyInEuro: 0 }, { buyInEuro: 0, startChips: 1000 }]) {
+      expect(hasMoney(noMoney)).toBe(false);
+      const s = eveningSummary(players, noMoney, (p) => p?.uid === "u2");
+      expect(s.money).toBe(false);
+      expect(s.transfers).toEqual([]);
+      expect(myLine(s)).toMatchObject({ kind: "pay", amount: 520 });
+      expect(T.chipsSigned(-520)).toBe("−520");
+    }
+  });
+  it("Rebuys zählen als Einkauf, Gegangene sind dabei", () => {
+    const s = eveningSummary([P(0, "Lea", 2500, { buyIn: 2000 }), P(1, "Mia", 500, { gone: true })], settings);
+    expect(s.rows.find((r) => r.name === "Lea").result).toBe(500);
+    expect(s.rows.find((r) => r.name === "Mia").left).toBe(true);
+    expect(s.transfers).toHaveLength(1);
+    expect(transferKey(s.transfers[0])).toBe("1>0:500");
+  });
+});

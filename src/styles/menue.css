@@ -294,6 +294,25 @@
 .mncard .s { font-size: 13px; }
 .mn .mnrow.muted { color: var(--mn-tab); }
 
+/* ── Sieger und Abrechnung (Bilder 12, 13) ── */
+.mnwinroll { width: 78%; }
+.mnsettlehead { position: relative; flex: none; padding: 16px 20px 22px; text-align: center; color: var(--ink); }
+.mnsettlehead .lead { font-size: 18px; font-weight: 600; }
+.mnsettlehead .big { font-size: 72px; line-height: 78px; letter-spacing: -3px; }
+.mnsettlehead .sub { font-size: 17px; line-height: 23px; font-weight: 600; min-height: 23px; }
+.mn .mnpay { min-height: 60px; }
+.mn .mnpay .amt { font-size: 20px; }
+.mn .mnpay.done .main, .mn .mnpay.done .amt { opacity: .45; }
+.mnpay .box {
+  width: 32px; height: 32px; border-radius: 10px; border: 2px solid var(--mn-line); color: #17130F;
+  display: grid; place-items: center; flex: none;
+}
+.mnpay.done .box { background: var(--mn-chalk); border-color: var(--mn-chalk); }
+@media (max-height: 700px) {
+  .mnsettlehead { padding: 4px 20px 12px; }
+  .mnsettlehead .big { font-size: 54px; line-height: 60px; }
+}
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

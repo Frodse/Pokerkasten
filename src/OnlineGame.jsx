@@ -19,6 +19,7 @@ import { UI_V2, UI_V3 } from "./v2/flag.js";
 import Felt from "./v2/Felt.jsx";
 import Table3 from "./v3/Table.jsx";
 import GameMenu from "./menue/GameMenu.jsx";
+import EveningEnd from "./menue/EveningEnd.jsx";
 import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 
 /* Online-Tisch: Spielbildschirm. Jeder sieht denselben Tisch live, tippen
@@ -207,6 +208,10 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
     <PauseButton away={p.away} disabled={busy} onClick={() => send({ action: "pause", targetId: p.uid })} />
   );
 
+  // Neues Menü (?ui=3): Siegerbild und Abrechnung nach menue/konzept.md
+  if (screen === "over" && UI_V3) {
+    return <EveningEnd players={players} settings={settings} isMe={(p) => !!p && p.uid === meId} color={mine?.color} onClose={onExit} />;
+  }
   if (screen === "over") {
     return (
       <>

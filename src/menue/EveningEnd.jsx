@@ -1,0 +1,104 @@
+import { useMemo, useState } from "react";
+import { menue as T } from "../text/de.js";
+import { euro } from "../Results.jsx";
+import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon } from "./ui.jsx";
+import { eveningSummary, myLine, transferKey } from "./evening.js";
+import { winnerImage, shareImage } from "./shareImage.js";
+
+/* Abend-Ende (menue/konzept.md Kap. 3, Bilder 12, 13), online und lokal:
+   1. Siegerbild in der Farbe der Person, ohne Euro. „Teilen“ erzeugt genau dieses Bild.
+   2. Abrechnung: zuerst deine eigene Zahl, dann wer wem zahlt (zum Abhaken),
+      dann der Endstand. „Koffer zu“ beendet. Die App überweist nichts.
+   titles: { [Spieler-id]: Text } – Platz für einen Titel pro Person (kommt in S4). */
+export default function EveningEnd({
+  players, settings, isMe, color, onClose, titles = {}, paid: paidIn, onPaid, initialStep = "winner",
+}) {
+  const summary = useMemo(() => eveningSummary(players, settings, isMe), [players, settings]);
+  const [step, setStep] = useState(initialStep); // winner | settle
+  const [shareMsg, setShareMsg] = useState("");
+  const [paidLocal, setPaidLocal] = useState({});
+  const paid = paidIn ?? paidLocal;
+  const togglePaid = (t) => {
+    const next = { ...paid, [transferKey(t)]: !paid[transferKey(t)] };
+    (onPaid ?? setPaidLocal)(next);
+  };
+  const { winner, money, rows, transfers } = summary;
+  if (!winner) return null;
+  const amount = (r) => (money ? euro(r.cents, true) : T.chipsSigned(r.result));
+
+  if (step === "winner") {
+    const title = T.winsEvening(winner.name);
+    const sub = T.fromTo(winner.buyIn, winner.final);
+    const share = async () => {
+      const done = await shareImage(await winnerImage({ color: winner.color, title, sub }), T.shareFile);
+      if (done) setShareMsg(done === "shared" ? T.shared : T.saved);
+    };
+    return (
+      <Screen seat={winner.color} lit>
+        <Felt className="center" style={{ gap: 20 }}>
+          <Disc color={winner.color} dark size={116} className="mnin" />
+          <div className="mnd" style={{ fontSize: 52, lineHeight: 0.98, letterSpacing: -2, textWrap: "balance" }}>{title}</div>
+          <ChipRoll total={28} color={winner.color} height={56} track={false} className="mnwinroll" />
+          <div style={{ fontSize: 19, lineHeight: "26px", fontWeight: 700 }}>{sub}</div>
+        </Felt>
+        <Box>
+          <div className="mnbtns">
+            <Btn onClick={share}><Icon d="M13 16V4M8.5 8L13 3.5 17.5 8M6 12v9h14v-9" />{shareMsg || T.share}</Btn>
+            <Btn primary grow lock onClick={() => setStep("settle")}>{T.toSettle}</Btn>
+          </div>
+        </Box>
+      </Screen>
+    );
+  }
+
+  const mine = myLine(summary);
+  const lead = mine ? (mine.kind === "get" ? T.youGet : mine.kind === "pay" ? T.youPay : T.youEven) : T.topResult(winner.name);
+  const big = mine ? (money ? euro(mine.amount) : T.chipsSigned(mine.amount)) : amount(winner);
+  return (
+    <Screen seat={color ?? winner.color}>
+      <Head title={T.settleTitle} onBack={() => setStep("winner")} backLabel={T.back} />
+      <div className="mnsettlehead">
+        <div className="lead">{lead}</div>
+        <div className="mnnum big">{big}</div>
+        <div className="sub">{mine && T.partners(mine.partners)}</div>
+      </div>
+      <Box className="scroll" >
+        {money && (
+          <>
+            <div className="label">{T.whoPays}</div>
+            {transfers.length === 0 && <div className="mnsheettext">{T.allSquare}</div>}
+            <div style={{ paddingBottom: 14 }}>
+              {transfers.map((t) => {
+                const done = !!paid[transferKey(t)];
+                return (
+                  <button type="button" key={transferKey(t)} className={`mnrow mnpay ${done ? "done" : ""}`} aria-pressed={done}
+                    aria-label={T.paidAria(t.from, t.to, done)} onClick={() => togglePaid(t)}>
+                    <Disc color={t.fromColor} size={30} />
+                    <span className="main"><b>{t.from}</b> an <b>{t.to}</b></span>
+                    <span className="mnnum amt">{euro(t.cents)}</span>
+                    <span className="box">{done && <Icon d="M5 14l5 5L21 7" />}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
+        <div className="label">{T.finalStand}</div>
+        {rows.map((r) => (
+          <div key={r.id} className="mnrow">
+            <Disc color={r.color} size={30} />
+            <span className="main">
+              {r.name}{r.left && <span className="hint">{T.leftMark}</span>}
+              {titles[r.id] && <span className="hint">{titles[r.id]}</span>}
+            </span>
+            <span className="val">{T.chipsN(r.final)}</span>
+            <span className="mnnum" style={{ width: 92, textAlign: "right", fontSize: 18 }}>{amount(r)}</span>
+          </div>
+        ))}
+      </Box>
+      <div className="mnbox" style={{ paddingTop: 10, borderRadius: 0 }}>
+        <Btn primary wide lock onClick={onClose}>{T.closeCase}</Btn>
+      </div>
+    </Screen>
+  );
+}

@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import Lobby from "./Lobby.jsx";
 import MenuApp from "./menue/MenuApp.jsx";
 import LocalLobby from "./menue/LocalLobby.jsx";
+import EveningEnd from "./menue/EveningEnd.jsx";
 import { loadProfile, ownerRows } from "./menue/profile.js";
 import { UI_V3 } from "./v2/flag.js";
 import { Confetti, BalanceView, SettleView } from "./Results.jsx";
@@ -478,7 +479,7 @@ export default function PokerKasten() {
             rules={{ money: buyInEuro > 0, buyInEuro, startChips, sb, blindUp, beerEvery, volume }}
             onRules={(r) => { setBuyInEuro(r.money ? r.buyInEuro : 0); setSb(r.sb); setBlindUp(r.blindUp); setBeerEvery(r.beerEvery); setVolume(r.volume); }}
             ownerChips={ownerChips} onOwnerChips={setOwnerChips}
-            saved={checked ? saved : null} onResume={resumeSaved} onStart={startGame} onHome={() => setScreen("home")} />
+            saved={checked && saved && !["over", "settle"].includes(saved.snap.screen) ? saved : null} onResume={resumeSaved} onStart={startGame} onHome={() => setScreen("home")} />
         )}
 
         {screen === "setup" && (
@@ -537,7 +538,13 @@ export default function PokerKasten() {
           </>
         )}
 
-        {screen === "over" && (
+        {/* Neues Menü (?ui=3): Siegerbild und Abrechnung, „ohne Geld“ bei 0 € */}
+        {(screen === "over" || screen === "settle") && UI_V3 && (
+          <EveningEnd players={players} settings={{ ...settings, money: buyInEuro > 0 }}
+            isMe={(p) => !!p && p.name === loadProfile()?.name} color={loadProfile()?.color} onClose={() => setScreen("home")} />
+        )}
+
+        {screen === "over" && !UI_V3 && (
           <>
             <BalanceView players={players} settings={settings} seed={handNum + 99} />
             <div className="stack">
@@ -547,7 +554,7 @@ export default function PokerKasten() {
           </>
         )}
 
-        {screen === "settle" && (
+        {screen === "settle" && !UI_V3 && (
           <>
             <SettleView players={players} settings={settings} />
             <div className="stack">
