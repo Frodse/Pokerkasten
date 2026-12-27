@@ -93,7 +93,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 
 ### Dopamin (Quelle: `spielspass/konzept.md`, `spielspass/bilder/`, `spielspass/prototyp.html`)
 
-- [ ] **D1 Grundgerüst.** `src/fun/`, `src/styles/fun.css`, ein Canvas, reine Funktion „was ist passiert“ aus altem und neuem
+- [x] **D1 Grundgerüst.** `src/fun/`, `src/styles/fun.css`, ein Canvas, reine Funktion „was ist passiert“ aus altem und neuem
       Stand. Konzept Kap. 2.
       *Fertig, wenn:* jede „Falle im Online-Spiel“ aus Kap. 2 einen Test hat: doppelter Stand, Neuladen, mehrere Schritte,
       Undo, fehlende Einsätze.
