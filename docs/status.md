@@ -242,26 +242,9 @@ Nach Wirkung am Spieleabend sortiert.
 - Buy-in-Historie und „verlassen in Hand 3“ in der Bilanz (schon notiert)
 
 ## Als nächstes
-0. [ ] Am iPhone/Android prüfen (UX-Runde 20.10.): Uhrzeit-Leiste bleibt
-       online dunkel, Banner lang genug, QR-Scan, „In WhatsApp teilen“,
-       „App installieren“ bzw. Anleitung, Knöpfe am Daumen
-1. [ ] Am echten Spieleabend mit mehreren Handys ausprobieren
-2. [x] Z6, Z7, Z8 entscheiden (spielregeln.md Kap. 13), Z7 vor allem
-       → entschieden und umgesetzt 20.10.2026
-3. [x] Danach Schwächen 2–5 angehen (Handy meldet sich, Bildschirm,
-       Verbindung, Offline) → erledigt 20.10.2026, iPhone nur mit Ton
-       (ohne Push)
-4. [x] Design-Umbau nach `docs/design.md` Kap. 11 abschließen (Schritte 1–11)
-       → erledigt 17.10.2026
-5. [x] Slides und Bewegung (`docs/design.md` Kap. 13) → erledigt 20.10.2026
-6. [x] Tisch-Anzeige → erledigt 20.10.2026: zentrales Handy/iPad als Pokertisch, Pot als
-       wachsender Chipstapel, optional Chips auf den Spieler-Handys,
-       Gerüst für spätere Spielereignisse (`docs/design.md` Kap. 14)
-6a. [ ] Version 2 testen und fertig machen (siehe unten „Version 2“)
-7. [ ] Neue Startseite mit Tabs (Statistiken, Gruppen, Bilanz),
-       wie Clash Royale. Hat Priorität.
-8. [ ] Statistiken über mehrere Abende (Pflicht zum Launch, siehe
-       Offene Fragen: wie ohne E-Mail-Login?)
+Die Aufgabenliste steht seit 27.12.2026 in `docs/roadmap.md` (Menü, Dopamin,
+Statistik, Nutzer-Möglichkeiten). Offene Handy-Tests stehen dort unter
+„Von dir“.
 
 ## Version 2: Spielbildschirm „Filz und Chips“ (ab 25.12.2026)
 Nach Tests war der Spielbildschirm zu voll. V2 (zuerst nur online): grünes

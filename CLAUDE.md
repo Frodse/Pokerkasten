@@ -20,6 +20,8 @@ in normalem Deutsch, bevor du sie umsetzt — nicht danach.
 - Keine Features, die ich nicht angefragt habe
 - Wenn eine Anforderung Unsinn ist oder nicht funktioniert: sag es
 - Keine Platzhalter oder TODO-Stubs im Code, den du als fertig meldest
+- Was in docs/roadmap.md steht, ist freigegeben, auch Designänderungen.
+  Dort gelten die Arbeitsregeln der Roadmap.
 
 ## Design
 Verbindlich ist docs/design.md. Änderungen am Design nur nach Rückfrage.
