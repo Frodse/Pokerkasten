@@ -620,7 +620,7 @@ Die Kappe kommt sonst nur an einer Stelle vor: klein im Moment-Overlay
 ## 9. Lautstärke und Momente
 
 Einstellung „Ruhig" / „Laut" im Setup bzw. in den Lobby-Regeln (Host).
-Standard: **Ruhig**. Gespeichert in den Einstellungen (`settings.volume`),
+Standard: **Laut** (seit docs/ux-schwaechen.md P1.3). Gespeichert in den Einstellungen (`settings.volume`),
 also im Speicherstand bzw. in `sessions.state.settings`.
 Online gilt nur die Einstellung des Hosts für alle Geräte. Es gibt keinen
 Schalter pro Spieler.
@@ -665,7 +665,7 @@ Vor der Umsetzung jeweils bestätigen lassen.
   Regel. Braucht eine Migration und eine kleine Erweiterung von
   `engine.startGame` / `engine.addPlayer` (Farbe durchreichen). Das
   Kartenzeichen folgt aus der Farbe und braucht kein eigenes Feld.
-- **Lautstärke:** `settings.volume` (`quiet` | `loud`), Standard `quiet`.
+- **Lautstärke:** `settings.volume` (`quiet` | `loud`), Standard `loud`; fehlt das Feld beim Anlegen, gilt `loud`.
   Alte Speicherstände ohne das Feld gelten als `quiet` (wie SP4).
 - **Hand-Rangfolge online (bestätigt):** gleiche Daten wie im Einzel-Handy-Spiel. Die
   Liste `HANDS` dafür aus `App.jsx` in eine eigene Datei ziehen.

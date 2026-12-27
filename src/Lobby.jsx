@@ -20,7 +20,7 @@ import OnlineLobby, { MenuLoading } from "./menue/OnlineLobby.jsx";
    "game". Sobald das Spiel läuft, zeigt die Lobby den Spielbildschirm. */
 
 // Wie DEFAULT_SETTINGS in supabase/functions/_shared/settings.js
-const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "quiet" };
+const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "loud" };
 const SYNC_MS = 700; // Eingaben erst nach kurzer Tipp-Pause an den Server
 
 const SEAT_KEY = "pokerkasten-online-seat"; // { playerId, token } für den Wiedereinstieg
@@ -360,7 +360,7 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
           <NumberField label={T.smallBlind} hint={T.bigBlindIs(shown.sb * 2)} value={shown.sb} onChange={num("sb", 1)} />
           <Stepper label={T.drinksLabel} value={shown.beerEvery} onChange={(beerEvery) => edit({ beerEvery })} text={T.everyHands} />
           <Stepper label={T.blindsUpLabel} value={shown.blindUp} onChange={(blindUp) => edit({ blindUp })} text={T.everyHands} />
-          <VolumeToggle value={shown.volume ?? "quiet"} onChange={(volume) => edit({ volume })} />
+          <VolumeToggle value={shown.volume ?? "loud"} onChange={(volume) => edit({ volume })} />
           <HintLine left>{T.bigBlindHint(shown.sb * 2)} {shown.money ? T.moneyHint : T.noMoneyHint}</HintLine>
         </RulesCard>
         {!amAdmin && <NoticeLine>{T.waitForAdmin}</NoticeLine>}

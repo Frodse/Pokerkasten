@@ -102,3 +102,14 @@ describe("Regeln mit − und +", () => {
     }
   });
 });
+
+describe("Lautstärke Standard laut (UX P1.3)", () => {
+  it("neue Tische sind laut, auch wenn das Feld fehlt", () => {
+    expect(DEFAULT_SETTINGS.volume).toBe("loud");
+    const { volume, ...rest } = DEFAULT_SETTINGS;
+    expect(cleanSettings(rest).volume).toBe("loud");
+  });
+  it("„Ruhig“ bleibt wählbar", () => {
+    expect(cleanSettings({ ...DEFAULT_SETTINGS, volume: "quiet" }).volume).toBe("quiet");
+  });
+});

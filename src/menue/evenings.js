@@ -132,5 +132,5 @@ export function groupOverview(list) {
 // Regeln für einen neuen Tisch „Mit der Runde spielen“ (Form wie settings.js)
 export const tableRules = (r) => ({
   money: !!r.money, buyInEuro: r.money ? r.buyInEuro : 0, startChips: r.startChips ?? 1000, sb: r.sb ?? 10,
-  blindUp: r.blindUp ?? 8, beerEvery: r.beerEvery ?? 3, volume: "quiet",
+  blindUp: r.blindUp ?? 8, beerEvery: r.beerEvery ?? 3, volume: "loud",
 });

@@ -8,7 +8,7 @@
 // volume "quiet" | "loud" (docs/design.md Kap. 9): nur Anzeige, gilt für alle Geräte.
 import { UserError } from "./server.js";
 
-export const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "quiet" };
+export const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "loud" };
 
 function intSetting(value, min, max, label) {
   if (!Number.isInteger(value) || value < min || value > max) throw new UserError(`${label}: ganze Zahl von ${min} bis ${max}.`);
@@ -25,7 +25,7 @@ export function cleanSettings(raw = {}) {
     beerEvery: intSetting(raw.beerEvery, 0, 1000, "Bierrunde"),
     blindUp: intSetting(raw.blindUp, 0, 1000, "Blind-Steigerung"),
     buyInEuro: 0,
-    volume: raw.volume === "loud" ? "loud" : "quiet",
+    volume: raw.volume === "quiet" ? "quiet" : "loud",
   };
   if (money) {
     const euro = raw.buyInEuro;

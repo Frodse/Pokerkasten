@@ -41,7 +41,7 @@ export default function PokerKasten() {
   const [beerEvery, setBeerEvery] = useState(3);
   const [blindUp, setBlindUp] = useState(8); // Blinds verdoppeln alle X Hände (0 = aus)
   const [buyInEuro, setBuyInEuro] = useState(10); // Preis der Start-Chips in €
-  const [volume, setVolume] = useState("quiet");  // Kap. 9: quiet | loud
+  const [volume, setVolume] = useState("loud");  // Kap. 9: quiet | loud, Standard laut
   const [moment, setMoment] = useState(null);     // gerade gezeigter Moment (nur „Laut“)
   const lastMoment = useRef(null);                // Schlüssel des zuletzt gezeigten Moments
 

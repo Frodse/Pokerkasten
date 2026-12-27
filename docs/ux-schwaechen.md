@@ -29,9 +29,10 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Heute: Der Gastgeber spielt V3, seine Gäste landen über QR-Code und Link im alten Design.
       Wo: `inviteUrl` in `src/ui/components.jsx:322`
       *Erledigt durch P1.1:* der Link `/?code=` hat keinen Zusatz und öffnet damit bei Gästen ohne `?ui=1` Version 3.
-- [ ] **P1.3 „Laut“ als Standard. [N]** Kritisch, S **(Server)**.
+- [x] **P1.3 „Laut“ als Standard. [N]** Kritisch, S **(Server)**.
       Tun: überall `volume: "loud"` für neue Tische, auch bei „Mit der Runde spielen“, das heute immer auf Ruhig stellt.
       Wo: `supabase/functions/_shared/settings.js:11`, `src/menue/MenuApp.jsx:132`, `src/menue/evenings.js:135`, `src/Lobby.jsx:24`, `src/App.jsx:44`
+      *Erledigt:* an allen genannten Stellen plus Vorschau. Der Server setzt `loud`, wenn das Feld fehlt; „Ruhig“ bleibt wählbar. Bestehende Tische und alte lokale Speicherstände behalten ihre Einstellung. Server: `lobby` und `game` neu hochladen.
 - [ ] **P1.4 Schalter „Große Momente: An / Aus“.** Hoch, M **(Server)**.
       Heute: heißt „Stimmung“, letzte Regelzeile, mit − und + bedient, im laufenden Spiel nicht änderbar.
       Tun: Umschalter oben im Regelblatt und im Spielmenü.

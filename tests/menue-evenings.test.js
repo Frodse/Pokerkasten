@@ -134,4 +134,8 @@ describe("Tab Runde aus den Abenden", () => {
       expect(() => cleanSettings(tableRules(r))).not.toThrow();
     }
   });
+  it("„Mit der Runde spielen“ öffnet laut (UX P1.3)", () => {
+    const rules = tableRules({ money: true, buyInEuro: 10, startChips: 1000, sb: 10, blindUp: 8, beerEvery: 3 });
+    expect(cleanSettings(rules).volume).toBe("loud");
+  });
 });

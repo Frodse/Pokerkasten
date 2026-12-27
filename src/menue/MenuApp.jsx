@@ -129,7 +129,7 @@ export function MeTab({ profile, onChange, soundMode, onSound, seat, onWipe }) {
 
 /* Tisch zum Code suchen (wie bisher in Lobby.jsx): laufend oder in der Lobby,
    mit den Leuten, die dort sitzen, und ihren Farben */
-const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "quiet" };
+const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "loud" };
 async function findTable(code) {
   const { data, error } = await supabase.from("sessions").select("id, code, status, settings:state->settings").eq("code", code).neq("status", "over").maybeSingle();
   if (error) throw error;
