@@ -41,10 +41,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
 
 ## Paket 2: Effekte treffen den richtigen Moment
 
-- [ ] **P2.1 Kein Riesenpot für gestohlene Blinds. [N]** Hoch, S.
+- [x] **P2.1 Kein Riesenpot für gestohlene Blinds. [N]** Hoch, S.
       Heute: Jemand setzt 1.000, alle folden, echter Gewinn 30. Gefeiert wird der volle Riesenpot.
       Tun: Größe nach dem umkämpften Pot (Summe `wins.amt`) statt nach `total`. Test ergänzen.
       Wo: `src/fun/useFun.js:235`
+      *Erledigt:* `contestedPot` in `src/fun/track.js` (Summe `wins.amt`), `useFun` stuft danach ein. Test „Gestohlene Blinds sind kein Riesenpot“.
 - [ ] **P2.2 All-in auch für den, der antworten muss. [N]** Hoch, M.
       Heute: Wer nach dem All-in dran ist, sieht und hört davon nichts. Das ist meist die Person, die es am meisten angeht.
       Tun: keine Vollfläche, Knöpfe sofort frei. Dafür 450 ms Pot-Bereich in Gegnerfarbe, Stempel „ALL-IN 1.000“, tiefer Schlag, danach pulsierender Ring am Sitz.

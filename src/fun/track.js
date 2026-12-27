@@ -118,6 +118,11 @@ export const STRONG_BB = 15;
 export const HUGE_BB = 50;
 export const winLevel = (total, bb) => (bb > 0 && total >= HUGE_BB * bb ? 3 : bb > 0 && total >= STRONG_BB * bb ? 2 : 1);
 
+/* Umkämpfter Pot eines Siegs (UX P2.1): was die Gewinner wirklich bekommen,
+   ohne den Rest, den keiner gecallt hat. Setzt jemand 1.000 und alle folden,
+   zählen nur die Blinds, nicht die zurückgegebenen Chips. */
+export const contestedPot = (f) => f.wins.reduce((sum, w) => sum + w.amt, 0);
+
 // Wer zählt als Sieger für die Serie: nur mit echtem Plus (Kap. 1 Regel 3)
 export const realWinners = (f) => f.wins.filter((w) => (w.net === null ? w.amt > 0 : w.net > 0)).map((w) => w.id);
 

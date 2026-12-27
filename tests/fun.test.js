@@ -3,7 +3,7 @@
 // Rechenkern.
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
-import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners } from "../src/fun/track.js";
+import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot } from "../src/fun/track.js";
 import { soundAllowed } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
@@ -240,6 +240,17 @@ describe("Schritt 2: große Momente", () => {
     const sd = checkDown(table([1000, 1000, 1000]));
     const [win] = deriveFun(sd, award(sd, [0]), 0);
     expect(win.total).toBe(60);
+    expect(contestedPot(win)).toBe(60);
+  });
+
+  it("Gestohlene Blinds sind kein Riesenpot (UX P2.1)", () => {
+    // 0 setzt 1.000, alle folden: im Pot lagen 1.030, umkämpft waren nur die Blinds
+    const g0 = table([1000, 1000, 1000]);
+    const g2 = act(act(g0, "raise", 1000), "fold");
+    const [win] = deriveFun(g2, act(g2, "fold"), 0);
+    expect(winLevel(win.total, 20)).toBe(3);
+    expect(contestedPot(win)).toBe(50);
+    expect(winLevel(contestedPot(win), 20)).toBe(1);
   });
 
   it("Serie: nur Siege mit echtem Plus zählen, alle anderen zurück auf 0", () => {
