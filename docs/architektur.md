@@ -198,7 +198,8 @@ Function `game` vor jedem Zug (16.10.2026).
   setzt `volume: "loud"` für neue Tische, `game` hat die neue Aktion `volume`
   (Admin schaltet „Große Momente“ im laufenden Spiel). Reihenfolge: `lobby`
   und `game`, dann App. Ohne neues Hochladen meldet der Schalter im
-  Spielmenü „Unbekannte Aktion.“ Noch nicht hochgeladen.
+  Spielmenü „Unbekannte Aktion.“ `lobby` und `game` hochgeladen am
+  27.12.2026, die App noch nicht (wartet auf `ux-schwaechen` → `main`).
 - Neues Menü (`?ui=3`, Roadmap Etappe 1): nur App, nutzt die vorhandenen
   Aktionen von `lobby` und `game`. Daten nur auf dem Handy (localStorage):
   `pokerkasten-profile` (Name, Farbe, Einstellungen), `pokerkasten-evenings`
