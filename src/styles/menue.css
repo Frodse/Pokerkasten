@@ -272,6 +272,28 @@
   border-radius: 16px; background: #0B0908; color: var(--mn-chalk); font-size: 22px; font-weight: 700;
 }
 
+/* ── Menü im Spiel (Bilder 09 bis 11), liegt über dem V3-Spielbildschirm ── */
+.mn.overlay { z-index: 25; background: transparent; }
+.mnstand { padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.mn .mnstand .item { display: block; width: 100%; text-align: left; color: var(--mn-chalk); }
+.mnstand .item.off { opacity: .55; }
+.mnstand .line { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; }
+.mnstand .line .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mnstand .line .tag { font-size: 14px; color: var(--mn-second); }
+.mnstand .line .c { font-size: 20px; }
+.mnstand .roll { display: block; margin-top: 6px; }
+.mnstand .roll .mnroll { border-radius: 0; }
+.mncards { display: flex; gap: 3px; flex: none; }
+.mncard {
+  width: 29px; height: 38px; border-radius: 5px; background: #F8F3E9; color: #17130F;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+.mncard.red { color: #C8323A; }
+.mncard.dim { opacity: .35; }
+.mncard .r { font-size: 15px; }
+.mncard .s { font-size: 13px; }
+.mn .mnrow.muted { color: var(--mn-tab); }
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

@@ -6,6 +6,7 @@ import { RankingSlide, HandsSlide } from "../ui/slides.jsx";
 import { HintLine } from "../ui/components.jsx";
 import { v2 as T2 } from "../text/de.js";
 import { dealView } from "../dealView.js";
+import GameMenu from "../menue/GameMenu.jsx";
 
 /* Nur zum Entwickeln (npm run dev, /?preview=v3): Version 3 ohne Server.
    Spielstand rechnet der echte Rechenkern, die anderen spielen automatisch
@@ -119,6 +120,13 @@ function server(st, body, uid) {
     }
     case "endEvening":
       return { ...st, game: engine.endEvening(game), vote: null };
+    // Menü im Spiel (src/menue/GameMenu.jsx)
+    case "move":
+      return { ...st, game: engine.movePlayer(game, target.id, body.dir) };
+    case "leave":
+      return settle({ ...st, game: engine.removePlayer(game, target.id, SETTINGS) });
+    case "toggleNoob":
+      return { ...st, game: engine.toggleNoob(game, me.id) };
     default:
       return st;
   }
@@ -214,6 +222,11 @@ export default function Preview() {
         deal={deal} onDealt={() => send(mine.uid)({ action: "dealt" })} funTest={funTest}
         clockMs={clockOn ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_MS}
         onClock={ADMIN ? () => { setNow(Date.now()); setClock(clockOn ? null : { key: turnKey, until: Date.now() + CLOCK_MS }); } : null}
+        gameMenu={({ onClose, soundMode, onSound }) => (
+          <GameMenu game={game} meId={mine.uid} isAdmin={ADMIN} isAdminSeat={(p) => ADMIN && p.uid === mine.uid} seated code="4827"
+            settings={SETTINGS} busy={false} turn={turn} clockRuns={!!clockOn} soundMode={soundMode} onSound={onSound}
+            onSend={send(mine.uid)} onHome={() => setLog("Startseite")} onClose={onClose} />
+        )}
         panels={{
           players: (
             <>

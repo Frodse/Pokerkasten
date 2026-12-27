@@ -18,6 +18,7 @@ import { ChipPile } from "./table/ChipStack.jsx";
 import { UI_V2, UI_V3 } from "./v2/flag.js";
 import Felt from "./v2/Felt.jsx";
 import Table3 from "./v3/Table.jsx";
+import GameMenu from "./menue/GameMenu.jsx";
 import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 
 /* Online-Tisch: Spielbildschirm. Jeder sieht denselben Tisch live, tippen
@@ -599,7 +600,12 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
           clockMs={clockRuns ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_TOTAL_MS}
           onClock={isAdmin && seated ? () => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) }) : null}
           deal={deal} onDealt={sendDealt}
-          panels={newPanels} banner={newBanner} />
+          panels={newPanels} banner={newBanner}
+          gameMenu={({ onClose, soundMode, onSound }) => (
+            <GameMenu game={game} meId={meId} isAdmin={isAdmin} isAdminSeat={isAdminSeat} seated={seated} code={session.code}
+              settings={settings} busy={busy} turn={turn} clockRuns={clockRuns} soundMode={soundMode} onSound={onSound}
+              onSend={send} onHome={onHome} onClose={onClose} />
+          )} />
       )}
       {/* 5.4 B: ich bin dran – Rahmen in meiner Farbe */}
       {!newUi && myTurn && <SeatFrame color={turn.color} />}

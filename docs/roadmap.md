@@ -71,7 +71,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       *Fertig, wenn:* auch ein Link zu einem anderen Tisch erst fragt und der alte Platz erhalten bleibt.
 - [x] **M5 Ein Handy für alle.** Bild 17. Nur der Tisch vor dem Start ist neu, danach der bisherige lokale Spielbildschirm.
       *Fertig, wenn:* Dazusetzen, Anfänger, Farbe, Entfernen, Regeln und Fortsetzen eines alten Spielstands gehen.
-- [ ] **M6 Menü im Spiel.** Bilder 09 bis 11. Blatt mit Stand, Hände, Tisch ersetzt in V3 die alten Menü-Seiten. Rechte wie
+- [x] **M6 Menü im Spiel.** Bilder 09 bis 11. Blatt mit Stand, Hände, Tisch ersetzt in V3 die alten Menü-Seiten. Rechte wie
       design.md Kap. 6. Endgültige Knöpfe: zwei Tipps mit 400 ms Sperre.
       *Fertig, wenn:* Einladen, Rückgängig, Uhr, Pause, Rebuy, Admin-Rechte, Umsetzen, Entfernen und Verlassen erreichbar sind.
 - [ ] **M7 Sieger und Abrechnung.** Bilder 12, 13, online und lokal. Beträge nur aus `engine.balance` und `engine.settle`.

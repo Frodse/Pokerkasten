@@ -4,6 +4,7 @@ import { menue as TM } from "../text/de.js";
 import OnlineLobby from "./OnlineLobby.jsx";
 import JoinCode from "./JoinCode.jsx";
 import LocalLobby from "./LocalLobby.jsx";
+import GameMenu from "./GameMenu.jsx";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
@@ -101,7 +102,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -170,11 +171,35 @@ function LocalScene({ scene }) {
   );
 }
 
+// Menü im Spiel über einem dunklen Filz (echte Bedienung: /?preview=v3, Knopf oben rechts)
+function MenuScene({ scene }) {
+  const chips = [1930, 1430, 860, 480, 300, 0];
+  const people = [["Mia", "seat-green"], ["Lea", "seat-red"], ["Jonas", "seat-blue"], ["Tom", "seat-yellow"], ["Ben", "seat-chalk"], ["Nele", "seat-purple"]];
+  const [game] = useState({
+    handNum: 14, screen: scene === "menuTable" ? "handEnd" : "play",
+    players: people.map(([name, color], i) => ({ id: i, uid: i + 1, name, color, chips: chips[i], out: chips[i] === 0, away: false, gone: false })),
+  });
+  const admin = scene !== "menuGuest";
+  const [sound, setSound] = useState("me");
+  return (
+    <Screen seat="seat-red">
+      <div className="mnfelt" />
+      <div className="mn overlay">
+        <GameMenu game={game} meId={2} isAdmin={admin} isAdminSeat={(p) => p.uid === 1 || (admin && p.uid === 2)} seated code="4827"
+          settings={DEFAULT_SETTINGS} busy={false} turn={game.players[0]} clockRuns={false} soundMode={sound}
+          onSound={() => setSound(sound === "me" ? "table" : sound === "table" ? "off" : "me")} onSend={() => {}} onHome={() => {}} onClose={() => {}}
+          initialTab={scene === "menuHands" ? "hands" : scene === "menuStand" ? "stand" : "table"} />
+      </div>
+    </Screen>
+  );
+}
+
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
   if (["lobby", "alone", "guest", "nine", "rules", "invite"].includes(scene)) return <LobbyScene scene={scene} />;
   if (["code", "found", "clash", "other", "late", "offline"].includes(scene)) return <JoinScene scene={scene} />;
   if (scene.startsWith("local")) return <LocalScene scene={scene} />;
+  if (scene.startsWith("menu")) return <MenuScene scene={scene} />;
   return <Scenes scene={scene} />;
 }

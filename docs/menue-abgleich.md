@@ -105,6 +105,10 @@ Gilt nur für das neue Menü bei `?ui=3`. Ohne `?ui=3` bleibt alles wie heute.
 | Altes Design | entfällt, nur noch `?ui=1` (Konzept Kap. 4) |
 | Lokal: Spieler hinzufügen, entfernen, umsetzen | lokal bleibt der V1-Spielbildschirm (M5), unverändert |
 
+**Abweichung vom Konzept (M6):** Das „Blatt der Person“ öffnet sich per Tipp auf die Zeile im Reiter Stand,
+nicht per Tipp auf den Sitz. Grund: Doppeltipp auf den Filz = Check muss immer gehen, ein Sitz als Knopf würde
+diesen Doppeltipp schlucken. Rebuy bleibt zusätzlich direkt am Sitz und im Kasten (wie bisher in V3).
+
 ## 2.10 Hand-Rangfolge
 
 | Funktion heute | Neuer Platz |

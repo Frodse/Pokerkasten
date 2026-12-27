@@ -78,7 +78,7 @@ const Edge = ({ c, st, o, className = "", style }) => (
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
-  deal = null, onDealt = null, funTest = null,
+  deal = null, onDealt = null, funTest = null, gameMenu = null,
 }) {
   const reduced = useReducedMotion();
   const root = useRef(null);
@@ -256,7 +256,7 @@ export default function Table({
 
   // Doppeltipp auf die farbige Fläche = Check (nicht im Kasten, auf Knöpfen, im Menü)
   function feltUp(e) {
-    if (e.target.closest?.("button, input, .v3tray, .v3sheet, .v2panel")) { lastTap.current = null; return; }
+    if (e.target.closest?.("button, input, .v3tray, .v3sheet, .v2panel, .mn")) { lastTap.current = null; return; }
     const a = lastTap.current;
     const tap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     lastTap.current = tap;
@@ -697,7 +697,11 @@ export default function Table({
         </div>
       )}
 
-      {menu && (
+      {/* Neues Menü (src/menue/GameMenu.jsx): Blatt mit Stand, Hände, Tisch */}
+      {menu && gameMenu && (
+        <div className="mn overlay">{gameMenu({ onClose: () => setMenu(false), soundMode, onSound: cycleSound })}</div>
+      )}
+      {menu && !gameMenu && (
         <div className="v3sheet" role="dialog" aria-modal="true" aria-label={T.menuTitle}>
           <div className="title">{T.menuTitle}</div>
           <div className="items">
