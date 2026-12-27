@@ -51,9 +51,9 @@ Gilt nur für das neue Menü bei `?ui=3`. Ohne `?ui=3` bleibt alles wie heute.
 | Nicht-Admin: „Warte auf den Host“ | Gastansicht dunkel (Bild 08, M3) |
 | Spiel starten (Admin, ab 2) | Hauptknopf; allein „Leute einladen“ (M3) |
 | Zurück zum Start (Platz bleibt) | Pfeil oben links am Tisch, Spielen zeigt danach „Zurück an den Tisch“ (M3) |
-| Tisch verlassen (zwei Taps) | Kasten am Tisch, zwei Tipps mit 400-ms-Sperre (M3) |
+| Tisch verlassen (zwei Taps) | Gast: unten im Kasten; Admin: unten im Blatt Regeln. Zwei Tipps mit 400-ms-Sperre (M3) |
 | Verbinden / fehlgeschlagen / Nochmal | Ladezustand im Tisch (M3) |
-| Sitzfarbe wählen | einmal beim ersten Start, am Tisch Tipp auf sich selbst (M2, M3) |
+| Sitzfarbe wählen | einmal beim ersten Start, änderbar unter Ich. Am Tisch selbst fehlt (du sitzt im Kasten, nicht auf einem Platz) |
 | Eigener Buy-in | Chiprolle mit − und + (M3) |
 | Lautstärke (Admin) | Regeln (M3) |
 | Einladen (QR, WhatsApp, Link) | Einladen (Bild 05, M3) |

@@ -62,7 +62,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **M2 Erster Start und Spielen.** Bilder 01, 02, 18. Name und Farbe einmal, danach an jedem Tisch vorbelegt. „Tisch
       aufmachen“ erstellt sofort einen Tisch, zweimal tippen nur einen. Tabs Abende und Runde zeigen „Noch kein Abend“.
       *Fertig, wenn:* neuer Nutzer, bekannter Nutzer und laufender Tisch je den richtigen Hauptknopf sehen.
-- [ ] **M3 Tisch vor dem Start.** Bilder 03, 04, 05, 08, 21. Host und Gast, Regeln, Einladen. Nur vorhandene Server-Aktionen aus
+- [x] **M3 Tisch vor dem Start.** Bilder 03, 04, 05, 08, 21. Host und Gast, Regeln, Einladen. Nur vorhandene Server-Aktionen aus
       `src/Lobby.jsx`. Startchips bleiben 1.000, Geld-Voreinstellung bleibt wie heute.
       *Fertig, wenn:* Rechte vergeben, vom Tisch nehmen, eigener Buy-in, Regeln und Start gehen. Hat der Server für etwas
       keine Aktion, den Knopf weglassen und die Lücke in `docs/menue-abgleich.md` notieren.

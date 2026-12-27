@@ -210,6 +210,40 @@
   .mn *, .mn *::before, .mn *::after { transition: none !important; animation: none !important; }
 }
 
+/* ── Tisch vor dem Start (Bilder 03, 08, 17, 21) ── */
+.mntable { position: relative; flex: 1 1 auto; min-height: 0; color: var(--ink); }
+.mn .mnseat {
+  position: absolute; width: 86px; margin-left: -43px;
+  display: flex; flex-direction: column; align-items: center; color: var(--ink);
+}
+.mnseat .n { max-width: 86px; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; line-height: 17px; }
+.mnseat .s { font-size: 14px; font-weight: 600; line-height: 18px; }
+.mndisc.dashed { border: 3px dashed var(--ink); color: var(--ink); }
+.mnmiddle { position: absolute; left: 24%; right: 24%; text-align: center; }
+.mnmiddle .top { font-size: 16px; font-weight: 600; }
+.mnmiddle .big { line-height: 1; letter-spacing: -2px; margin: 4px 0 8px; }
+.mnmiddle .sub { font-size: 16px; line-height: 21px; font-weight: 600; text-wrap: balance; }
+.mnruleline { padding: 16px 0 8px; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--mn-second); }
+.mnerror { margin: -4px 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--mn-danger); color: #17130F; font-size: 15px; font-weight: 700; }
+
+/* Regeln: Tempo */
+.mntempo { display: flex; gap: 8px; }
+.mn .mntempo button {
+  flex: 1 1 0; min-height: 84px; border-radius: 20px; border: 2px solid var(--mn-line); color: var(--mn-chalk);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 4px;
+}
+.mn .mntempo button[aria-pressed="true"] { background: var(--mn-chalk); border-color: var(--mn-chalk); color: #17130F; }
+.mntempo .n { font-size: 19px; font-weight: 700; }
+.mntempo .s { font-size: 14px; line-height: 17px; font-weight: 600; text-align: center; }
+
+/* Einladen */
+.mninvite { display: flex; align-items: center; gap: 18px; }
+.mninvite .qr { width: 172px; height: 172px; padding: 12px; border-radius: 22px; background: var(--mn-chalk); flex: none; }
+.mninvite .qr svg { display: block; width: 100%; height: 100%; }
+.mninvite .code { font-size: 58px; line-height: 60px; letter-spacing: -1px; }
+.mnsheettext { margin: 14px 0 6px; font-size: 16px; line-height: 23px; font-weight: 500; color: var(--mn-second); }
+.mn a.mnrow { text-decoration: none; color: inherit; }
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { FirstStart, PlayTab, EmptyTab, MeTab } from "./MenuApp.jsx";
 import { menue as TM } from "../text/de.js";
+import OnlineLobby from "./OnlineLobby.jsx";
+import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
 } from "./ui.jsx";
@@ -97,7 +99,26 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite"];
+
+// Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
+const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
+  ["Nele", "seat-purple"], ["Paul", "seat-orange"], ["Ida", "seat-teal"], ["Emil", "seat-pink"]];
+function LobbyScene({ scene }) {
+  const guest = scene === "guest";
+  const n = scene === "alone" ? 1 : scene === "nine" ? 9 : 4;
+  const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+  const [buy, setBuy] = useState(null);
+  const players = NAMES.slice(0, n).map(([name, color], i) => ({
+    id: i + 1, name, color, buy_in: null, is_host: guest ? name === "Mia" : i === 0,
+  }));
+  if (guest) players[0].color = "seat-purple";
+  return (
+    <OnlineLobby code="4827" players={players} meId={1} amAdmin={!guest} settings={settings} onSettings={setSettings}
+      myBuyIn={buy} onBuyIn={setBuy} onStart={() => {}} busy={false} error="" offline={false}
+      onHome={() => {}} onLeave={() => {}} initialSheet={scene === "rules" || scene === "invite" ? scene : null} />
+  );
+}
 
 function Scenes({ scene }) {
   const [profile, setProfile] = useState({ name: "Lea", color: "seat-red" });
@@ -119,5 +140,6 @@ function Scenes({ scene }) {
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
+  if (["lobby", "alone", "guest", "nine", "rules", "invite"].includes(scene)) return <LobbyScene scene={scene} />;
   return <Scenes scene={scene} />;
 }

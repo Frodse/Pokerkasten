@@ -12,6 +12,7 @@ import { useWakeLock } from "./device.js";
 import { Stepper, NumberField, RulesCard } from "./ui/rules.jsx";
 import { useSessionFeed } from "./sessionFeed.js";
 import TableDisplay from "./table/TableDisplay.jsx";
+import OnlineLobby, { MenuLoading } from "./menue/OnlineLobby.jsx";
 
 /* Startseite und Online-Tisch. Erste Seite: direkt beitreten (auch in ein
    laufendes Spiel), Online-Tisch erstellen oder lokal an einem Handy spielen.
@@ -212,6 +213,10 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
 
   const leave = async () => {
     if (!leaveArmed) { setLeaveArmed(true); return; }
+    await leaveNow();
+  };
+  // Neues Menü fragt selbst zweimal nach (TwoTapRow)
+  const leaveNow = async () => {
     setBusy(true); setError("");
     try {
       await callLobby({ action: "leave", ...loadSeat() });
@@ -275,6 +280,9 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
     );
   }
 
+  if (view === "loading" && onHome) {
+    return <MenuLoading color={profile?.color} error={error} onRetry={() => rejoin(true)} onHome={() => goTo("home")} />;
+  }
   if (view === "loading") {
     return (
       <>
@@ -292,6 +300,16 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
     return <OnlineGame session={table.session} seats={players} meId={me} call={callGame} onExit={exitFinished} onHome={backHome} fromLobby={sawLobby.current} offline={offline} />;
   }
   if (view === "table" && table) sawLobby.current = true;
+
+  // Neues Menü (?ui=3): Tisch vor dem Start nach menue/konzept.md, gleiche Server-Aktionen
+  if (view === "table" && table && onHome) {
+    return (
+      <OnlineLobby code={table.session.code} players={players} meId={me} amAdmin={amAdmin}
+        settings={amAdmin ? draft ?? serverSettings : serverSettings} onSettings={setDraft}
+        myBuyIn={myBuyIn} onBuyIn={setMyBuyIn} onStart={startGame} busy={busy} error={error} offline={offline}
+        onHome={backHome} onLeave={leaveNow} />
+    );
+  }
 
   if (view === "table" && table) {
     const shown = amAdmin ? draft ?? serverSettings : serverSettings;

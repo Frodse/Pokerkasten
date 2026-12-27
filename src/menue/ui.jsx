@@ -63,7 +63,7 @@ export const Square = ({ plus, label, ...rest }) => (
 
 /* Zeile, mindestens 56 px. Mit onClick ein Knopf, mit `chevron` ein Pfeil rechts,
    mit `toggle` (true/false) ein Schalter. */
-export function Row({ children, hint, value, onClick, danger, chevron, toggle, lock, lockKey, className = "", style, ...rest }) {
+export function Row({ children, hint, value, after, onClick, danger, chevron, toggle, lock, lockKey, className = "", style, ...rest }) {
   const isSwitch = toggle !== undefined;
   const inner = (
     <>
@@ -71,6 +71,7 @@ export function Row({ children, hint, value, onClick, danger, chevron, toggle, l
       {value !== undefined && <span className="val">{value}</span>}
       {isSwitch && <span className={`mnswitch ${toggle ? "on" : ""}`} aria-hidden="true"><span /></span>}
       {chevron && <Icon d="M10 7l6 6-6 6" size={22} />}
+      {after}
     </>
   );
   const cls = `mnrow ${danger ? "danger" : ""} ${className}`;

@@ -321,7 +321,7 @@ export function InstallHint() {
    und Kopieren. Der Link steht auch als Text da, falls Kopieren nicht geht. */
 export const inviteUrl = (code) => `${window.location.origin}/?code=${code}`;
 
-function QrCode({ text, label }) {
+export function QrCode({ text, label }) {
   const { n, d } = useMemo(() => {
     const qr = qrcode(0, "M");
     qr.addData(text);
