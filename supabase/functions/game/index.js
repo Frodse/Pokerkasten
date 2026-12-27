@@ -13,9 +13,13 @@
 // players.is_host = Admin. Es kann mehrere Admins geben, mindestens einer bleibt.
 // sessions.history = Undo-Verlauf (höchstens 20 Spielstände)
 // sessions.version = steigt bei jeder Änderung (Schutz gegen gleichzeitiges Tippen)
+// game.handLog = Protokoll der laufenden Hand (_shared/handlog.js), steckt im
+//   Spielstand, damit Undo es mitnimmt. Am Hand-Ende landet es in der Tabelle
+//   hands. Fehlt die Tabelle oder scheitert das Schreiben, läuft das Spiel weiter.
 import { db, UserError, checkToken, serve, mutate } from "../_shared/server.js";
 import { cleanSettings, chipsFor, cleanBuyIn } from "../_shared/settings.js";
 import * as engine from "../_shared/engine.js";
+import { withHandLog, handJustEnded, handsToKeep } from "../_shared/handlog.js";
 
 const UNDO_DEPTH = 20; // UN5
 const CLOCK_MS = 30000;  // Uhr für Spieler, die nicht reagieren
@@ -105,20 +109,55 @@ function awardWith(game, winners) {
   return next;
 }
 
+// S2: fertige Hand speichern. Darf das Spiel nie aufhalten.
+async function saveHand(sessionId, log) {
+  try {
+    const { error } = await db.from("hands").upsert({ session_id: sessionId, hand_num: log.hand, log }, { onConflict: "session_id,hand_num", ignoreDuplicates: true });
+    if (error) console.error("hands: Speichern fehlgeschlagen", error.message);
+  } catch (e) {
+    console.error("hands: Speichern fehlgeschlagen", e);
+  }
+}
+// S2: Undo in eine frühere Hand löscht die späteren Einträge
+async function dropHandsAfter(sessionId, handNum) {
+  try {
+    const { error } = await db.from("hands").delete().eq("session_id", sessionId).gt("hand_num", handNum);
+    if (error) console.error("hands: Löschen fehlgeschlagen", error.message);
+  } catch (e) {
+    console.error("hands: Löschen fehlgeschlagen", e);
+  }
+}
+
 // Neuen Stand zusammensetzen. Ist eine Abstimmung damit komplett, wird sie
 // sofort ausgeführt (Pot vergeben bzw. nächste Hand) – das ist ein eigener
 // Undo-Schritt. extra.vote ersetzt die laufende Abstimmung.
+// extra.step = { action, kind } für das Hand-Protokoll (act, timeout, leave, undo).
 function withGame(session, game, extra = {}) {
-  const { vote: newVote, note, ...rest } = extra;
+  const { vote: newVote, note, step = {}, ...rest } = extra;
+  const before = session.state.game;
+  const now = Date.now();
+  game = withHandLog(before, game, step, now);
+  const ended = [];
+  if (handJustEnded(before, game)) ended.push(game.handLog);
   let vote = voteFor("vote" in extra ? newVote : session.state.vote, game);
   let history = rest.history;
   if (vote && voteDone(vote, game) && (vote.kind === "award" || engine.active(game.players).length >= 2)) {
     history = [...(history ?? session.history), { ...game, announce: null }].slice(-UNDO_DEPTH);
+    const voted = game;
     game = vote.kind === "award" ? awardWith(game, vote.winners) : engine.nextHand(game, session.state.settings);
+    game = withHandLog(voted, game, { action: vote.kind }, now);
+    if (handJustEnded(voted, game)) ended.push(game.handLog);
     vote = voteFor(vote, game);
   }
   const state = { ...session.state, game, clock: clockFor(session.state, game), deal: dealFor(session.state, game), vote, note: "note" in extra ? note : session.state.note ?? null };
-  return { state, ...rest, ...(history ? { history } : {}) };
+  // nach dem Schreiben: fertige Hände speichern bzw. nach Undo spätere löschen
+  const own = rest.after;
+  const after = async (written) => {
+    if (step.action === "undo") await dropHandsAfter(session.id, handsToKeep(game));
+    for (const log of ended) await saveHand(session.id, log);
+    if (own) await own(written);
+  };
+  return { state, ...rest, after, ...(history ? { history } : {}) };
 }
 
 /* ── Aktionen ── */
@@ -139,7 +178,7 @@ async function start(body) {
     const game = engine.startGame(EMPTY_GAME, rows, settings, Math.random());
     game.players = game.players.map((p, i) => ({ ...p, uid: seated[i].id }));
     return {
-      state: { settings, game, clock: null }, history: [], status: "playing",
+      state: { settings, game: withHandLog(null, game, { action: "start" }, Date.now()), clock: null }, history: [], status: "playing",
       // Zum Start 2 Admins: wer den Tisch erstellt hat und der nächste Spieler
       after: async () => {
         const { data: admins } = await db.from("players").select("id").eq("session_id", player.session_id).eq("is_host", true);
@@ -158,7 +197,7 @@ async function act(body) {
     const problem = engine.validateAction(game, body.kind, body.amount);
     if (problem) throw new UserError(problem);
     const next = engine.applyAction(game, body.kind, body.amount, session.state.settings);
-    return withGame(session, next, { history: pushHistory(session, game) });
+    return withGame(session, next, { history: pushHistory(session, game), step: { action: "act", kind: body.kind } });
   });
 }
 
@@ -287,7 +326,7 @@ async function undo(body) {
     requireScreen(game, ["play", "deal", "showdown", "handEnd"], "Hier gibt es kein Rückgängig.");
     if (!session.history.length) throw new UserError("Nichts zum Rückgängigmachen.");
     const previous = session.history[session.history.length - 1];
-    return withGame(session, previous, { history: session.history.slice(0, -1) });
+    return withGame(session, previous, { history: session.history.slice(0, -1), step: { action: "undo" } });
   });
 }
 
@@ -370,7 +409,7 @@ async function timeout(body) {
     const kind = game.curBet - turn.bet === 0 ? "check" : "fold";
     const next = engine.applyAction(game, kind, undefined, session.state.settings);
     const notice = `Zeit abgelaufen – ${turn.name} ${kind === "check" ? "checkt" : "foldet"}.`;
-    return withGame(session, { ...next, notice: next.notice || notice }, { history: pushHistory(session, game) });
+    return withGame(session, { ...next, notice: next.notice || notice }, { history: pushHistory(session, game), step: { action: "timeout", kind } });
   });
 }
 

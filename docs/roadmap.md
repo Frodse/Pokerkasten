@@ -116,7 +116,7 @@ Kommt schon jetzt, weil sich Abende ohne Mitschrift später nicht auswerten lass
       liegt als eigenes Feld im Spielstand, damit Undo es mitnimmt. `engine.js` bleibt unverändert.
       *Fertig, wenn:* Tests zeigen: Fold-Sieg, Split, Side Pot, Uhr abgelaufen, Verlassen mitten in der Hand, Undo, und die
       Chips-Summe passt.
-- [ ] **S2 Speichern (Server).** Migration für eine Tabelle `hands` (Tisch, Handnummer, Protokoll als JSON, pro Tisch und
+- [x] **S2 Speichern (Server).** Migration für eine Tabelle `hands` (Tisch, Handnummer, Protokoll als JSON, pro Tisch und
       Handnummer nur einmal), Schreiben in `game` am Hand-Ende. Handys haben keinen direkten Lesezugriff. Undo in eine frühere
       Hand löscht die späteren Einträge. Scheitert das Mitschreiben oder fehlt die Tabelle, läuft das Spiel normal weiter.
       *Fertig, wenn:* Migration und Function fertig, aber nicht hochgeladen sind und die Befehle in `docs/abgabe.md` stehen.

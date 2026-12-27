@@ -40,7 +40,10 @@ export function startLog(game, at) {
 export function recordHand(log, before, after, step = {}, at = 0) {
   if (!after?.players) return log ?? null;
   // neue Hand begonnen (auch die erste nach dem Start)
-  if (PLAYING.includes(after.screen) && after.handNum !== log?.hand) return startLog(after, at);
+  if (PLAYING.includes(after.screen) && after.handNum !== log?.hand) {
+    if (!before?.players?.length || before.handNum !== after.handNum || !PLAYING.includes(before.screen)) return startLog(after, at);
+    return log ?? null; // laufende Hand ohne Protokoll (Stand von vor dem Update): erst ab der nächsten Hand
+  }
   if (!log || log.ended || !before?.players || after.handNum !== log.hand) return log ?? null;
 
   const moves = [...log.moves];
@@ -73,8 +76,19 @@ export function recordHand(log, before, after, step = {}, at = 0) {
   return { ...log, moves, showdown, pots, returned, winners, endStacks, ended };
 }
 
-// Neuer Spielstand mit fortgeschriebenem Protokoll (für die Edge Function game)
-export const withHandLog = (before, after, step, at) => ({ ...after, handLog: recordHand(before?.handLog ?? null, before, after, step, at) });
+// Neuer Spielstand mit fortgeschriebenem Protokoll (für die Edge Function game).
+// Undo bringt einen alten Stand samt seinem Protokoll zurück: nichts dazuschreiben.
+export function withHandLog(before, after, step = {}, at = 0) {
+  if (!after?.players || step.action === "undo") return after;
+  return { ...after, handLog: recordHand(before?.handLog ?? null, before, after, step, at) };
+}
+
+// Ist die Hand mit diesem Schritt fertig geworden? Dann wird sie gespeichert (S2).
+export const handJustEnded = (before, after) => !!after?.handLog?.ended && !(before?.handLog?.ended && before.handLog.hand === after.handLog.hand);
+
+// Undo: gespeicherte Hände bis zu dieser Nummer bleiben, spätere werden gelöscht
+// (auch die laufende, wenn der Stand vor ihrem Ende liegt)
+export const handsToKeep = (game) => (game?.handLog?.ended ? game.handNum : (game?.handNum ?? 0) - 1);
 
 // Prüfung: Chips am Ende = Stacks am Anfang (niemand gewinnt aus dem Nichts)
 export function chipsBalance(log) {

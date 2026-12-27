@@ -128,3 +128,37 @@ describe("Hand-Protokoll", () => {
     expect(startLog(plain, 0).hand).toBe(1);
   });
 });
+
+import { handJustEnded, handsToKeep } from "../supabase/functions/_shared/handlog.js";
+
+describe("Hand-Protokoll speichern (S2)", () => {
+  it("fertig geworden: genau einmal", () => {
+    let g = start(["Lea", "Mia"]);
+    const before = g;
+    g = act(g, "fold");
+    expect(handJustEnded(before, g)).toBe(true);
+    const again = withHandLog(g, { ...g, players: g.players.map((p) => ({ ...p })) }, { action: "ready" }, tick());
+    expect(handJustEnded(g, again)).toBe(false); // gleicher Stand noch einmal: nicht doppelt
+  });
+  it("Undo schreibt nichts dazu und sagt, welche Hände bleiben", () => {
+    let g = start(["Lea", "Mia"]);
+    const inHand1 = g;
+    g = act(g, "fold");                       // Hand 1 fertig
+    const end1 = g;
+    g = withHandLog(g, engine.nextHand(g, S), { action: "nextHand" }, tick()); // Hand 2 läuft
+    expect(withHandLog(g, end1, { action: "undo" }, tick())).toBe(end1);
+    expect(handsToKeep(end1)).toBe(1);   // zurück ins Hand-Ende von 1: Hand 1 bleibt
+    expect(handsToKeep(inHand1)).toBe(0); // zurück mitten in Hand 1: auch Hand 1 weg
+    expect(handsToKeep(g)).toBe(1);
+  });
+  it("Tisch von vor dem Update: Protokoll beginnt erst mit der nächsten Hand", () => {
+    const old = engine.startGame({}, [{ name: "Lea" }, { name: "Mia" }, { name: "Tom" }], S, 0); // ohne handLog
+    let g = act(old, "call");
+    expect(g.handLog).toBe(null);
+    for (let i = 0; i < 40 && g.screen === "play"; i++) g = act(g, "fold");
+    expect(g.handLog).toBe(null);
+    g = withHandLog(g, engine.nextHand(g, S), { action: "nextHand" }, tick());
+    expect(g.handLog.hand).toBe(2);
+    expect(g.handLog.moves.filter((m) => m.kind === "blind")).toHaveLength(2);
+  });
+});
