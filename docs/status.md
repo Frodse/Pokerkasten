@@ -1,8 +1,22 @@
 # Pokerkasten — Status
 
-Letzte Aktualisierung: 27.12.2026
+Letzte Aktualisierung: 27.12.2026 (abends)
 
 ## Wo wir stehen
+- **UX-Schwächen Paket 3 bis 5 (27.12.2026, Branch `ux-paket-3-5`, noch nicht
+  auf `main`):** Bedienung ohne teure Fehler (Raise-Sperre, ablaufende
+  All-in-Rückfrage, Menü sagt „Du bist dran, 40 zu zahlen“, gedimmte Knöpfe
+  und „Wird gesendet …“, Rebuy vormerken, großer Call 1,5 s zurücknehmbar,
+  Betrag in der Hauptzeile, Mindestschrift an den Sitzen, „Stimmt“ zählt als
+  „Bereit“), Aussehen (Banner eine Zeile, Rolle zeigt den Stack, Licht wandert
+  und zieht vom Kasten auf, große Momente mit Tiefe, Siegerbild mit Titeln,
+  Pot-Rolle mit Kartenzeichen) und Weg durch den Abend („Ich spiele zum
+  ersten Mal“, „Nächster Abend“ mit WhatsApp-Text, Regeln im Spiel ändern,
+  „Ein Handy für alle“ im neuen Design, klarere Texte, Link-Vorschau).
+  Server: neue Aktionen `rebuyNext` und `rules`, `_shared/flow.js`, Regel
+  B1b (Blinds-Anker). Erst `lobby` und `game` hochladen, dann App. Details:
+  `docs/ux-schwaechen.md`. 324 Tests grün. Nur in der Vorschau im
+  Desktop-Chrome geprüft, nicht am Handy und nicht online.
 - **UX-Schwächen Paket 1 und 2 (27.12.2026, live über `main`, Commit
   e7692b5):** Version 3 und das neue Menü sind Standard, das alte Design
   gibt es nur noch mit `?ui=1` (zurück mit `?ui=3`), der Beta-Knopf ist weg.

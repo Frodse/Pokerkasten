@@ -4,7 +4,8 @@ Stand 27.12.2026, Branch `main` (ab991c1). Vier unabhängige Kritiker: Spielgef�
 Geprüft an der laufenden Vorschau, am Prototyp und im Code. Die Live-Seite habe ich nur bis zum ersten Bildschirm geöffnet.
 
 **Stand der Umsetzung:** Paket 1 und 2 erledigt am 27.12.2026 und live über `main` (Commit e7692b5), `lobby` und `game`
-hochgeladen. Am Handy und mit mehreren Handys online noch nicht getestet. Paket 3 bis 5 offen.
+hochgeladen. Am Handy und mit mehreren Handys online noch nicht getestet. Paket 3 bis 5 erledigt am 27.12.2026 auf Branch
+`ux-paket-3-5` (noch nicht auf `main`, Server noch nicht hochgeladen), geprüft in der Vorschau im Desktop-Chrome, nicht am Handy.
 
 **[N]** = von mir nachgeprüft. Ohne Zeichen = Befund eines Kritikers mit Beleg, von mir nicht einzeln nachgestellt.
 Aufwand: S klein, M mittel, L groß. **(Server)** = du musst danach Server-Befehle ausführen.
@@ -84,58 +85,80 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
 
 ## Paket 3: Bedienung ohne teure Fehler
 
-- [ ] **P3.1 Zittertipp auf „Raise“ setzt sofort. [N]** Kritisch, S.
+- [x] **P3.1 Zittertipp auf „Raise“ setzt sofort. [N]** Kritisch, S.
       Heute: Zwei Tipps im Abstand von 0,11 s schicken den Raise ab.
       Tun: beim Wechsel „Raise“ zu „Raise auf 40“ die 400-ms-Sperre auslösen.
       Wo: `lockKey` in `src/v3/Table.jsx:606`
-- [ ] **P3.2 „Wirklich?“ läuft ab. [N, nur Code]** Mittel, S.
+      *Erledigt:* Der erste Tipp auf „Raise“ wählt den Mindestbetrag und sperrt den Knopf 400 ms (`raiseArm` als neuer `lockKey`). Geprüft: zweiter Tipp nach 0,1 s zählt nicht, nach 0,5 s schon.
+- [x] **P3.2 „Wirklich?“ läuft ab. [N, nur Code]** Mittel, S.
       Heute: Die All-in-Rückfrage bleibt beliebig lange scharf. Tun: nach 3 s zurück, Text „All-in 1.000?“.
-- [ ] **P3.3 Offenes Menü bei eigenem Zug.** Hoch, S.
+      *Erledigt:* „All-in 1.000?“ statt „Wirklich?“ (Call und Raise), läuft nach 3 s ab; „Trotzdem?“ beim Fold ebenso.
+- [x] **P3.3 Offenes Menü bei eigenem Zug.** Hoch, S.
       Heute: Das Menü verdeckt, dass ich dran bin. Tun: „Zurück zum Tisch“ wird zu „Du bist dran, 40 zu zahlen“.
-- [ ] **P3.4 Gesperrte Knöpfe sehen aktiv aus. [N, nur Code]** Hoch, S.
+      *Erledigt:* Der Knopf unten im Spielmenü heißt am eigenen Zug „Du bist dran, 40 zu zahlen“ bzw. „…, Check ist gratis“ (auch im alten Menüblatt).
+- [x] **P3.4 Gesperrte Knöpfe sehen aktiv aus. [N, nur Code]** Hoch, S.
       Tun: 40 % Deckkraft, ab 400 ms „Wird gesendet“.
       Wo: `src/styles/v3.css:213-219`
-- [ ] **P3.5 Pleite und kein Ausweg.** Hoch, S für den Text, M für die Vormerkung **(Server)**.
+      *Erledigt:* Gesperrte Knöpfe (Aktionen und Schnellwahl) mit 40 % Deckkraft; braucht der Server länger als 400 ms, steht „Wird gesendet …“ unter „Du bist dran“.
+- [x] **P3.5 Pleite und kein Ausweg.** Hoch, S für den Text, M für die Vormerkung **(Server)**.
       Heute: Starten die anderen die nächste Hand, fehlt jeder Hinweis auf Rebuy.
       Tun: „Rebuy am Ende dieser Hand“, später „Rebuy zur nächsten Hand“ als Vormerkung.
-- [ ] **P3.6 Großen Call zurücknehmen.** Hoch, M.
+      *Erledigt:* Wer raus ist, liest während der Hand „Du bist raus. Rebuy geht am Ende dieser Hand.“ und kann mit „Rebuy zur nächsten Hand …“ (Betrag wie beim Rebuy) vormerken; nochmal tippen nimmt es zurück. Der Server bucht die Vormerkung am Hand-Ende wie RB1 (neue Aktion `rebuyNext`, `state.rebuyNext`, `_shared/flow.js`). **(Server)**
+- [x] **P3.6 Großen Call zurücknehmen.** Hoch, M.
       Tun: ab 25 % des eigenen Stacks 1,5 s „Zurücknehmen“, wie beim Fold.
-- [ ] **P3.7 Betrag in die Hauptzeile. [N]** Mittel, S.
+      *Erledigt:* Call ab 25 % des eigenen Stacks (nicht All-in, das hat schon die Rückfrage) geht erst nach 1,5 s raus; bis dahin „Call 400“ mit „Zurücknehmen“ wie beim Fold. Nicht bei reduzierter Bewegung.
+- [x] **P3.7 Betrag in die Hauptzeile. [N]** Mittel, S.
       Tun: „Du bist dran, 20 zu zahlen“ oder „Check ist gratis“.
-- [ ] **P3.8 Schrift auf kleinen Handys.** Hoch, M.
+      *Erledigt:* Unter „Du bist dran“ groß „20 zu zahlen“ bzw. „Check ist gratis“ (Anfänger: „Schieben ist gratis“). Die bisherige Anfänger-Zeile „Mitgehen kostet …“ fällt dafür weg.
+- [x] **P3.8 Schrift auf kleinen Handys.** Hoch, M.
       Heute: Bei 9 Spielern auf 375 × 553 sind Namen 7,7 px groß. Tun: Name mindestens 13 px, Stack 14 px, Marke 12 px.
-- [ ] **P3.9 Weniger Tipps pro Hand.** Mittel, M **(Server)**.
+      *Erledigt:* Name, Stack und Marke an den Sitzen mindestens 13/14/12 px am Bildschirm, egal wie stark die Fläche verkleinert ist (`--k`). Unter Maßstab 0,75 engere Sitze (kleinere Scheibe), damit nichts überlappt. Geprüft mit 9 Spielern auf 375 × 553 und 390 × 664.
+- [x] **P3.9 Weniger Tipps pro Hand.** Mittel, M **(Server)**.
       Heute: rund 9 Tipps bei fünf Spielern. Tun: „Stimmt“ zählt auch als „Bereit“.
+      *Erledigt:* „Stimmt“ beim letzten Pot zählt als „Bereit“, außer für den, der vorgeschlagen hat (sonst würde das Hand-Ende übersprungen). Wären damit schon alle bereit, zählt es für keinen. `carryReady` in `_shared/flow.js`, Server und Vorschau. **(Server)**
 
 ## Paket 4: Aussehen
 
-- [ ] **P4.1 Banner „Hand #1“ verdeckt Gegner und Blinds. [N]** Hoch, S.
+- [x] **P4.1 Banner „Hand #1“ verdeckt Gegner und Blinds. [N]** Hoch, S.
       Heute: 3 s lang, zu zweit genau über dem einzigen Gegner. Tun: eine Zeile, höchstens 44 px, 1,5 s.
       Wo: `src/v3/Table.jsx:44`, `src/styles/v3.css:230-244`
-- [ ] **P4.2 Die eigene Chiprolle zeigt den Stack nicht. [N]** Hoch, M.
+      *Erledigt:* Eine Zeile, 44 px, 1,5 s, links oben über „Hand/Blinds“ (dieselbe Info), Menü bleibt frei. Inhalt: „Hand #3“ und gegebenenfalls „Du bist Dealer“; der Text des Rechenkerns steht weiter für Screenreader im Label.
+- [x] **P4.2 Die eigene Chiprolle zeigt den Stack nicht. [N]** Hoch, M.
       Heute: 300 und 3.000 Chips sehen gleich aus, immer 28 Chips. Ein Sieg hinterlässt kein Bild.
       Tun: beim Warten und am Hand-Ende Breite = Stack durch größten Stack. Gewonnene Chips sichtbar anfügen.
       Wo: `src/v3/Table.jsx:34`
-- [ ] **P4.3 Warten ist leer. [N, Geschmack]** Hoch, M.
+      *Erledigt:* Außerhalb des eigenen Zugs ist die Rolle so lang wie der eigene Stack im Vergleich zum größten Stack; am Hand-Ende fallen die gewonnenen Chips hell von oben an.
+- [x] **P4.3 Warten ist leer. [N, Geschmack]** Hoch, M.
       Tun: Filz mit mehr eigener Farbe (24 statt 15 %), Licht wandert von Sitz zu Sitz und atmet, Pot größer.
-- [ ] **P4.4 „Du bist dran“ kurz unlesbar. [N, nur Code]** Mittel, S.
+      *Erledigt:* Filz 24 % eigene Farbe; das Licht beim Spieler am Zug gleitet von Sitz zu Sitz und atmet (2,4 s); Pot beim Warten 90 statt 80 px.
+- [x] **P4.4 „Du bist dran“ kurz unlesbar. [N, nur Code]** Mittel, S.
       Heute: Die Schrift wird sofort schwarz, der Filz erst nach 0,35 s hell.
       Tun: Licht in 220 ms vom eigenen Kasten aus aufziehen, Schriftfarbe bei 90 ms wechseln.
-- [ ] **P4.5 Große Momente mit Tiefe.** Mittel, M.
+      *Erledigt:* Das Licht zieht in 220 ms von unten (eigener Kasten) auf, die Schriftfarbe wechselt erst nach 90 ms (`@property --ink`).
+- [x] **P4.5 Große Momente mit Tiefe.** Mittel, M.
       Heute: flache Farbe, Chips liegen über der Zahl. Tun: Filzkorn, dunkler Rand, Zahl über den Chips, ein Drittel der Chips groß und unscharf.
-- [ ] **P4.6 Karten, Sieger, Leerzustände.** Mittel, M.
+      *Erledigt:* Große Momente in zwei Ebenen: Fläche mit Filzkorn und dunklem Rand, darüber die Chips, ganz oben Zahl und Text. Ein Drittel des Chipregens fällt groß und unscharf im Vordergrund vorbei.
+- [x] **P4.6 Karten, Sieger, Leerzustände.** Mittel, M.
       Heute: „Mia gewinnt den Abend“ ist ein Standbild. Tun: Stapel wächst in 1,2 s, dazu zwei bis drei Titel des Abends.
-- [ ] **P4.7 Farben für Rot-Grün-Schwäche.** Mittel, S.
+      *Erledigt:* Siegerbild: der Stapel wächst in 1,2 s Chip für Chip, danach bis zu drei Titel aus dem Endstand („Knapp dahinter“, „Am meisten eingekauft“, „Hat am meisten verteilt“, je Person höchstens einer). Die Titel mit Beweiszahl aus dem Hand-Protokoll bleiben Roadmap S4.
+- [x] **P4.7 Farben für Rot-Grün-Schwäche.** Mittel, S.
       Gelb und Hellgrün sind in der Pot-Rolle kaum zu trennen. Tun: Lücke und Kartenzeichen je Abschnitt.
+      *Erledigt:* Pot-Rolle mit Lücke zwischen den Personen und dem Kartenzeichen der Person darunter.
 
 ## Paket 5: Weg durch den Abend
 
-- [ ] **P5.1 Neulinge fragen.** Hoch, S. „Ich spiele zum ersten Mal“ beim ersten Start; online fragt das heute niemand.
-- [ ] **P5.2 Grund zum Wiederkommen.** Hoch, S/M. Nach der Abrechnung „Nächster Abend“ mit fertigem WhatsApp-Text, dazu Höhepunkte.
-- [ ] **P5.3 Regeln im Spiel nachlesen und ändern.** Mittel, M **(Server)**. Stand bisher unter „Ideen“ in der Roadmap.
-- [ ] **P5.4 „Ein Handy für alle“ im neuen Design.** Mittel, L. Kippt heute beim Start ins alte Design.
-- [ ] **P5.5 Texte.** Niedrig, S. „Dein Platz bleibt frei“ und „Dein Platz wird frei“ klingen gleich, meinen das Gegenteil.
-- [ ] **P5.6 Link-Vorschau in WhatsApp.** Niedrig, S. Titel, Satz und Bild ergänzen.
+- [x] **P5.1 Neulinge fragen.** Hoch, S. „Ich spiele zum ersten Mal“ beim ersten Start; online fragt das heute niemand.
+      *Erledigt:* Beim ersten Start Schalter „Ich spiele zum ersten Mal“ (setzt „Knöpfe erklären“ unter Ich, schaltet am Online-Tisch den Anfängermodus ein).
+- [x] **P5.2 Grund zum Wiederkommen.** Hoch, S/M. Nach der Abrechnung „Nächster Abend“ mit fertigem WhatsApp-Text, dazu Höhepunkte.
+      *Erledigt:* In der Abrechnung „Nächster Abend“: Höhepunkte (Sieger und Titel) und ein fertiger Text für WhatsApp (teilen oder kopieren), ohne Euro.
+- [x] **P5.3 Regeln im Spiel nachlesen und ändern.** Mittel, M **(Server)**. Stand bisher unter „Ideen“ in der Roadmap.
+      *Erledigt:* Spielmenü → Tisch → „Regeln“: Blinds jetzt, Blinds ab nächster Hand, Verdoppeln, Getränkerunde, Geld. Admins ändern am Hand-Ende, gilt ab der nächsten Hand, der Kurs bleibt fest. Damit die Blinds nicht springen, neue Regel B1b (Anker) in `docs/spielregeln.md`; ohne Änderung rechnet alles wie B1. Neue Aktion `rules`. Auch am geteilten Handy. **(Server)**
+- [x] **P5.4 „Ein Handy für alle“ im neuen Design.** Mittel, L. Kippt heute beim Start ins alte Design.
+      *Erledigt:* Das lokale Spiel läuft im V3-Bildschirm: das Handy zeigt den Tisch aus Sicht dessen, der es hält (im Spiel wer dran ist, im Showdown der Dealer, am Hand-Ende wer als Nächstes gibt), mit Namen statt „du“ („Lea, du bist dran“). Gewinner per Tipp ohne Abstimmung, „Nächste Hand“ statt „Bereit“. Spielmenü ohne Einladen, Admins und Uhr, dafür „Person dazusetzen“, Rückgängig und Regeln. Mit `?ui=1` bleibt das alte lokale Spiel. Geprüft im Browser: drei Personen, ganze Hand, Showdown, Hand-Ende, Menü, Abend beenden.
+- [x] **P5.5 Texte.** Niedrig, S. „Dein Platz bleibt frei“ und „Dein Platz wird frei“ klingen gleich, meinen das Gegenteil.
+      *Erledigt:* „Zur Startseite: Du bleibst am Tisch sitzen und kommst jederzeit zurück.“ und „Tisch verlassen: Du stehst auf. Wer will, kann sich auf deinen Platz setzen.“
+- [x] **P5.6 Link-Vorschau in WhatsApp.** Niedrig, S. Titel, Satz und Bild ergänzen.
+      *Erledigt:* Titel, Satz und Bild (1200 × 630, `public/og.jpg`) in `index.html`. WhatsApp zeigt die Vorschau erst nach dem Hochladen und hält alte Vorschauen eine Weile im Speicher.
 
 ---
 

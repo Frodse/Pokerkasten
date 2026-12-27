@@ -369,6 +369,9 @@ export default function Table({
   const lit = play ? myTurn : dealing ? deal.iDeal : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked && !fun.hold : false;
   const turnIdx = play ? game.cur : dealing && !deal.dealerGone ? game.dealer : -1; // Lichtkreis beim Dealer
   const lampSeat = !lit ? seats.find((s) => s.idx === turnIdx) : null;
+  // UX P4.3: das Licht wandert von Sitz zu Sitz; beim Ausgehen bleibt es, wo es war
+  const lampAt = useRef(null);
+  if (lampSeat) lampAt.current = { left: lampSeat.x + SEAT_W / 2, top: lampSeat.y + 24, "--lamp": colorVar(lampSeat.p.color) };
   const nextIdx = nextUp(game);
   const small = seats.length + 1 > 7;
   // Beim Aufdecken liegen die neuen Karten erst nach „Liegt“
@@ -482,8 +485,7 @@ export default function Table({
       <span ref={probe} className="v3probe" aria-hidden="true" />
       <div className="v3bg" aria-hidden="true" />
       <div className="v3stage v3lampLayer" style={stage} aria-hidden="true">
-        <div className={`v3lamp ${lampSeat ? "on" : ""}`}
-          style={lampSeat ? { left: lampSeat.x + SEAT_W / 2, top: lampSeat.y + 24, "--lamp": colorVar(lampSeat.p.color) } : undefined} />
+        <div className={`v3lamp ${lampSeat ? "on" : ""}`} style={lampAt.current ?? undefined} />
       </div>
       <div className="v3light" aria-hidden="true" />
       <FunWave wave={fun.wave} />

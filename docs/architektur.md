@@ -18,7 +18,7 @@ Angelegt am 16.10.2026, maßgeblich sind die Dateien in
 ```
 sessions
   id, code (4-stellig), status, created_at
-  state (jsonb) — { settings, game, clock, vote, note }
+  state (jsonb) — { settings, game, clock, vote, note, deal, rebuyNext }
                   settings: Regeln des Admins (Kurs, mit/ohne Geld, Blinds,
                             Getränkerunde, volume "quiet"/"loud")
                   game: Spielzustand des Rechenkerns, jeder Spieler trägt
@@ -32,6 +32,10 @@ sessions
                   clock: vom Admin gestartete Uhr { uid, handNum, until }
                   vote: Abstimmung „Gewinner bestätigen“ oder „Bereit“
                   note: z. B. wer einen Vorschlag abgelehnt hat
+                  rebuyNext: vorgemerkte Rebuys [{uid, chips}], gebucht am
+                        Ende der laufenden Hand (UX P3.5)
+                  settings.blindAnchor: Blinds im Spiel geändert
+                        {hand, sb, before} (spielregeln.md B1b, UX P5.3)
   current_player_id
   version — steigt bei jeder Änderung; geschrieben wird nur, wenn sich
             seit dem Lesen nichts geändert hat (gleichzeitiges Tippen)
@@ -74,8 +78,12 @@ Ziel: Die Admins sollen den Spielfluss nicht aufhalten (Entscheidung 16.10.2026)
   vorschlagen (alle mit Karten bestätigen), „Bereit“ für die nächste Hand
   (startet, wenn alle aktiven bereit sind), sich selbst pausieren, eigener Rebuy
   (Betrag frei), eigener Buy-in und eigene Sitzfarbe in der Lobby, Anfängermodus,
-  Tisch verlassen
-- Admins zusätzlich: Regeln einstellen (inkl. Lautstärke) und Spiel starten, Undo
+  Tisch verlassen, als Ausgeschiedener während der Hand Rebuy vormerken
+  (`rebuyNext`). „Stimmt“ beim letzten Pot zählt als „Bereit“ (außer für den,
+  der vorgeschlagen hat; wären damit alle bereit, zählt es für keinen)
+- Admins zusätzlich: Regeln einstellen (inkl. Lautstärke) und Spiel starten,
+  am Hand-Ende Blinds, Tempo und Getränkerunde ändern (`rules`, ab der
+  nächsten Hand, Kurs fest), Undo
   (20 Schritte), Abend beenden, andere pausieren/entfernen,
   Reihenfolge ändern, Admins ernennen/abwählen, Uhr starten/stoppen,
   Pot ohne Abstimmung vergeben, nächste Hand ohne alle starten
@@ -200,6 +208,14 @@ Function `game` vor jedem Zug (16.10.2026).
   und `game`, dann App. Ohne neues Hochladen meldet der Schalter im
   Spielmenü „Unbekannte Aktion.“ Hochgeladen am 27.12.2026 (`lobby`, `game`,
   dann App über `main`, Commit e7692b5).
+  27.12.2026 (UX Paket 3 bis 5, docs/ux-schwaechen.md): neue Datei
+  `_shared/flow.js` (reine Rechnungen, getestet in `tests/flow.test.js`),
+  `game` mit den neuen Aktionen `rebuyNext` (P3.5) und `rules` (P5.3),
+  „Stimmt“ zählt als „Bereit“ (P3.9), `_shared/engine.js` `blindsFor` mit
+  Anker (B1b, ohne Anker unverändert). Reihenfolge: `lobby` und `game`,
+  dann App über `main`. Der neue Server läuft auch mit der alten App. Lädt
+  man nur die App hoch, melden „Rebuy zur nächsten Hand“ und die Regeln im
+  Spielmenü „Unbekannte Aktion.“; alles andere geht. Noch nicht hochgeladen.
 - Version 3 und das neue Menü sind seit 27.12.2026 Standard (UX P1.1).
   Das alte Design nur noch mit `?ui=1` (gemerkt im localStorage
   `pokerkasten-ui`, zurück mit `?ui=3`), Version 2 nur für den einen Aufruf

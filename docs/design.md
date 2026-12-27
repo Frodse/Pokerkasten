@@ -1329,3 +1329,20 @@ es nur noch mit `?ui=1` (gemerkt, zurück mit `?ui=3`).
   wird; die fünfte Karte mit Schlag und leichtem Wackeln.
 - Ton „nur ich“ bleibt Standard. Leise mit laufen fremdes All-in, fremder
   Riesenpot und der Herzschlag; den Kartenton hört der Dealer.
+
+### 17.5 Bedienung, Aussehen, Abend (docs/ux-schwaechen.md Paket 3 bis 5, 27.12.2026)
+
+- Am eigenen Zug: „Du bist dran“ mit dem Betrag darunter (24 px): „20 zu zahlen“ bzw. „Check ist gratis“.
+- Raise: erster Tipp wählt den Mindestbetrag, der Knopf sperrt 400 ms. All-in fragt „All-in 1.000?“, nach 3 s zurück.
+- Call ab 25 % des Stacks: 1,5 s „Call 400“ mit „Zurücknehmen“ wie beim Fold. Gesperrte Knöpfe 40 % Deckkraft,
+  nach 400 ms ohne Antwort „Wird gesendet …“.
+- Sitze: Name, Stack und Marke mindestens 13/14/12 px am Bildschirm; bei Maßstab unter 0,75 kleinere Scheibe (30 statt 40).
+- Runden-Banner: eine Zeile, 44 px hoch, 1,5 s, links oben über „Hand/Blinds“.
+- Eigene Rolle außerhalb des Zugs: Länge = eigener Stack / größter Stack; Gewinn hell angefügt.
+- Warten: Filz 24 % eigene Farbe, Licht wandert (0,6 s) und atmet (2,4 s), Pot 90 px. Am Zug zieht das Licht in 220 ms
+  vom Kasten auf, die Schrift wechselt nach 90 ms.
+- Große Momente: Filzkorn und dunkler Rand, Zahl über den Chips, ein Drittel der Chips groß und unscharf vorn.
+- Pot-Rolle: Lücke und Kartenzeichen je Person (Rot-Grün-Schwäche).
+- Siegerbild: Stapel wächst in 1,2 s, bis zu drei Titel aus dem Endstand. Abrechnung: „Nächster Abend“ mit WhatsApp-Text.
+- Ein Handy für alle: V3-Bildschirm aus Sicht dessen, der das Handy hält, mit Namen („Lea, du bist dran“).
+

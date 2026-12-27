@@ -149,7 +149,7 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
       *Fertig, wenn:* ein Handy ohne gespeicherte Wahl V3 zeigt und keine Funktion aus design.md 2.3 bis 2.10 fehlt.
       **Teilweise vorgezogen am 27.12.2026** (`docs/ux-schwaechen.md` P1.1, auf Ansage): V3 ist Voreinstellung,
       `?ui=1` Notausgang, Beta-Knopf weg, live über `main`. Offen bleibt die ehrliche Liste, was V3 und dem neuen Menü
-      gegenüber V1 fehlt (z. B. „Ein Handy für alle“ im neuen Design, ux-schwaechen P5.4).
+      gegenüber V1 fehlt. „Ein Handy für alle“ läuft seit ux-schwaechen P5.4 (27.12.2026, Branch `ux-paket-3-5`) im neuen Design.
       **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
 - [!] **S3 Auswertung.** Reine Funktionen für die Werte aus `docs/statistiken.md` Kap. 3 (VPIP, PFR, Aggression, Showdown,
       ohne Showdown) und größter Pot, beste Serie, Comeback, All-in-König aus Kap. 4. 3-Bet und ATS rechnen, noch nicht zeigen.
@@ -209,6 +209,9 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 - [!] Datenschutztext, Impressum und Ziel für Feedback (E-Mail oder WhatsApp), Pflicht vor dem öffentlichen Start.
       **BLOCKIERT:** braucht dich: Bitte die Texte für Datenschutz und Impressum und ein Ziel für Feedback (E-Mail oder WhatsApp-Nummer) liefern, dann kommen sie unter Ich.
 - [x] Server-Befehle aus `docs/abgabe.md` ausführen. Erledigt am 27.12.2026: Tabelle `hands`, `game` hochgeladen, App über `main`.
+- [ ] UX Paket 3 bis 5 hochladen: `lobby` und `game` (Befehle in `docs/architektur.md` unter „Hochladen“), dann Branch
+      `ux-paket-3-5` nach `main`. Danach am Handy prüfen: Raise-Sperre, großer Call, Rebuy vormerken, Regeln im Spielmenü,
+      „Ein Handy für alle“, Link-Vorschau in WhatsApp.
 - [!] Mit echten Handys testen, automatisch geht das nicht: Ton am iPhone, 10 Minuten Standby, WLAN-Wechsel, QR-Scan.
       **BLOCKIERT:** braucht dich und echte Geräte; Testliste in `docs/abgabe.md`.
 - [!] Aus `docs/status.md` übernommen (UX-Runde 20.10.): Uhrzeit-Leiste bleibt online dunkel, Banner lang genug,
