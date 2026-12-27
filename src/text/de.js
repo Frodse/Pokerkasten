@@ -425,3 +425,69 @@ export const v2 = {
 
   yourRoles: (list) => `Du bist ${list}`,
 };
+
+// Version 3: „Ein Licht am Tisch“ (v3/konzept.md)
+const youOr = (name, me, you) => (name ? `${name} ${me}` : `Du ${you}`);
+export const v3 = {
+  hand: (n) => `Hand ${n}`,
+  blinds: (s, b) => `Blinds ${num(s)}/${num(b)}`,
+  pot: "Pot",
+  cards: (phase, shown) => `${phase}, ${shown} Karten offen`,
+  yourTurn: "Du bist dran",
+  isTurn: (name) => `${name} ist dran`,
+  nextUp: "Danach bist du dran.",
+  outThisHand: "Du bist diese Hand raus.",
+  doubleTap: "Doppeltipp = Check",
+  noCheck: (amt) => `Check geht nicht, ${num(amt)} zu callen.`,
+  raiseFirst: "Erst den Raise zurücknehmen.",
+  checkFree: "Check ist gratis.",
+  shortAllIn: "Raise geht nach dem kurzen All-in nicht.",
+  noRaise: "Raise ist gerade nicht möglich.",
+  yourChips: "Deine Chips",
+  leftOver: "Bleiben dir",
+  youBet: (amt) => `Du setzt ${num(amt)}`,
+  dealer: "Dealer",
+  youDealer: "Du bist Dealer",
+  stop: { min: "Min", halfPot: "½ Pot", pot: "Pot", pot2: "2× Pot", pot4: "4× Pot", bb3: "3 BB", bb5: "5 BB", allIn: "All-in" },
+  less: (amt) => `${num(amt)} weniger`,
+  more: (amt) => `${num(amt)} mehr`,
+  slider: "Einsatz schieben",
+  sliderRaise: (amt) => `Raise auf ${num(amt)}`,
+  sliderCall: (amt) => `Call ${num(amt)}`,
+  sliderCheck: "Check",
+  // Knöpfe; im Anfängermodus mit den Wörtern aus `beginner`
+  buttons: (noob) => ({
+    fold: noob ? beginner.fold : standard.fold,
+    check: noob ? beginner.check : standard.check,
+    call: noob ? "Mitgehen" : "Call",
+    raise: noob ? beginner.raise : standard.raise,
+    raiseTo: noob ? "Erhöhen auf" : "Raise auf",
+    bet: noob ? "Setzen" : "Bet",
+    allIn: noob ? "Alles rein" : "All-in",
+  }),
+  sure: "Wirklich?",
+  foldSure: "Trotzdem?",
+  folded: "Gefoldet",
+  undoFold: "Zurücknehmen",
+  // Marke am Sitz
+  tag: (kind, amt) => ({
+    fold: "Fold", check: "Check", call: `Call ${num(amt)}`, raise: `Raise ${num(amt)}`,
+    bet: `Bet ${num(amt)}`, allIn: `All-in ${num(amt)}`, blind: num(amt ?? 0),
+  })[kind],
+  // Zeile unter dem Pot; name = null heißt „du“
+  event: (kind, name, amt) => ({
+    deal: youOr(name, "gibt jedem 2 Karten", "gibst jedem 2 Karten"),
+    fold: youOr(name, "foldet", "foldest"),
+    check: youOr(name, "checkt", "checkst"),
+    call: youOr(name, `callt ${num(amt)}`, `callst ${num(amt)}`),
+    raise: youOr(name, `erhöht auf ${num(amt)}`, `erhöhst auf ${num(amt)}`),
+    bet: youOr(name, `setzt ${num(amt)}`, `setzt ${num(amt)}`),
+    allIn: youOr(name, "geht All-in", "gehst All-in"),
+  })[kind],
+  seatLabel: (name, chips, tag, dealer, turn) =>
+    [name, `${num(chips)} Chips`, tag, dealer && "Dealer", turn && "ist dran"].filter(Boolean).join(", "),
+  menuOpen: "Menü",
+  menuTitle: "Menü",
+  menu: { ranking: "Stand", players: "Spieler", settings: "Einstellungen", hands: "Karten-Info" },
+  backToTable: "Zurück zum Tisch",
+};

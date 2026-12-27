@@ -57,11 +57,11 @@ export const Badge = ({ children }) => <span className="badge">{children}</span>
 
 /* SeatChip (4.2a). `color` ist der Token-Name, z. B. "seat-red".
    Das Kartenzeichen hängt fest an der Farbe. */
-const SUIT_OF = {
+export const SUIT_OF = {
   "seat-red": "heart", "seat-blue": "spade", "seat-green": "club", "seat-yellow": "diamond", "seat-chalk": "star",
   "seat-purple": "diamond", "seat-orange": "spade", "seat-teal": "heart", "seat-pink": "club",
 };
-const SUIT_SHAPE = {
+export const SUIT_SHAPE = {
   heart: <path d="M12 21s-9-6-9-12.2C3 5.6 5.4 3.5 8.1 3.5c1.7 0 3.1.9 3.9 2.3.8-1.4 2.2-2.3 3.9-2.3 2.7 0 5.1 2.1 5.1 5.3C21 15 12 21 12 21z" />,
   spade: <path d="M12 2C9 6 3 9 3 14c0 3 2.5 5 5 5 1.6 0 2.8-.8 3.3-2-.3 2-1 3.6-2.3 5h6c-1.3-1.4-2-3-2.3-5 .5 1.2 1.7 2 3.3 2 2.5 0 5-2 5-5 0-5-6-8-9-12z" />,
   diamond: <path d="M12 2l8 10-8 10-8-10z" />,

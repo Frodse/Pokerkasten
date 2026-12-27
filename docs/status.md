@@ -1,8 +1,16 @@
 # Pokerkasten — Status
 
-Letzte Aktualisierung: 25.12.2026
+Letzte Aktualisierung: 27.12.2026
 
 ## Wo wir stehen
+- **Version 3, Schritt 1 (27.12.2026, Branch `v3`):** Spielbildschirm „Ein
+  Licht am Tisch“ für die Setzrunden am Online-Tisch nach `v3/konzept.md`.
+  Einschalten pro Handy mit `?ui=3` im Link, zurück über Menü →
+  Einstellungen → „Altes Design“. Ohne Server: `npm run dev` und
+  `/?preview=v3&players=5` (2 bis 9 Spieler, `me=…`, `bots=0`). Showdown und
+  Hand-Ende zeigen noch den bisherigen Bildschirm (Schritt 2), der Dealer-
+  Hinweis ist noch ein Banner (Schritt 3). Keine Regel- oder Serveränderung.
+  Online gegen den echten Server noch nicht getestet.
 - **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
   Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
   testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in

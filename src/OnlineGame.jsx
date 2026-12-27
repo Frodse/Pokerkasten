@@ -14,8 +14,9 @@ import {
   GameShell, TableHead, SeatTiles, SeatTile, tileState, ManageRow, RankingSlide, HandsSlide, LastAction, TableDock, HandEndTitle,
 } from "./ui/slides.jsx";
 import { ChipPile } from "./table/ChipStack.jsx";
-import { UI_V2 } from "./v2/flag.js";
+import { UI_V2, UI_V3 } from "./v2/flag.js";
 import Felt from "./v2/Felt.jsx";
+import Table3 from "./v3/Table.jsx";
 import { SettingsPanel, TryV2Button } from "./v2/Menu.jsx";
 
 /* Online-Tisch: Spielbildschirm. Jeder sieht denselben Tisch live, tippen
@@ -46,6 +47,8 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   const seated = !!mine && !mine.gone;
   const turn = players[cur];
   const myTurn = screen === "play" && seated && turn?.uid === meId;
+  // Version 3 (?ui=3, v3/konzept.md): nur in den Setzrunden und nur, wer mitspielt
+  const v3 = UI_V3 && screen === "play" && seated;
 
   const [pending, setPending] = useState(null); // Aktion, auf deren Antwort wir warten
   const busy = pending !== null;
@@ -497,9 +500,10 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
         })}
       </div>
       {errorBox}
-      {/* In Version 2 stehen Verlassen und Startseite unter „Einstellungen“ */}
-      {!UI_V2 && leaveAndHome}
-      {!UI_V2 && (
+      {/* In Version 2 und 3 stehen Verlassen und Startseite unter „Einstellungen“;
+          Version 3 nur, solange sie gezeigt wird (sonst gäbe es keinen Weg zurück) */}
+      {!UI_V2 && !v3 && leaveAndHome}
+      {!UI_V2 && !UI_V3 && (
         <>
           <Button className={`chipsToggle ${chipsOn ? "on" : ""}`} aria-pressed={chipsOn}
             onClick={() => { storeChips(!chipsOn); setChipsOn(!chipsOn); }}>{T.chipsToggle}</Button>
@@ -510,39 +514,47 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
     </>
   );
 
-  // Version 2 (?ui=2, design.md Kap. 16): während gesetzt wird, nur das grüne Feld
+  // Version 2 (?ui=2, design.md Kap. 16): während gesetzt wird, nur das grüne Feld.
+  // Version 3 (oben) bekommt dieselben Seiten im Menü.
   const v2 = UI_V2 && screen === "play";
+  const newUi = v2 || v3;
+  const newPanels = {
+    players: playersSlide,
+    ranking: <RankingSlide players={players} handNum={handNum} screen={screen} beerEvery={settings.beerEvery} settings={settings} />,
+    settings: (
+      <SettingsPanel>
+        {isAdmin && seated && (
+          <>
+            <Button disabled={busy} onClick={() => send({ action: "undo" })}><IconUndo />{T.undo}</Button>
+            {turn && (
+              <Button disabled={busy} onClick={() => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
+                {!clockRuns && <IconClock />}{clockRuns ? T.clockStop : T.clockStart(myTurn ? T.clockYou : turn.name)}
+              </Button>
+            )}
+          </>
+        )}
+        {leaveAndHome}
+      </SettingsPanel>
+    ),
+    hands: <HandsSlide />,
+  };
+  const newBanner = (offline || error) && <ErrorBanner>{offline ? T.offline : error}</ErrorBanner>;
 
   return (
     <>
       {v2 && (
         <Felt game={game} turn={turn} myTurn={myTurn} mine={mine} pot={pot} toCall={toCall} sb={sbNow}
           dealerId={players[dealer]?.id} blinds={game.blinds} onAct={act} busy={busy}
-          panels={{
-            players: playersSlide,
-            ranking: <RankingSlide players={players} handNum={handNum} screen={screen} beerEvery={settings.beerEvery} settings={settings} />,
-            settings: (
-              <SettingsPanel>
-                {isAdmin && seated && (
-                  <>
-                    <Button disabled={busy} onClick={() => send({ action: "undo" })}><IconUndo />{T.undo}</Button>
-                    {turn && (
-                      <Button disabled={busy} onClick={() => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
-                        {!clockRuns && <IconClock />}{clockRuns ? T.clockStop : T.clockStart(myTurn ? T.clockYou : turn.name)}
-                      </Button>
-                    )}
-                  </>
-                )}
-                {leaveAndHome}
-              </SettingsPanel>
-            ),
-            hands: <HandsSlide />,
-          }}
-          banner={(offline || error) && <ErrorBanner>{offline ? T.offline : error}</ErrorBanner>} />
+          panels={newPanels} banner={newBanner} />
+      )}
+      {v3 && (
+        <Table3 game={game} turn={turn} myTurn={myTurn} mine={mine} pot={pot} toCall={toCall} sb={sbNow}
+          dealerId={players[dealer]?.id} blinds={game.blinds} onAct={act} busy={busy} settings={settings}
+          panels={newPanels} banner={newBanner} />
       )}
       {/* 5.4 B: ich bin dran – Rahmen in meiner Farbe */}
-      {!v2 && myTurn && <SeatFrame color={turn.color} />}
-      {!v2 && <GameShell tab={tab} onTab={(t) => { setArmLeave(false); setTab(t); }} locked={raiseOpen}
+      {!newUi && myTurn && <SeatFrame color={turn.color} />}
+      {!newUi && <GameShell tab={tab} onTab={(t) => { setArmLeave(false); setTab(t); }} locked={raiseOpen}
         banner={offline && <ErrorBanner>{T.offline}</ErrorBanner>}
         slides={{
           players: playersSlide,
@@ -551,15 +563,15 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
           hands: <HandsSlide />,
         }} />}
 
-      {/* Version 2 zeigt Handstart und Runden als eigenen Banner im Feld */}
-      {!v2 && announce && (
+      {/* Version 2 und 3 zeigen Handstart und Runden als eigenen Banner */}
+      {!newUi && announce && (
         <div className="announce" onClick={() => setAnnounce(null)}>
           <h1>{announce.title}</h1>
           {/* Vor dem Flop gibt es nur die Handstart-Ansage: dort steht der Dealer (4.13) */}
           {announce.hint && <p>{phase === 0 && <SeatChip color={players[dealer]?.color} size={32} />}{announce.hint}</p>}
         </div>
       )}
-      {!v2 && <PhaseBanner banner={banner} />}
+      {!newUi && <PhaseBanner banner={banner} />}
       {inviteOpen && (
         <Sheet title={T.inviteTitle(session.code)} onClose={() => setInviteOpen(false)}>
           <InviteCard code={session.code} />
