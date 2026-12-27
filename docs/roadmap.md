@@ -99,7 +99,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       Undo, fehlende Einsätze.
 - [x] **D2 Kleine Effekte.** Einsätze, Blinds, Check-Klopfen, neue Karten, kleiner Sieg.
       *Fertig, wenn:* sie in `/?preview=v3` laufen, keine Aktion darauf wartet und „Weniger Bewegung“ sie abschaltet.
-- [ ] **D3 Ton.** Web Audio, Einstellung „nur ich“ (Standard), „ganzer Tisch“, „aus“ unter Ich und im Spielmenü. Auch für die
+- [x] **D3 Ton.** Web Audio, Einstellung „nur ich“ (Standard), „ganzer Tisch“, „aus“ unter Ich und im Spielmenü. Auch für die
       Tisch-Anzeige.
       *Fertig, wenn:* „nur ich“ nur eigene Aktionen, eigene Siege und den eigenen Zug spielt.
 - [ ] **D4 Große Momente.** Starker Pot, Riesenpot, großer Pot für andere, All-in, Serie. Nur bei „Laut“. In V3 ersetzen sie
