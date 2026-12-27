@@ -70,10 +70,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: „nur ich“ bleibt Standard. Ausnahme leise: All-in und Riesenpot. Kartenton beim Dealer.
       Wo: `src/fun/sound.js`, `src/fun/useFun.js:353`
       *Erledigt:* `soundLevel` mit leisem Weg (35 %): fremdes All-in und fremder Riesenpot laufen bei „nur ich“ leise mit, bei „aus“ nie. Der Kartenton spielt bei „nur ich“ auf dem Handy des Dealers. Am echten Handy nicht gehört.
-- [ ] **P2.7 Kleine Siege abstufen.** Mittel, S.
+- [x] **P2.7 Kleine Siege abstufen.** Mittel, S.
       Heute: 1,5 und 14 Big Blinds sehen gleich aus. Große Siege mit Side-Pot zählen als klein.
       Tun: 5 bis 20 Chips je nach Höhe, Konfetti erst ab 6 BB. Große Side-Pot-Siege nach eigenem Gewinn einstufen.
       Wo: `src/fun/useFun.js:239-250`
+      *Erledigt:* `winChips` (5 Chips bei 1 BB bis 20 ab 15 BB, je Gewinner nach seinem Betrag) und `confettiFor` (ab 6 BB echtem Plus). Der eigene Sieg wird nach dem eigenen Gewinn eingestuft, auch mit Side-Pot und mehreren Gewinnern. Test mit echtem Side-Pot aus dem Rechenkern.
 - [ ] **P2.8 Spannung vor der letzten Karte.** Mittel, M.
       Tun: beim All-in-Aufdecken Herzschlag alle 700 ms, letzte Karte mit Schlag und leichtem Wackeln wie im Prototyp.
 

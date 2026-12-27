@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAudioUnlock } from "../device.js";
 import { num } from "../text/de.js";
-import { createTracker, checkKey, winLevel, contestedPot, tableChips } from "./track.js";
+import { createTracker, checkKey, winLevel, contestedPot, tableChips, winChips, confettiFor } from "./track.js";
 import { createFx, prepare } from "./canvas.js";
 import { sound, useSoundSetting, vibrate } from "./sound.js";
 
@@ -31,7 +31,7 @@ import { sound, useSoundSetting, vibrate } from "./sound.js";
    test: { kind, key } nur aus der Vorschau, löst einen Effekt von Hand aus. */
 
 const FLY_D = 0.42;          // Flugzeit je Chip in s (mit Abstand 0,5–0,8 s)
-const WIN_CHIPS = [8, 12, 22, 34]; // Chips Pot → Gewinner: Ruhig, klein, stark, Riesenpot
+const WIN_CHIPS = [0, 0, 22, 34]; // Chips Pot → Gewinner bei großem Pot (stark, Riesenpot); klein: winChips
 const RING_MS = 420;
 const ALLIN_DELAY_MS = 260;
 const ALLIN_MS = 1350;
@@ -267,11 +267,14 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     const myWon = f.wins.find((w) => w.id === me.id)?.amt ?? 0;
     const iWon = myWon > 0;
     const cheer = f.net !== null && f.net > 0;
-    const lvl = isLoud ? winLevel(contestedPot(f), big, tableChips(g.players)) : 0;
+    const chipsAll = tableChips(g.players);
+    const lvl = isLoud ? winLevel(contestedPot(f), big, chipsAll) : 0;
+    // eigener Sieg nach dem eigenen Gewinn eingestuft, auch mit Side-Pots und mehreren Gewinnern (UX P2.7)
+    const myLvl = isLoud ? winLevel(myWon, big, chipsAll) : 0;
     const gain = f.gain ?? meP?.won ?? 0;      // was zur eigenen Rolle fließt (mit Rest bei Fold-Win)
     const end = f.end ?? meP?.chips ?? 0;
     const colors = f.colors.length ? f.colors : f.wins.map((w) => colorOfId(w.id));
-    if (lvl >= 2 && iWon && cheer && f.wins.length === 1) { bigWin(lvl, myWon, gain, end, colors); return; }
+    if (myLvl >= 2 && cheer) { bigWin(myLvl, myWon, gain, end, colors); return; }
 
     const token = ++seq.current;
     const finish = () => {
@@ -280,7 +283,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
         play("win", true, [1]);
         vibrate(60);
         const tray = q(".v3tray");
-        if (!red && tray && fx.current) {
+        if (!red && tray && fx.current && confettiFor(f.net, big)) {
           const at = point(tray);
           fx.current.burst(22, at.x, at.y - tray.getBoundingClientRect().height / 2, 0.8, g.players.map((p) => p.color));
         }
@@ -304,7 +307,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     f.wins.forEach((w) => {
       const to = anchor(w.id);
       const own = w.id === me.id;
-      const n = Math.ceil(WIN_CHIPS[lvl] / f.wins.length);
+      const n = lvl >= 2 ? Math.ceil(WIN_CHIPS[lvl] / f.wins.length) : winChips(w.amt, big);
       const done = () => { if (own) setStack(null); if (--open === 0) finish(); };
       if (!to) { done(); return; }
       fx.current.fly(from, to, colors, n, {

@@ -125,6 +125,15 @@ export function winLevel(total, bb, tableChips = 0) {
   const reach = (nBB, share) => (bb > 0 && total >= nBB * bb) || (tableChips > 0 && total >= share * tableChips);
   return reach(HUGE_BB, HUGE_SHARE) ? 3 : reach(STRONG_BB, STRONG_SHARE) ? 2 : 1;
 }
+/* Kleine Siege abgestuft (UX P2.7): 5 Chips ab 1 BB bis 20 Chips ab 15 BB
+   fliegen zum Gewinner, Konfetti erst ab 6 BB echtem Plus. */
+export const CONFETTI_BB = 6;
+export function winChips(amt, bb) {
+  if (!(bb > 0)) return 5;
+  const x = amt / bb;
+  return Math.max(5, Math.min(20, Math.round(5 + ((x - 1) * 15) / (STRONG_BB - 1))));
+}
+export const confettiFor = (net, bb) => net !== null && bb > 0 && net >= CONFETTI_BB * bb;
 // Alle Chips am Tisch (wer noch da ist), nach dem Hand-Ende samt Pot
 export const tableChips = (players) => players.filter((p) => !p.gone).reduce((sum, p) => sum + (p.chips ?? 0), 0);
 

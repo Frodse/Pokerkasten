@@ -3,7 +3,7 @@
 // Rechenkern.
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
-import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx, tableChips } from "../src/fun/track.js";
+import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx, tableChips, winChips, confettiFor } from "../src/fun/track.js";
 import { soundAllowed, soundLevel, SHARED_LEVEL } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
@@ -279,6 +279,34 @@ describe("Schritt 2: große Momente", () => {
     expect(winLevel(599, 400, 5000)).toBe(1);
     // früh am Abend gilt weiter die BB-Schwelle, wenn sie zuerst erreicht ist
     expect(winLevel(15 * 20, 20, 9000)).toBe(2);
+  });
+
+  it("Kleine Siege abgestuft: 5 bis 20 Chips, Konfetti ab 6 BB (UX P2.7)", () => {
+    expect(winChips(20, 20)).toBe(5);      // 1 BB
+    expect(winChips(30, 20)).toBe(6);      // 1,5 BB
+    expect(winChips(280, 20)).toBe(19);    // 14 BB
+    expect(winChips(300, 20)).toBe(20);
+    expect(winChips(5000, 20)).toBe(20);
+    expect(winChips(10, 20)).toBe(5);
+    expect(winChips(100, 0)).toBe(5);
+    expect(winChips(30, 20)).toBeLessThan(winChips(140, 20));
+    expect(confettiFor(119, 20)).toBe(false);
+    expect(confettiFor(120, 20)).toBe(true);
+    expect(confettiFor(null, 20)).toBe(false);
+  });
+
+  it("Großer Side-Pot-Sieg zählt nach eigenem Gewinn", () => {
+    // 0 hat 3.000 und gewinnt den Side-Pot gegen 1, 2 (kurz) gewinnt den kleinen Main-Pot
+    const g0 = table([3000, 3000, 100]);
+    let g = act(g0, "raise", 3000); // 0 all-in
+    g = act(g, "call");              // 1 callt alles
+    g = act(g, "call");              // 2 callt mit 100 all-in
+    while (g.screen === "deal") g = dealt(g, S);
+    const sd = g;
+    const [win] = deriveFun(sd, award(sd, [2], [0]), 0);
+    const mine = win.wins.find((w) => w.id === 0);
+    expect(win.wins.length).toBe(2);
+    expect(winLevel(mine.amt, 20)).toBe(3);
   });
 
   it("Chips am Tisch: nur wer noch da ist", () => {
