@@ -37,7 +37,7 @@ export default function FunMoment({ moment, numRef, onSkip }) {
   );
 }
 
-// Welle in der Farbe eines anderen Gewinners, über das dunkle Handy
+// Welle in der Farbe eines anderen Gewinners, über das dunkle Handy (hinter Sitzen und Pot)
 export function FunWave({ wave }) {
   if (!wave) return null;
   return (
@@ -45,3 +45,4 @@ export function FunWave({ wave }) {
       style={{ left: wave.x, top: wave.y, "--c": colorVar(wave.color), animationDuration: `${wave.ms}ms` }} />
   );
 }
+

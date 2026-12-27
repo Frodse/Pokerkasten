@@ -19,7 +19,7 @@ import { sound, useSoundSetting, vibrate } from "./sound.js";
      pot/stack: Zahl, die gerade statt der echten gezeigt wird (oder null)
      flip: { from, to, key } Kartenfelder, die sich gerade umdrehen
      moment: Vollfläche (siehe FunMoment.jsx) oder null; numRef: ihre Zahl
-     wave: { color, x, y, ms, key } Welle in der Farbe eines anderen Gewinners
+     wave: { color, x, y, ms, key, text } Welle in der Farbe eines anderen Gewinners, mit „Lea +1.600“
      alert: { color, text, key } All-in, auf das ich antworten muss: kurz im Pot-Bereich
      allInSeat: id des Sitzes, der danach pulsiert, bis ich gehandelt habe
      hold: Siegesanimation läuft, das Handy bleibt so lange dunkel
@@ -41,7 +41,7 @@ const PULSES = 6;             // … dann sechs Lichtpulse
 const PULSE_MS = 95;
 const COUNT_MS = { 2: 950, 3: 1700 };
 const AFTER_MS = { 2: 600, 3: 1100 };
-const WAVE_MS = { 2: 750, 3: 1100 };
+const WAVE_MS = 1250;         // fremder großer Sieg (UX P2.5): 350 ms füllen, 500 ms halten, 400 ms ausblenden
 const AHEAD_MS = 3000;        // eigener Einsatz vorgezogen: so lange wartet die Pot-Zahl auf den Server
 const TICK_MS = 35;           // Klick je Chip beim Ziehen: höchstens so oft
 const TICK_MAX = 8;           // … und höchstens so viele auf einmal
@@ -288,7 +288,10 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     if (lvl >= 2 && !iWon) {
       const top = f.wins.slice().sort((a, b) => b.amt - a.amt)[0];
       const at = anchor(top.id);
-      if (at && !red) setWave({ color: colorOfId(top.id), x: at.x, y: at.y, ms: WAVE_MS[lvl], key: token });
+      if (at && !red) {
+        setWave({ color: colorOfId(top.id), x: at.x, y: at.y, ms: WAVE_MS, key: token, text: live.current.text.waveWin(player(top.id)?.name ?? "", top.amt) });
+        wait(WAVE_MS, token).then((still) => { if (still) setWave(null); });
+      }
       play("thump", false, [0.4]);
     }
     const from = point(potEl());

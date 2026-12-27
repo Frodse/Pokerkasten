@@ -580,6 +580,7 @@ export const fun = {
   allInB: "IN",
   allInBy: (name, amt) => `${name ?? "Du"} setzt ${num(amt)}`,
   allInStamp: (amt) => `ALL-IN ${num(amt)}`,
+  waveWin: (name, amt) => `${name} +${num(amt)}`,
   huge: "Riesenpot",
   yours: "gehören dir",
   allOut: "Alle raus, alles deins",

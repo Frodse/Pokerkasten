@@ -61,10 +61,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: Riesenpot ab 50 BB oder 30 % aller Chips am Tisch, stark ab 15 BB oder 12 %.
       Wo: `src/fun/track.js` (`winLevel`)
       *Erledigt:* `winLevel(pot, bb, tableChips)`: was zuerst erreicht ist zählt. Chips am Tisch = alle, die noch da sind, nach dem Hand-Ende. Tests für späte Blinds und frühen Abend.
-- [ ] **P2.5 Fremde Siege sieht man kaum. [N]** Mittel, S.
+- [x] **P2.5 Fremde Siege sieht man kaum. [N]** Mittel, S.
       Heute: Die Farbwelle ist nach rund 0,3 s fast weg und mischt sich zu Braun oder Violett.
       Tun: in 350 ms deckend füllen, 500 ms halten, 400 ms ausblenden. Dazu groß „Lea +1.600“.
       Wo: `src/styles/fun.css` (`.funWave`)
+      *Erledigt:* Welle deckend, 350/500/400 ms. „Lea +1.600“ steht für diese Zeit groß an der Stelle der Statuszeile, danach kommt die Zeile zurück. Geprüft in 390 × 844 mit 5 und 360 × 640 mit 9 Spielern.
 - [ ] **P2.6 Gemeinsame Töne.** Mittel, S.
       Tun: „nur ich“ bleibt Standard. Ausnahme leise: All-in und Riesenpot. Kartenton beim Dealer.
       Wo: `src/fun/sound.js`, `src/fun/useFun.js:353`

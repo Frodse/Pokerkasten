@@ -546,8 +546,15 @@ export default function Table({
       <div className="v3fg">
         <div style={{ height: box.top + H * k, flex: "none" }} />
         <div className="v3big" role="status" aria-live="polite">
-          <div className={`t ${myTurn ? "mine" : big.length > 16 ? "long" : ""}`}>{big}</div>
-          <div className="s" key={hint?.key}>{sub}</div>
+          {/* UX P2.5: solange die Welle eines anderen Siegers läuft, steht hier groß „Lea +1.600“ */}
+          {fun.wave?.text && !myTurn ? (
+            <div className="t funWaveName v3num" key={fun.wave.key} style={{ animationDuration: `${fun.wave.ms}ms` }}>{fun.wave.text}</div>
+          ) : (
+            <>
+              <div className={`t ${myTurn ? "mine" : big.length > 16 ? "long" : ""}`}>{big}</div>
+              <div className="s" key={hint?.key}>{sub}</div>
+            </>
+          )}
         </div>
 
         <div className={`v3tray ${myTurn ? "acting" : ""} ${play ? "" : "result"}`}>

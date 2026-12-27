@@ -45,13 +45,32 @@
 .funMoment .slam { animation: funSlam .38s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes funSlam { from { transform: scale(3.4) rotate(-6deg); opacity: 0; } }
 
-/* Welle in der Farbe eines anderen Gewinners, hinter Sitzen und Pot */
+/* Welle in der Farbe eines anderen Gewinners, hinter Sitzen und Pot (UX P2.5):
+   deckend, damit sie sich nicht mit dem Filz zu Braun mischt.
+   350 ms füllen, 500 ms halten, 400 ms ausblenden (Dauer aus useFun, 1.250 ms) */
 .v3 .funWave {
   position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
   background: var(--c); opacity: 0; pointer-events: none;
-  animation: funWave 750ms cubic-bezier(.2, .7, .3, 1) forwards;
+  animation: funWave 1250ms linear forwards;
 }
-@keyframes funWave { from { transform: scale(1); opacity: .75; } to { transform: scale(110); opacity: 0; } }
+@keyframes funWave {
+  0% { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
+  28% { transform: scale(110); opacity: 1; }
+  68% { transform: scale(110); opacity: 1; }
+  100% { transform: scale(110); opacity: 0; }
+}
+.v3big .t.funWaveName {
+  color: #17130F; font-size: min(15vw, 64px); line-height: 1.1; letter-spacing: -.04em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  animation: funWaveName 1250ms linear forwards;
+}
+@keyframes funWaveName {
+  0% { transform: scale(.6); opacity: 0; }
+  20% { transform: scale(1.06); opacity: 1; }
+  28% { transform: scale(1); }
+  68% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 /* All-in, auf das ich antworten muss (UX P2.2): Pot-Bereich 450 ms in der
    Farbe des Gegners mit Stempel, dann ausblenden; die Knöpfe bleiben frei */
@@ -83,6 +102,7 @@
 @media (prefers-reduced-motion: reduce) {
   .funMoment .slam, .funMoment .pulse { animation: none; }
   .v3 .funWave { display: none; }
+  .v3big .t.funWaveName { animation: none; }
   .v3center .funAlert span { animation: none; }
   .v3seat.funAllIn .disc::after { animation: none; }
 }
