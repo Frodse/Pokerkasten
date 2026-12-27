@@ -102,7 +102,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **D3 Ton.** Web Audio, Einstellung „nur ich“ (Standard), „ganzer Tisch“, „aus“ unter Ich und im Spielmenü. Auch für die
       Tisch-Anzeige.
       *Fertig, wenn:* „nur ich“ nur eigene Aktionen, eigene Siege und den eigenen Zug spielt.
-- [ ] **D4 Große Momente.** Starker Pot, Riesenpot, großer Pot für andere, All-in, Serie. Nur bei „Laut“. In V3 ersetzen sie
+- [x] **D4 Große Momente.** Starker Pot, Riesenpot, großer Pot für andere, All-in, Serie. Nur bei „Laut“. In V3 ersetzen sie
       `Confetti` und `MomentOverlay`, V1 und V2 behalten beide. Testknöpfe nur beim Entwickeln.
       *Fertig, wenn:* alles per Tipp überspringbar ist, beim eigenen Zug sofort verschwindet und nur echter Gewinn gefeiert wird.
       Bildrate mit gedrosselter CPU notieren.
