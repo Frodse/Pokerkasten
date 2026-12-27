@@ -47,7 +47,8 @@ Letzte Aktualisierung: 27.12.2026
   Punkt 1). Punkt 5 erledigt: Sitzfarbe Kreide heißt jetzt Hellgrün
   (`#A9D13F`, Token-Name `seat-chalk` bleibt, SeatChip ohne Rand-Sonderfall;
   design.md 4.2), nur App. Schritt 3 damit komplett.
-  **Erst App, dann `game` neu hochladen.**
+  App und `game` hochgeladen am 27.12.2026. Gilt für Tische, die danach
+  gestartet werden. Online gegen den echten Server noch nicht getestet.
 - **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
   Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
   testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in

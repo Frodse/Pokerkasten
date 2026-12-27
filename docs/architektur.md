@@ -169,7 +169,7 @@ Function `game` vor jedem Zug (16.10.2026).
   Hochgeladen am 20.10.2026.
   25.12.2026: neues Anzeige-Feld `blinds` ({sb, bb} als Spieler-id) für die
   Marken in Version 2. Ohne neues Hochladen zeigt V2 online nur den Dealer.
-  Noch nicht hochgeladen.
+  Hochgeladen am 27.12.2026 (mit Schritt 3).
   27.12.2026: Regel M8 (kein Raise, wenn alle Gegner all-in sind) in
   `canRaise`/`validateAction`. Ohne neues Hochladen lässt der Server online
   das Erhöhen noch zu, die neuen Oberflächen bieten es nicht mehr an.
@@ -185,7 +185,7 @@ Function `game` vor jedem Zug (16.10.2026).
   (spielregeln.md DL8). Kein neues Feld, nutzt `deal` mit `runout: true`
   und die Aktion `dealt`. Ohne neues Hochladen geht es online weiter direkt
   in den Showdown mit Runout-Hinweis.
-  Noch nicht hochgeladen.
+  Hochgeladen am 27.12.2026 (App zuerst, dann `game`).
   27.12.2026: Sitzfarbe `seat-chalk` ist jetzt Hellgrün (design.md 4.2).
   Nur App, kein Server: Der Name bleibt, `_shared/seats.js` unverändert.
 - Version 2 (Beta, design.md Kap. 16) braucht sonst keine Server-Änderung:
