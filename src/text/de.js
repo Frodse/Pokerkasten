@@ -755,6 +755,12 @@ export const menue = {
   // Sieger und Abrechnung (Bilder 12, 13)
   winsEvening: (name) => `${name} gewinnt den Abend`,
   fromTo: (buyIn, final) => `Aus ${num(buyIn)} Chips wurden ${num(final)}.`,
+  // UX P4.6: Titel des Abends
+  eveningTitle: {
+    second: (v) => ["Knapp dahinter", `+${num(v)}`],
+    buyIn: (v) => ["Am meisten eingekauft", `${num(v)} Chips`],
+    giver: (v) => ["Hat am meisten verteilt", `−${num(-v)}`],
+  },
   share: "Teilen",
   shared: "Bild geteilt",
   saved: "Bild gespeichert",

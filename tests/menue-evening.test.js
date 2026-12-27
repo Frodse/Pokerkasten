@@ -43,3 +43,20 @@ describe("Abend-Ende: Sieger und Abrechnung", () => {
     expect(transferKey(s.transfers[0])).toBe("1>0:500");
   });
 });
+
+import { eveningTitles } from "../src/menue/evening.js";
+describe("UX P4.6: Titel des Abends", () => {
+  const row = (id, name, buyIn, final) => ({ id, name, buyIn, final, result: final - buyIn, color: "seat-red" });
+  it("Zweiter mit Plus, meister Einkauf, meistes Minus, jeder nur einmal", () => {
+    const rows = [row(0, "Mia", 1000, 2000), row(1, "Lea", 1000, 1400), row(2, "Tom", 3000, 2500), row(3, "Ben", 1000, 100)];
+    expect(eveningTitles(rows, { startChips: 1000 }).map((t) => [t.key, t.name])).toEqual([["second", "Lea"], ["buyIn", "Tom"], ["giver", "Ben"]]);
+  });
+  it("ohne Rebuy und ohne zweites Plus nur, was stimmt", () => {
+    const rows = [row(0, "Mia", 1000, 1500), row(1, "Lea", 1000, 500)];
+    expect(eveningTitles(rows, { startChips: 1000 }).map((t) => t.key)).toEqual(["giver"]);
+  });
+  it("der Sieger bekommt keinen weiteren Titel", () => {
+    const rows = [row(0, "Mia", 3000, 5000), row(1, "Lea", 1000, 0)];
+    expect(eveningTitles(rows, { startChips: 1000 }).map((t) => t.name)).toEqual(["Lea"]);
+  });
+});

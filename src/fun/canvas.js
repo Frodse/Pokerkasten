@@ -34,6 +34,19 @@ function sprite(name) {
   return (sprites[name] = k);
 }
 
+// UX P4.5: unscharfe Fassung für Chips ganz vorn (klein zeichnen, groß aufziehen = weich)
+const blurred = {};
+function blurSprite(name) {
+  if (blurred[name]) return blurred[name];
+  const small = document.createElement("canvas"), k = document.createElement("canvas");
+  small.width = small.height = 18; k.width = k.height = 96;
+  small.getContext("2d").drawImage(sprite(name), 0, 0, 18, 18);
+  const x = k.getContext("2d");
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.drawImage(small, 0, 0, 96, 96);
+  return (blurred[name] = k);
+}
+
 // Stern für das All-in (Pfad aus dem Prototyp, 24×24)
 const STAR_D = "M12 2l2.6 6.6 6.9.6-5.3 4.5 1.7 6.9L12 16.8l-5.9 3.8 1.7-6.9-5.3-4.5 6.9-.6z";
 let STAR = null;
@@ -58,14 +71,14 @@ export function createFx(canvas) {
   size();
 
   // Chip, von der Seite gekippt (flip) mit sichtbarem Rand
-  function chip(x, y, r, rot, flip, name) {
+  function chip(x, y, r, rot, flip, name, soft = false) {
     const k = Math.cos(flip), a = Math.max(0.12, Math.abs(k)), th = r * 0.26 * Math.sqrt(1 - Math.min(1, k * k));
     cx.save(); cx.translate(x, y); cx.rotate(rot);
     if (th > 0.6) {
       cx.fillStyle = colorOf(name); cx.beginPath(); cx.ellipse(0, th, r, r * a, 0, 0, 7); cx.fill();
       cx.fillStyle = "rgba(23,19,15,.42)"; cx.fill(); cx.fillRect(-r, 0, 2 * r, th * 0.5);
     }
-    cx.scale(1, a); cx.drawImage(sprite(name), -r, -r, 2 * r, 2 * r);
+    cx.scale(1, a); cx.drawImage(soft ? blurSprite(name) : sprite(name), -r, -r, 2 * r, 2 * r);
     cx.restore();
   }
 
@@ -83,6 +96,12 @@ export function createFx(canvas) {
         chip(x, y, p.s, p.r + u * 2, p.f + u * p.vf, p.c);
         if (u >= 1) { p.end?.(); return false; }
         return true;
+      }
+      if (p.k === "near") {
+        // UX P4.5: großer, unscharfer Chip ganz vorn, fällt durch und verschwindet unten
+        p.vy += 1100 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.f += p.vf * dt; p.r += p.vr * dt;
+        chip(p.x, p.y, p.s, p.r, p.f, p.c, true);
+        return p.y < H + p.s * 2;
       }
       if (p.k === "rain") {
         // Chipregen: fällt, prallt ab, bleibt am Boden liegen und stapelt sich
@@ -158,13 +177,22 @@ export function createFx(canvas) {
   function rain(n, colors, { stack = false, bounce } = {}) {
     n = Math.min(n, room());
     const floor = H - 8;
+    // UX P4.5: ein Drittel fällt groß und unscharf ganz vorn vorbei (wird zuletzt gezeichnet)
+    const near = Math.floor(n / 3);
+    n -= near;
     for (let i = 0; i < n; i++) {
       P.push({
         k: "rain", t: -i * 0.018 - rnd(0, 0.12), x: rnd(20, W - 20), y: -30, vx: rnd(-60, 60), vy: rnd(100, 420),
         f: rnd(0, 6), vf: rnd(5, 13), r: rnd(0, 6), vr: rnd(-3, 3), s: rnd(13, 17), c: any(colors), floor, stack, bounce,
       });
     }
-    if (n) kick();
+    for (let i = 0; i < near; i++) {
+      P.push({
+        k: "near", t: -i * 0.05 - rnd(0, 0.2), x: rnd(0, W), y: -80, vx: rnd(-40, 40), vy: rnd(250, 520),
+        f: rnd(0, 6), vf: rnd(3, 7), r: rnd(0, 6), vr: rnd(-2, 2), s: rnd(34, 50), c: any(colors),
+      });
+    }
+    if (n + near) kick();
   }
 
   // Liegender Regen fließt zu b (eigene Rolle); hit(Anteil) je Treffer

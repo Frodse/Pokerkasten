@@ -360,3 +360,19 @@
 .mnpreview .frame .mn { position: absolute; }
 .mnpreview .nav { display: flex; flex-wrap: wrap; gap: 6px; }
 .mnpreview .nav a { color: #F3EBDD; font-size: 14px; }
+
+/* UX P4.6: Siegerbild. Der Stapel wächst in 1,2 s Chip für Chip, danach die Titel des Abends */
+.mnwinroll.growIn { animation: mngrow 1.2s steps(28, end) backwards; }
+@keyframes mngrow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.mntitles { width: 100%; max-width: 360px; display: grid; gap: 8px; }
+.mntitles .item {
+  display: grid; grid-template-columns: 26px 1fr auto; grid-template-rows: auto auto; column-gap: 10px; align-items: center;
+  padding: 8px 14px; border-radius: 16px; background: rgba(23, 19, 15, .12); text-align: left;
+  animation: mntitle .35s cubic-bezier(.25, 1, .5, 1) backwards;
+}
+.mntitles .item .mnd, .mntitles .item > :first-child { grid-row: 1 / 3; }
+.mntitles .l { font-size: 14px; font-weight: 600; line-height: 18px; opacity: .8; }
+.mntitles .n { grid-column: 2; font-size: 18px; font-weight: 700; line-height: 22px; }
+.mntitles .v { grid-column: 3; grid-row: 1 / 3; font-size: 20px; }
+@keyframes mntitle { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mnwinroll.growIn, .mntitles .item { animation: none; } }

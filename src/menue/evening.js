@@ -33,3 +33,23 @@ export function myLine(summary) {
 
 // Schlüssel einer Zahlung zum Abhaken (bleibt gleich, solange der Abend gleich ist)
 export const transferKey = (t) => `${t.fromId}>${t.toId}:${t.cents}`;
+
+/* UX P4.6: zwei bis drei Titel des Abends fürs Siegerbild, nur aus dem Endstand
+   (keine erfundenen Zahlen). Jede Person höchstens einmal, der Sieger steht
+   schon groß da. → [{ key, id, name, color, value }] */
+export function eveningTitles(rows, settings) {
+  const used = new Set(rows[0] ? [rows[0].id] : []);
+  const out = [];
+  const take = (key, r, value) => {
+    if (!r || used.has(r.id) || out.length >= 3) return;
+    used.add(r.id);
+    out.push({ key, id: r.id, name: r.name, color: r.color, value });
+  };
+  const second = rows[1];
+  if (second && second.result > 0) take("second", second, second.result);
+  const buyer = rows.slice().sort((a, b) => b.buyIn - a.buyIn)[0];
+  if (buyer && buyer.buyIn > settings.startChips) take("buyIn", buyer, buyer.buyIn);
+  const giver = rows[rows.length - 1];
+  if (giver && giver.result < 0) take("giver", giver, giver.result);
+  return out;
+}

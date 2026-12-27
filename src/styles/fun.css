@@ -31,6 +31,16 @@
 .funMoment.win { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 74%, #fff), var(--c) 75%); }
 .funMoment.allIn { background: var(--c); }
 .funMoment.dark { background: #0B0908; }
+/* UX P4.5: Tiefe. Filzkorn und dunkler Rand auf der Fläche; Zahl und Text liegen
+   in einer eigenen Ebene über dem Canvas, damit keine Chips über der Zahl liegen */
+.funMoment.win::after, .funMoment.allIn::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: url(/v3/felt-grain.png) 0 0 / 256px 256px;
+  box-shadow: inset 0 0 min(30vw, 140px) rgba(11, 9, 8, .55);
+}
+.v3 .funMoment.top { z-index: 6; background: none; pointer-events: none; }
+.v3 .funMoment.top::after { content: none; }
+.funMoment.top .n, .funMoment.top .w, .funMoment.top .word { text-shadow: 0 4px 18px rgba(11, 9, 8, .28); }
 .funMoment .pulse { position: absolute; inset: 0; background: #0B0908; animation: funPulse 90ms linear; }
 @keyframes funPulse { from { background: var(--c); } }
 .funMoment .inner { position: relative; }

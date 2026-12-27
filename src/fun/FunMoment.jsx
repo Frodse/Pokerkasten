@@ -16,9 +16,14 @@ export default function FunMoment({ moment, numRef, onSkip }) {
   }, [moment?.kind, moment?.key]);
   if (!moment) return null;
   const style = { "--c": colorVar(moment.color) };
+  // UX P4.5: zwei Ebenen. Unten Fläche mit Filzkorn und dunklem Rand (fängt den Tipp),
+  // darüber fallen die Chips (Canvas), ganz oben stehen Zahl und Text.
   return (
-    <div className={`funMoment ${moment.kind}`} style={style} onPointerDown={onSkip} role="status" aria-live="polite">
+    <>
+    <div className={`funMoment ${moment.kind}`} style={style} onPointerDown={onSkip}>
       {moment.kind === "dark" && moment.pulse && <div className="pulse" key={moment.pulse} />}
+    </div>
+    <div className={`funMoment ${moment.kind} top`} style={style} role="status" aria-live="polite">
       {moment.kind === "win" && (
         <div className="inner">
           {moment.word && <div className="word v3num slam">{moment.word}</div>}
@@ -34,6 +39,7 @@ export default function FunMoment({ moment, numRef, onSkip }) {
       )}
       {moment.skip && <div className="skip">{T.skip}</div>}
     </div>
+    </>
   );
 }
 

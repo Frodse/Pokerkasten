@@ -40,7 +40,8 @@ const FOLD_UNDO_MS = 2200;   // so lange lässt sich ein Fold zurücknehmen
 const HINT_MS = 2200;
 const FLY_MS = 300;          // Chips fliegen, dann geht die Aktion raus
 const REPEAT_MS = 20000;     // Vibration und Ton einmal wiederholen
-const BANNER_MS = 3000;      // Runden-Banner (wie V2)
+const BANNER_MS = 1500;      // Runden-Banner, eine Zeile (UX P4.1)
+const DENSE_K = 0.75;        // UX P3.8: darunter enger gestapelte Sitze, damit die Mindestschrift passt
 const COMPACT_H = 740;       // darunter: kleinerer Kasten unten
 const TRAY_H = { full: 296, compact: 232 }; // Kasten am eigenen Zug, ohne Rand unten
 const BIG_H = { full: 96, compact: 76 };    // Platz für den großen Text
@@ -464,6 +465,14 @@ export default function Table({
   const shares = end ? known?.shares ?? [] : potShares(players);
   const potShown = fun.pot ?? (show ? curPot?.amt ?? 0 : end ? outcome.total : pot);
   const gripLeft = `clamp(0px, calc(${(frac * 100).toFixed(2)}% - 20px), calc(100% - 40px))`;
+  // UX P4.2: außerhalb des eigenen Zugs ist die Rolle so lang wie mein Stack im Vergleich
+  // zum größten Stack am Tisch; was ich gerade gewonnen habe, steht hinten hell dran
+  const rollStack = !myTurn;
+  const maxStack = Math.max(1, ...players.filter((p) => !p.gone).map((p) => p.chips));
+  const myStack = fun.stack ?? mine.chips;
+  const rollCount = !rollStack ? CHIPS : myStack > 0 ? Math.max(1, Math.round((CHIPS * myStack) / maxStack)) : 0;
+  const wonNow = end ? outcome.won[mine.id] ?? 0 : 0;
+  const rollWon = wonNow > 0 ? Math.min(rollCount, Math.max(1, Math.round((CHIPS * wonNow) / maxStack))) : 0;
 
   return (
     <div ref={root} className={`v3 ${lit ? "lit" : ""} ${compact ? "compact" : ""}`}
@@ -496,7 +505,7 @@ export default function Table({
         )}
       </div>
 
-      <div className="v3stage" style={stage}>
+      <div className={`v3stage ${k < DENSE_K ? "dense" : ""}`} style={stage}>
         {seats.map(({ p, idx, x, y }) => {
           const isTurn = play && idx === turnIdx; // beim Aufdecken nur der Lichtkreis am Dealer
           const isDealer = p.id === dealerId;
@@ -566,10 +575,18 @@ export default function Table({
           </div>
           <div className="potLbl">{show ? T.potName(potLabel) : end ? T.inPot : T.pot}</div>
           <div className={`pot v3num ${potShown > 9999 ? "long" : ""}`}>{num(potShown)}</div>
+          {/* UX P4.7: je Person ein Abschnitt mit Lücke und Kartenzeichen, nicht nur Farbe */}
           <div className="roll" aria-hidden="true">
-            {shares.flatMap((s) => Array.from({ length: s.count }, (_, i) => (
-              <Edge key={`${s.id}:${i}`} c={colorVar(s.color)} st={stripeOf(s.color)} o={(i * 7 + s.id * 5) % 26} />
-            )))}
+            {shares.map((s) => (
+              <span key={s.id} className="seg">
+                <span className="edges">
+                  {Array.from({ length: s.count }, (_, i) => (
+                    <Edge key={i} c={colorVar(s.color)} st={stripeOf(s.color)} o={(i * 7 + s.id * 5) % 26} />
+                  ))}
+                </span>
+                <svg width="12" height="12" viewBox="0 0 24 24">{SUIT_SHAPE[SUIT_OF[s.color]]}</svg>
+              </span>
+            ))}
           </div>
           {myTurn && clockMs !== null ? (
             <div className="event secs v3num" aria-hidden="true">{T.clockSecs(Math.ceil(clockMs / 1000))}</div>
@@ -607,7 +624,7 @@ export default function Table({
             </div>
           </div>
 
-          <div className={`v3roll ${(mine.folded && !end) || mine.out ? "off" : ""}`}>
+          <div className={`v3roll ${(mine.folded && !end) || mine.out ? "off" : ""} ${rollStack ? "stack" : ""}`}>
             {myTurn && (
               <input type="range" min={game.curBet} max={range.max} step={sb} value={to ?? game.curBet}
                 onChange={onRange} disabled={!ready || !can} aria-label={T.slider}
@@ -615,9 +632,10 @@ export default function Table({
             )}
             <div className={`chips ${can && ready ? "grab" : ""}`}
               onPointerDown={rollDown} onPointerMove={rollMove} onPointerUp={rollUp} onPointerCancel={rollUp}>
-              {Array.from({ length: CHIPS }, (_, i) => (
+              {Array.from({ length: rollCount }, (_, i) => (
                 <Edge key={i} c="var(--seat)" st="var(--stripe)" o={(i * 23) % 66}
-                  className={i < lifted ? (flying ? "up fly" : "up") : ""} />
+                  className={`${i < lifted ? (flying ? "up fly" : "up") : ""} ${i >= rollCount - rollWon ? "won" : ""}`}
+                  style={rollWon && i >= rollCount - rollWon ? { animationDelay: `${(i - (rollCount - rollWon)) * 40}ms` } : undefined} />
               ))}
               {can && ready && (
                 <span className="grip" style={{ left: gripLeft }} aria-hidden="true">
@@ -765,10 +783,10 @@ export default function Table({
       <canvas ref={fun.canvasRef} className="funFx" aria-hidden="true" />
       {banner}
       {banner2 && (
-        <div className="v3banner" key={banner2.key} role="status" aria-live="polite">
-          <div className="t">{banner2.title}</div>
-          {banner2.hint && <div className="h">{banner2.hint}</div>}
-          {mine.id === dealerId && <div className="me">{T.youDealer}</div>}
+        // UX P4.1: eine Zeile, verdeckt keine Gegner und Blinds; Blinds stehen links oben, der Dealer am Sitz
+        <div className="v3banner" key={banner2.key} role="status" aria-live="polite" aria-label={[banner2.title, banner2.hint].filter(Boolean).join(". ")}>
+          <span className="t">{banner2.title}</span>
+          {mine.id === dealerId && <span className="me">{T.youDealer}</span>}
         </div>
       )}
 

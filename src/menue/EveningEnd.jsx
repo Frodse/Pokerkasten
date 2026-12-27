@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { menue as T } from "../text/de.js";
 import { euro } from "../Results.jsx";
 import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon } from "./ui.jsx";
-import { eveningSummary, myLine, transferKey } from "./evening.js";
+import { eveningSummary, myLine, transferKey, eveningTitles } from "./evening.js";
 import { winnerImage, shareImage } from "./shareImage.js";
 import { eveningRecord, saveEvening, setPaid, loadEvenings } from "./evenings.js";
 import { loadProfile } from "./profile.js";
@@ -30,6 +30,7 @@ export default function EveningEnd({
     if (eveningId) setPaid(eveningId, key, done);
   };
   const { winner } = summary;
+  const honors = useMemo(() => eveningTitles(summary.rows, settings), [summary]);
   if (!winner) return null;
 
   if (step === "winner") {
@@ -44,8 +45,24 @@ export default function EveningEnd({
         <Felt className="center" style={{ gap: 20 }}>
           <Disc color={winner.color} dark size={116} className="mnin" />
           <div className="mnd" style={{ fontSize: 52, lineHeight: 0.98, letterSpacing: -2, textWrap: "balance" }}>{title}</div>
-          <ChipRoll total={28} color={winner.color} height={56} track={false} className="mnwinroll" />
+          {/* UX P4.6: der Stapel wächst in 1,2 s, darunter die Titel des Abends */}
+          <ChipRoll total={28} color={winner.color} height={56} track={false} className="mnwinroll growIn" />
           <div style={{ fontSize: 19, lineHeight: "26px", fontWeight: 700 }}>{sub}</div>
+          {honors.length > 0 && (
+            <div className="mntitles">
+              {honors.map((t, i) => {
+                const [label, value] = T.eveningTitle[t.key](t.value);
+                return (
+                  <div key={t.key} className="item" style={{ animationDelay: `${1200 + i * 160}ms` }}>
+                    <Disc color={t.color} size={26} />
+                    <span className="l">{label}</span>
+                    <span className="n">{t.name}</span>
+                    <span className="mnnum v">{value}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Felt>
         <Box>
           <div className="mnbtns">
