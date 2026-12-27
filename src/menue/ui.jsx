@@ -28,7 +28,7 @@ export function Screen({ seat, lit, offline, className = "", children }) {
 export const Felt = ({ className = "", style, children }) => <div className={`mnfelt ${className}`} style={style}>{children}</div>;
 
 // Unterer dunkler Kasten
-export const Box = ({ className = "", children }) => <div className={`mnbox ${className}`}>{children}</div>;
+export const Box = ({ className = "", style, children }) => <div className={`mnbox ${className}`} style={style}>{children}</div>;
 
 export const Mark = ({ lit }) => (
   <div className="mnmark"><Cap mono={lit} /><span>{common.appName}</span></div>

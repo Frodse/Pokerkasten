@@ -6,7 +6,7 @@ import JoinCode from "./JoinCode.jsx";
 import LocalLobby from "./LocalLobby.jsx";
 import GameMenu from "./GameMenu.jsx";
 import EveningEnd from "./EveningEnd.jsx";
-import EveningsTab, { StoredEvening } from "./EveningsTab.jsx";
+import EveningsTab, { StoredEvening, GroupTab } from "./EveningsTab.jsx";
 import { eveningRecord } from "./evenings.js";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
@@ -105,7 +105,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney", "eveningsFull", "eveningOpen"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney", "eveningsFull", "eveningOpen", "group1", "group5", "groupFull"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -239,5 +239,14 @@ export default function Preview() {
   if (scene.startsWith("menu")) return <MenuScene scene={scene} />;
   if (["winner", "settle", "settleNoMoney"].includes(scene)) return <EndScene scene={scene} />;
   if (scene === "eveningsFull" || scene === "eveningOpen") return <EveningsScene scene={scene} />;
+  if (scene.startsWith("group") && scene !== "group") {
+    const list = previewEvenings().slice(0, scene === "group1" ? 1 : scene === "group5" ? 5 : 7);
+    return (
+      <Screen seat="seat-red">
+        <GroupTab evenings={list} canOpen onPlay={() => {}} onOpen={() => {}} />
+        <Tabs tab="group" onTab={() => {}} color="seat-red" />
+      </Screen>
+    );
+  }
   return <Scenes scene={scene} />;
 }

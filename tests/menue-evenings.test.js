@@ -94,3 +94,44 @@ describe("Tab Abende: Übersicht", () => {
     expect(m.partners[0]).toEqual({ dir: "to", name: "Mia" });
   });
 });
+
+import { groupOverview, tableRules } from "../src/menue/evenings.js";
+import { cleanSettings } from "../supabase/functions/_shared/settings.js";
+import { vi } from "vitest";
+vi.mock("../supabase/functions/_shared/server.js", () => ({ UserError: class UserError extends Error {} }));
+
+describe("Tab Runde aus den Abenden", () => {
+  const night = (id, chips, settings = money, names = ["Lea", "Mia", "Tom", "Ben"]) =>
+    rec(id, chips.map((c, i) => P(i, names[i], c, { color: ["seat-red", "seat-green", "seat-yellow", "seat-chalk"][i] })), settings, `2026-11-0${id}T20:00:00Z`);
+  it("0 Abende: keine Runde", () => {
+    expect(groupOverview([])).toBe(null);
+  });
+  it("1 Abend: alle vom Abend, ein Sieger, Regeln des Abends", () => {
+    const g = groupOverview([night("1", [1500, 1100, 900, 500])]);
+    expect(g.count).toBe(1);
+    expect(g.people.map((p) => [p.name, p.wins])).toEqual([["Lea", 1], ["Mia", 0], ["Tom", 0], ["Ben", 0]]);
+    expect(g.rules).toMatchObject({ money: true, buyInEuro: 10, sb: 10 });
+  });
+  it("5 Abende: häufigste Mitspieler, höchstens fünf, du immer dabei, übliche Regeln", () => {
+    const cheap = { ...money, buyInEuro: 5 };
+    const list = [
+      night("1", [500, 1500, 1000, 1000]),
+      night("2", [600, 1400, 1000, 1000]),
+      night("3", [1600, 400, 1000, 1000], cheap),
+      night("4", [700, 900, 2000, 400], money, ["Lea", "Mia", "Ida", "Ben"]),
+      night("5", [800, 900, 1000, 1300], money, ["Lea", "Emil", "Paul", "Jo"]),
+    ];
+    const g = groupOverview(list);
+    expect(g.count).toBe(5);
+    expect(g.people).toHaveLength(5);
+    expect(g.people.some((p) => p.me && p.name === "Lea")).toBe(true);
+    expect(g.people[0]).toMatchObject({ name: "Mia", wins: 2 });
+    expect(g.people.map((p) => p.name)).toEqual(expect.arrayContaining(["Lea", "Mia", "Tom", "Ben"]));
+    expect(g.rules.buyInEuro).toBe(10);
+  });
+  it("„Mit der Runde spielen“: Regeln besteht die Prüfung des Servers", () => {
+    for (const r of [{ money: true, buyInEuro: 10, startChips: 1000, sb: 10, blindUp: 8, beerEvery: 3 }, { money: false, buyInEuro: 0, startChips: 1000, sb: 25, blindUp: 0, beerEvery: 0 }]) {
+      expect(() => cleanSettings(tableRules(r))).not.toThrow();
+    }
+  });
+});

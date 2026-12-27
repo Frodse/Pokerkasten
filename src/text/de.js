@@ -780,4 +780,12 @@ export const menue = {
   wipe: "Meine Daten löschen",
   wipeHint: "Name, Einstellungen und alle Abende auf diesem Handy.",
   wipeSeatHint: "Du sitzt noch an einem Tisch. Der Platz geht auf diesem Handy verloren.",
+  // Runde (Bild 15, ohne Einladen)
+  yourGroup: "Deine Runde",
+  playedTogether: (n) => (n === 1 ? "1 Abend zusammen gespielt" : `${n} Abende zusammen gespielt`),
+  wonEvenings: "Gewonnene Abende",
+  usually: "Ihr spielt meist",
+  usualRules: (r) => `${r.money ? `${r.buyInEuro.toLocaleString("de-DE")} €` : "Ohne Geld"}, Blinds ${num(r.sb)}/${num(r.sb * 2)}`,
+  playWithGroup: "Mit der Runde spielen",
+  winsAria: (name, n) => `${name}: ${n} gewonnen`,
 };

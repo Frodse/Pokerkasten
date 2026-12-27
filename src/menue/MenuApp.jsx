@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import Lobby, { loadSeat, storeSeat, loadDisplay, storeDisplay, callLobby, LINK_CODE } from "../Lobby.jsx";
 import JoinCode from "./JoinCode.jsx";
-import EveningsTab, { StoredEvening } from "./EveningsTab.jsx";
-import { loadEvenings } from "./evenings.js";
+import EveningsTab, { StoredEvening, GroupTab } from "./EveningsTab.jsx";
+import { loadEvenings, tableRules } from "./evenings.js";
 import { menue as T, fun as FT } from "../text/de.js";
 import { useSoundSetting } from "../fun/sound.js";
 import { TwoTapRow } from "./TableLobby.jsx";
@@ -178,11 +178,13 @@ export default function MenuApp({ onLocal }) {
   }, [mode, seat]);
 
   // „Tisch aufmachen“: erstellt sofort einen Tisch, zweimal tippen nur einen
-  const create = useMemo(() => once(async (p) => {
+  // rules: „Mit der Runde spielen“ setzt danach die üblichen Regeln (Aktion settings)
+  const create = useMemo(() => once(async (p, rules) => {
     setOpening(true); setError("");
     try {
       const res = await callLobby({ action: "create", name: p.name, color: p.color });
       storeSeat({ playerId: res.player.id, token: res.token });
+      if (rules) await callLobby({ action: "settings", settings: tableRules(rules), playerId: res.player.id, token: res.token }).catch(() => {});
       if (alive.current) { setSeat(loadSeat()); setMode("lobby"); }
     } catch (e) {
       if (alive.current) setError(e.message);
@@ -233,7 +235,10 @@ export default function MenuApp({ onLocal }) {
         <EveningsTab evenings={evenings} onChange={setEvenings} euroOn={profile.euro !== false} color={profile.color}
           canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} onOpenEvening={setOpenEvening} />
       )}
-      {tab === "group" && <EmptyTab title={T.group} text={T.noGroupSub} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }} />}
+      {tab === "group" && (
+        <GroupTab evenings={evenings} canOpen={home === "open"} onOpen={() => { setTab("play"); create(profile); }}
+          onPlay={(rules) => { setTab("play"); create(profile, rules); }} />
+      )}
       {tab === "me" && (
         <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} soundMode={soundMode} onSound={cycleSound}
           seat={seat} onWipe={() => { wipeMyData(); setProfile(null); setEvenings([]); setSeat(null); setSeatCode(null); setRunning(null); setTab("play"); }} />

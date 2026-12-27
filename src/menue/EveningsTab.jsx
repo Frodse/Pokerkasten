@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { menue as T } from "../text/de.js";
 import { euro } from "../Results.jsx";
-import { Felt, Box, Disc, colorVar } from "./ui.jsx";
+import { Felt, Box, Disc, Row, Btn, colorVar } from "./ui.jsx";
 import { EmptyTab } from "./MenuApp.jsx";
 import { Settlement } from "./EveningEnd.jsx";
-import { eveningsOverview, myValue, winnerOf, summaryFromRecord, setPaid } from "./evenings.js";
+import { eveningsOverview, myValue, winnerOf, summaryFromRecord, setPaid, groupOverview } from "./evenings.js";
 import { stripeOf } from "../v3/betMath.js";
 
 /* Tab Abende (menue/konzept.md Kap. 3 und 5, Bilder 14, 19). Jeder Stapel ist
@@ -86,5 +86,42 @@ export function StoredEvening({ evening, color, onChange, onBack }) {
   return (
     <Settlement summary={summary} color={color} paid={evening.paid ?? {}} title={dateLong(evening.date)}
       onToggle={(key, done) => onChange(setPaid(evening.id, key, done))} onBack={onBack} onClose={onBack} closeLabel={T.backToList} />
+  );
+}
+
+/* Tab Runde (Bild 15, ohne Einladen): Leute, mit denen du am häufigsten
+   spielst, ihre gewonnenen Abende als Stapel, übliche Regeln. */
+const winMaxPx = () => (typeof window !== "undefined" && window.innerHeight < 700 ? 96 : 170);
+export function GroupTab({ evenings, canOpen, onPlay, onOpen }) {
+  const g = groupOverview(evenings);
+  if (!g) return <EmptyTab title={T.group} text={T.noGroupSub} canOpen={canOpen} onOpen={onOpen} />;
+  const most = Math.max(1, ...g.people.map((p) => p.wins));
+  const px = 12;
+  const perWin = Math.max(1, Math.min(6, Math.floor(winMaxPx() / px / most)));
+  return (
+    <>
+      <Felt>
+        <h1 className="mnh1">{T.yourGroup}</h1>
+        <div style={{ marginTop: 8, fontSize: 16, fontWeight: 600 }}>{T.playedTogether(g.count)}</div>
+        <div className="mnwins">
+          {g.people.map((p) => (
+            <div key={p.name} className="col" aria-label={T.winsAria(p.name, p.wins)} role="img">
+              <span className="mnnum w">{p.wins}</span>
+              <div className="pile" aria-hidden="true">
+                {Array.from({ length: p.wins * perWin }, (_, i) => (
+                  <span key={i} className="flat" style={{ "--c": colorVar(p.color), "--st": stripeOf(p.color), "--o": `${((i * 23 + i * i * 7) % 52) % 40}px`, height: px }} />
+                ))}
+              </div>
+              <span className="n">{p.name}</span>
+            </div>
+          ))}
+        </div>
+        <div className="mnwinslabel">{T.wonEvenings}</div>
+      </Felt>
+      <Box className="tabbed" style={{ paddingTop: 8 }}>
+        <Row value={T.usualRules(g.rules)}>{T.usually}</Row>
+        {canOpen && <Btn primary wide lock onClick={() => onPlay(g.rules)} style={{ marginTop: 6 }}>{T.playWithGroup}</Btn>}
+      </Box>
+    </>
   );
 }

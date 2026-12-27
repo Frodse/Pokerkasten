@@ -91,3 +91,46 @@ export function summaryFromRecord(e) {
   const transfers = e.transfers.map((t) => ({ ...t, fromId: idOf(t.from), toId: idOf(t.to) }));
   return { money: !!e.rules.money, rows, winner: rows[0] ?? null, transfers, me: rows.find((r) => r.mine) ?? null };
 }
+
+/* ── Runde (Bild 15, ohne Einladen): aus den gespeicherten Abenden ── */
+const GROUP_MAX = 5;
+const rulesKey = (r) => JSON.stringify([!!r.money, r.money ? r.buyInEuro : 0, r.startChips, r.sb, r.blindUp, r.beerEvery]);
+
+/* → null ohne Abende, sonst { count, people: [{ name, color, wins, played, me }], rules } */
+export function groupOverview(list) {
+  if (!list.length) return null;
+  const sorted = list.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const byName = new Map();
+  sorted.forEach((e, order) => {
+    e.people.forEach((p, i) => {
+      const key = p.name.toLowerCase();
+      const cur = byName.get(key) ?? { name: p.name, color: p.color, wins: 0, played: 0, me: false, last: 0 };
+      cur.played += 1;
+      cur.color = p.color; cur.name = p.name; cur.last = order; // neuester Abend bestimmt Farbe und Schreibweise
+      if (p.me) cur.me = true;
+      if (i === 0 && p.result > 0) cur.wins += 1;
+      byName.set(key, cur);
+    });
+  });
+  const all = [...byName.values()];
+  const me = all.find((p) => p.me);
+  // die häufigsten Mitspieler, du immer dabei; Reihenfolge nach Siegen
+  const others = all.filter((p) => !p.me).sort((a, b) => b.played - a.played || b.last - a.last).slice(0, GROUP_MAX - (me ? 1 : 0));
+  const people = [...(me ? [me] : []), ...others]
+    .sort((a, b) => b.wins - a.wins || b.played - a.played)
+    .map(({ last, ...p }) => p);
+  // übliche Regeln: die häufigste Kombination, bei Gleichstand die neueste
+  const counts = new Map();
+  sorted.forEach((e, order) => {
+    const k = rulesKey(e.rules);
+    counts.set(k, { n: (counts.get(k)?.n ?? 0) + 1, order, rules: e.rules });
+  });
+  const best = [...counts.values()].sort((a, b) => b.n - a.n || b.order - a.order)[0];
+  return { count: sorted.length, people, rules: best.rules };
+}
+
+// Regeln für einen neuen Tisch „Mit der Runde spielen“ (Form wie settings.js)
+export const tableRules = (r) => ({
+  money: !!r.money, buyInEuro: r.money ? r.buyInEuro : 0, startChips: r.startChips ?? 1000, sb: r.sb ?? 10,
+  blindUp: r.blindUp ?? 8, beerEvery: r.beerEvery ?? 3, volume: "quiet",
+});

@@ -87,7 +87,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       (Anfängermodus), Meine Daten löschen mit zwei Tipps. Datenschutz, Impressum und Feedback nur, wenn die Texte da sind.
       *Fertig, wenn:* jede Einstellung Neuladen übersteht und Löschen Name, Einstellungen und Abende entfernt. Einen
       laufenden Tischplatz vorher ansagen.
-- [ ] **N2 Runde.** Bild 15, ohne Einladen. Leute, mit denen du am häufigsten spielst, gewonnene Abende, übliche Regeln, aus den
+- [x] **N2 Runde.** Bild 15, ohne Einladen. Leute, mit denen du am häufigsten spielst, gewonnene Abende, übliche Regeln, aus den
       Abenden von M8. „Mit der Runde spielen“ öffnet einen Tisch mit diesen Regeln.
       *Fertig, wenn:* es mit 0, 1 und 5 gespeicherten Abenden richtig aussieht.
 

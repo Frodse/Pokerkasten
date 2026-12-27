@@ -338,6 +338,21 @@
 .mndebt span { flex: 1; font-size: 17px; line-height: 23px; font-weight: 700; }
 .mn .mndebt .mnb { flex: none; min-height: 48px; border-radius: 16px; font-size: 16px; padding: 0 16px; }
 
+/* ── Runde (Bild 15) ── */
+.mnwins { flex: 1; min-height: 60px; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding-top: 16px; }
+.mnwins .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.mnwins .w { font-size: 24px; line-height: 28px; }
+.mnwins .pile { width: 100%; display: flex; flex-direction: column; margin-top: 4px; }
+.mnwins .flat {
+  flex: none; width: 100%; border-radius: 2.5px;
+  box-shadow: inset 0 -1px 0 rgba(23, 19, 15, .55), inset 0 1px 0 rgba(255, 255, 255, .2);
+  background-image: linear-gradient(90deg, rgba(23, 19, 15, .55), rgba(255, 255, 255, .2) 42%, rgba(23, 19, 15, .55)),
+    linear-gradient(90deg, var(--c) 16%, var(--st) 16% 32%, var(--c) 32% 66%, var(--st) 66% 82%, var(--c) 82%);
+  background-position: 0 0, var(--o, 0px) 0;
+}
+.mnwins .n { margin-top: 8px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: 700; }
+.mnwinslabel { margin: 6px 0 16px; text-align: center; font-size: 15px; font-weight: 600; color: var(--mn-second); }
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }
