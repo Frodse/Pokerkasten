@@ -589,3 +589,15 @@ export const fun = {
   streakShort: (n) => `${n} in Folge`,
   skip: "Tippen zum Überspringen",
 };
+
+// Neues Menü (menue/konzept.md), nur bei ?ui=3
+export const menue = {
+  offline: "Keine Verbindung. Wir versuchen es.",
+  back: "Zurück",
+  close: "Schließen",
+  done: "Fertig",
+  mainMenu: "Hauptmenü",
+  tabs: { play: "Spielen", evenings: "Abende", group: "Runde", me: "Ich" },
+  openCase: "Koffer öffnen",
+  colorTaken: (color, name) => `${color}, hat ${name}`,
+};

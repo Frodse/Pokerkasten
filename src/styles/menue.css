@@ -1,0 +1,212 @@
+/* Neues Menü „Die App um den Tisch“ (menue/konzept.md). Werte aus Kap. 2 und
+   menue/prototyp.html, Fläche 390 × 844. Nur bei ?ui=3, alle Klassen beginnen
+   mit mn. Chips von der Seite nutzen .v3edge aus v3.css. */
+
+/* Instrument Sans 500 bis 700 unter eigenem Namen, damit V1 bis V3 bleiben, wie sie sind */
+@font-face {
+  font-family: "Instrument Sans Menue"; font-style: normal; font-weight: 500; font-display: swap;
+  src: url("../../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans Menue"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("../../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Instrument Sans Menue"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("../../node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff2") format("woff2");
+}
+
+.mn {
+  --mn-night: #17130F;
+  --mn-chalk: #F3EBDD;
+  --mn-line: #6E6255;
+  --mn-rule: #3A322B;
+  --mn-key: #2E2620;
+  --mn-second: #CFC3B2;
+  --mn-tab: #A89A88;
+  --mn-danger: #FF8A8E;
+  --ink: var(--mn-chalk);
+  position: fixed; inset: 0; z-index: 10; overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--mn-night); color: var(--ink);
+  font-family: "Instrument Sans Menue", var(--f-text); font-weight: 600;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.mn.lit { --ink: #17130F; }
+.mn *, .mn *::before, .mn *::after { box-sizing: border-box; }
+.mn button {
+  font-family: inherit; color: inherit; border: 0; background: transparent; padding: 0; margin: 0;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.mn button:disabled { cursor: default; }
+.mn button:focus-visible, .mn input:focus-visible { outline: 3px solid var(--mn-chalk); outline-offset: 2px; }
+.mn.lit .mnfelt button:focus-visible, .mn.lit .mnfelt input:focus-visible { outline-color: #17130F; }
+.mn input { font-family: inherit; }
+.mnd { font-family: var(--f-display); font-weight: 800; }
+.mnnum { font-family: var(--f-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+.mnsecond { color: var(--mn-second); }
+
+/* ── Filz mit Licht: dunkel in der Sitzfarbe, hell, wenn die App auf dich wartet ── */
+.mnbg, .mnlight, .mngrain { position: absolute; inset: 0; pointer-events: none; }
+.mnbg { background: color-mix(in srgb, var(--seat) 15%, #110E0C); }
+.mnlight {
+  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--seat) 80%, #fff), var(--seat) 72%);
+  opacity: 0; transition: opacity .35s;
+}
+.mn.lit .mnlight { opacity: 1; }
+.mngrain { background: url(/v3/felt-grain.png) 0 0 / 256px 256px; }
+
+.mnoffline {
+  position: relative; z-index: 2; flex: none;
+  padding: calc(14px + env(safe-area-inset-top)) 20px 12px;
+  background: var(--mn-chalk); color: #17130F; font-size: 16px; font-weight: 700; text-align: center;
+}
+
+/* Oberer Teil auf dem Filz */
+.mnfelt {
+  position: relative; flex: 1 1 auto; min-height: 0;
+  padding: calc(26px + env(safe-area-inset-top)) 20px 0;
+  display: flex; flex-direction: column; color: var(--ink);
+}
+.mnoffline + .mnfelt, .mnoffline + .mnhead { padding-top: 14px; }
+.mnfelt.fit { flex: none; }
+.mnfelt.center { align-items: center; justify-content: center; text-align: center; }
+.mnfelt .grow { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; }
+.mnh1 { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: -1px; }
+.mnhero { font-family: var(--f-display); font-weight: 800; font-size: 40px; line-height: 1; letter-spacing: -1.5px; text-wrap: balance; }
+.mnsub { margin-top: 10px; min-height: 23px; font-size: 17px; line-height: 23px; font-weight: 600; text-wrap: balance; }
+
+/* Kopf mit Pfeil zurück */
+.mnhead {
+  position: relative; flex: none; height: calc(60px + env(safe-area-inset-top));
+  padding: calc(8px + env(safe-area-inset-top)) 8px 0;
+  display: flex; align-items: center; gap: 2px; color: var(--ink);
+}
+.mnhead .back { width: 48px; height: 48px; display: grid; place-items: center; }
+.mnhead .t { font-size: 17px; font-weight: 700; }
+.mnhead .right { margin-left: auto; }
+
+/* Wortmarke klein oben links */
+.mnmark { display: flex; align-items: center; gap: 8px; }
+.mnmark svg { width: 34px; height: 28px; }
+.mnmark span { font-family: var(--f-display); font-weight: 800; font-size: 22px; letter-spacing: -.5px; }
+
+/* ── Kasten unten: was du tun kannst ── */
+.mnbox {
+  position: relative; flex: none; padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  background: var(--mn-night); color: var(--mn-chalk); border-radius: 26px 26px 0 0;
+}
+.mnbox.tabbed { padding-bottom: 12px; }
+.mnbox.scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.mnbox.scroll::-webkit-scrollbar { display: none; }
+.mnbox .lead { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+.mnbox .foot { margin-top: 14px; text-align: center; font-size: 15px; line-height: 21px; font-weight: 500; color: var(--mn-second); }
+.mnbox .label { font-size: 16px; font-weight: 600; color: var(--mn-second); padding: 4px 0; }
+
+/* ── Knöpfe ── */
+.mn .mnb {
+  min-height: 68px; border-radius: 20px; border: 2px solid var(--mn-line);
+  font-size: 18px; font-weight: 700; line-height: 1.15; padding: 0 12px; color: var(--mn-chalk);
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex: 1 1 0; text-align: center;
+}
+.mn .mnb.p { background: var(--mn-chalk); border-color: var(--mn-chalk); color: #17130F; font-size: 20px; }
+.mn .mnb.small { min-height: 60px; font-size: 17px; }
+.mn .mnb.wide { width: 100%; flex: none; }
+.mn .mnb.danger { color: var(--mn-danger); }
+.mn .mnb.p.danger { background: var(--mn-danger); border-color: var(--mn-danger); color: #17130F; }
+.mn .mnb:active { transform: scale(.98); }
+.mn .mnb:disabled { opacity: .45; }
+.mnbtns { display: flex; gap: 10px; margin-top: 10px; }
+.mnbtns:first-child { margin-top: 0; }
+.mnbtns .grow { flex-grow: 1.6; }
+
+.mn .mnsq {
+  width: 52px; height: 52px; border-radius: 16px; background: var(--mn-key);
+  display: grid; place-items: center; flex: none;
+}
+.mn .mnsq:disabled { opacity: .4; }
+
+/* ── Zeile ── */
+.mn .mnrow {
+  width: 100%; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left;
+  font-size: 17px; font-weight: 600; border-top: 1px solid var(--mn-rule); color: inherit;
+}
+.mn .mnrow:first-child { border-top: 0; }
+.mn .mnrow.danger { color: var(--mn-danger); }
+.mn .mnrow .main { flex: 1; min-width: 0; }
+.mn .mnrow .hint { display: block; font-size: 15px; font-weight: 600; color: var(--mn-second); }
+.mn .mnrow .val { color: var(--mn-second); font-size: 16px; }
+.mn .mnrow .mnnum { font-size: 20px; }
+.mnswitch { width: 56px; height: 34px; border-radius: 17px; background: var(--mn-key); padding: 4px; flex: none; }
+.mnswitch span { display: block; width: 26px; height: 26px; border-radius: 50%; background: var(--mn-tab); transition: transform .15s; }
+.mnswitch.on { background: var(--mn-chalk); }
+.mnswitch.on span { background: #17130F; transform: translateX(22px); }
+
+/* ── Sitzfarbe als Scheibe mit Zeichen ── */
+.mndisc { border-radius: 50%; display: grid; place-items: center; flex: none; }
+.mnpalette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; justify-items: center; }
+.mn .mnpalette button { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--mn-night), 0 0 0 6px transparent; }
+.mn .mnpalette button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--mn-night), 0 0 0 6px var(--mn-chalk); }
+.mn .mnpalette button:disabled { opacity: .3; }
+
+/* ── Chiprolle: Chips von der Seite, sichtbar bis zum Wert ── */
+.mnroll { display: flex; height: 52px; border-radius: 8px; background: #0B0908; }
+.mnroll .v3edge { flex: 1 1 0; transition: opacity .15s; }
+.mnrollrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.mnrollrow .mnroll { flex: 1; min-width: 0; }
+.mnrollhead { display: flex; justify-content: space-between; align-items: center; height: 28px; font-size: 16px; font-weight: 600; }
+.mnrollhead .mnnum { font-size: 22px; }
+
+/* ── Koffer ── */
+.mn .mncase { display: block; }
+.mn .mncase svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mncase.rattle { animation: mnrat .16s 2; }
+@keyframes mnrat { 0%, 100% { transform: none; } 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+
+/* ── Tabs unten ── */
+.mntabs {
+  position: relative; flex: none; height: calc(74px + env(safe-area-inset-bottom));
+  padding: 0 8px calc(10px + env(safe-area-inset-bottom));
+  background: var(--mn-night); border-top: 1px solid var(--mn-rule); display: flex;
+}
+.mn .mntabs button {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  font-size: 13px; font-weight: 700; color: var(--mn-tab);
+}
+.mn .mntabs button[aria-current="page"] { color: var(--mn-chalk); }
+
+/* ── Blatt: fährt von unten hoch ── */
+.mn .mnshade { position: absolute; inset: 0; z-index: 30; background: rgba(11, 9, 8, .66); }
+.mnsheet {
+  position: absolute; z-index: 31; left: 0; right: 0; bottom: 0; max-height: 92%;
+  display: flex; flex-direction: column; padding: 22px 16px calc(20px + env(safe-area-inset-bottom));
+  background: var(--mn-night); color: var(--mn-chalk); border-radius: 26px 26px 0 0;
+  animation: mnup .26s cubic-bezier(.25, 1, .5, 1);
+}
+.mnsheet .t { font-family: var(--f-display); font-weight: 800; font-size: 28px; line-height: 32px; letter-spacing: -.8px; padding-bottom: 14px; }
+.mnsheet .body { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.mnsheet .body::-webkit-scrollbar { display: none; }
+.mnsheet > .mnb { flex: none; margin-top: 16px; }
+.mnsheet .text { font-size: 17px; line-height: 25px; font-weight: 500; color: var(--mn-second); }
+@keyframes mnup { from { transform: translateY(60px); opacity: 0; } }
+
+/* Reiter im Blatt */
+.mnseg { display: flex; gap: 6px; padding: 5px; border-radius: 18px; background: var(--mn-key); }
+.mn .mnseg button { flex: 1; min-height: 48px; border-radius: 14px; font-size: 17px; font-weight: 700; color: var(--mn-chalk); }
+.mn .mnseg button[aria-pressed="true"] { background: var(--mn-chalk); color: #17130F; }
+
+.mnin { animation: mnin .32s cubic-bezier(.2, 1.3, .4, 1); }
+@keyframes mnin { from { transform: scale(.4); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mn *, .mn *::before, .mn *::after { transition: none !important; animation: none !important; }
+}
+
+/* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
+.mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
+.mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }
+.mnpreview .frame { position: relative; width: 390px; max-width: 100%; height: 420px; border-radius: 12px; overflow: hidden; }
+.mnpreview .frame .mn { position: absolute; }
+.mnpreview .nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.mnpreview .nav a { color: #F3EBDD; font-size: 14px; }
