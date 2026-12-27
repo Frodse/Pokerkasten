@@ -123,11 +123,23 @@ describe("Ergebnis am Hand-Ende", () => {
     expect(o.results).toEqual([{ ids: [2], amt: 600, label: null }, { ids: [1], amt: 800, label: null }]);
   });
 
-  it("ohne gemerkte Einsätze (Neuladen) kein „zurück“, Gewinne trotzdem richtig", () => {
+  it("nach Neuladen (ohne gemerkte Einsätze) steht der Rest trotzdem da (P6 seit 27.12.2026)", () => {
     const sd = run(table([1000, 300, 1000]), [["raise", 800], ["call"], ["fold"]]);
     const o = handOutcome(award(sd, [1]), null);
-    expect(o.back).toBeNull();
-    expect(o.results.reduce((s, r) => s + r.amt, 0)).toBe(o.total);
+    expect(o.back).toEqual({ id: 0, amt: 500 });
+    expect(o.results).toEqual([{ ids: [1], amt: 620, label: null }]);
+  });
+
+  it("alter Spielstand (Server noch ohne P6): Rest wird wie bisher aus den Pots zurückgerechnet", () => {
+    const sd = run(table([1000, 300, 1000]), [["raise", 800], ["call"], ["fold"]]);
+    const end = award(sd, [1]);
+    // So sah das Hand-Ende vorher aus: Rest-Pot 500 an A, kein Feld `returned`
+    const old = { ...end, returned: undefined, pots: [{ amt: 620, elig: [0, 1] }, { amt: 500, elig: [0] }],
+      players: end.players.map((p) => (p.id === 0 ? { ...p, won: 500 } : p)) };
+    const o = handOutcome(old, { 0: 800, 1: 300, 2: 20 });
+    expect(o.back).toEqual({ id: 0, amt: 500 });
+    expect(o.won).toEqual({ 1: 620 });
+    expect(handOutcome(old, null).back).toBeNull();
   });
 
   it("alle anderen gefoldet", () => {

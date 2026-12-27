@@ -170,6 +170,18 @@ Function `game` vor jedem Zug (16.10.2026).
   25.12.2026: neues Anzeige-Feld `blinds` ({sb, bb} als Spieler-id) für die
   Marken in Version 2. Ohne neues Hochladen zeigt V2 online nur den Dealer.
   Noch nicht hochgeladen.
+  27.12.2026: Regel M8 (kein Raise, wenn alle Gegner all-in sind) in
+  `canRaise`/`validateAction`. Ohne neues Hochladen lässt der Server online
+  das Erhöhen noch zu, die neuen Oberflächen bieten es nicht mehr an.
+  27.12.2026: Regel P6 neu (nicht gecallter Rest geht vor dem Showdown
+  zurück) mit Anzeige-Feld `returned`. Ohne neues Hochladen bleibt online
+  der Rest-Pot wie bisher; V3 rechnet dann wie in Schritt 2 zurück.
+  27.12.2026: Aufdecken mit „Liegt“ (spielregeln.md ON12): neue Aktion
+  `dealt`, `sessions.state.deal` = {handNum, phase, since}, neue Tische
+  starten mit `settings.dealStep`. Reihenfolge: erst die App (versteht den
+  Bildschirm `deal`), dann `game`. Tische, die vorher gestartet wurden,
+  decken weiter ohne „Liegt“ auf.
+  Noch nicht hochgeladen.
 - Version 2 (Beta, design.md Kap. 16) braucht sonst keine Server-Änderung:
   Sie schickt dieselben Aktionen an `game` (`act` mit check/call/raise/fold).
   Welche Aktion aus den gewählten Chips wird, rechnet `src/v2/chipMath.js`

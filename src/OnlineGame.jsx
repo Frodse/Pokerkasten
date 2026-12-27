@@ -5,6 +5,7 @@ import { BuyInField, buyInLabel, parseAmount } from "./buyIn.jsx";
 import { common as T, labels, num } from "./text/de.js";
 import { IconClock, IconUndo } from "./ui/icons.jsx";
 import { playTurnSound } from "./device.js";
+import { dealView } from "./dealView.js";
 import {
   Button, TwoTapButton, PauseButton, NoticeLine, HintLine, ExplainLine, ErrorBanner,
   ActionBar, RaisePanel, SeatChip, PotDisplay, WinnerRow, RoundCard, PhaseTrack, SeatFrame, seatStyle,
@@ -49,7 +50,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   const turn = players[cur];
   const myTurn = screen === "play" && seated && turn?.uid === meId;
   // Version 3 (?ui=3, v3/konzept.md): Setzrunden, Showdown und Hand-Ende, nur wer mitspielt
-  const v3 = UI_V3 && seated && (screen === "play" || screen === "showdown" || screen === "handEnd");
+  const v3 = UI_V3 && seated && (screen === "play" || screen === "deal" || screen === "showdown" || screen === "handEnd");
 
   const [pending, setPending] = useState(null); // Aktion, auf deren Antwort wir warten
   const busy = pending !== null;
@@ -168,6 +169,26 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   // Showdown und Hand-Ende erscheinen auf „Tisch“ (13.2)
   useEffect(() => { if (screen === "showdown" || screen === "handEnd") setTab("table"); }, [screen]);
 
+  // Dealer deckt auf (DL): nach 10 s dürfen alle „Liegt“ tippen. Die Uhrzeit
+  // beim Eintritt und nach Ablauf der Wartezeit neu lesen.
+  const deal = dealView(game, seated ? mine : null, session.state.deal?.since ?? null, now);
+  const dealKey = deal ? `${handNum}:${phase}` : null;
+  useEffect(() => { if (dealKey) setNow(Date.now()); }, [dealKey]);
+  useEffect(() => {
+    if (!deal || deal.may) return;
+    const timer = setTimeout(() => setNow(Date.now()), deal.waitLeft + 100);
+    return () => clearTimeout(timer);
+  }, [dealKey, now]);
+  // Dealer bekommt Vibration und Ton (V3 macht das selbst mit dem Licht)
+  const iDeal = !!deal?.iDeal && !v3;
+  useEffect(() => {
+    if (!iDeal) return;
+    setTab("table");
+    try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ }
+    playTurnSound();
+  }, [iDeal, dealKey]);
+  const sendDealt = () => send({ action: "dealt", handNum, phase });
+
   // Abstimmungen: Gewinner bestätigen (Showdown) und „Bereit“ (Hand-Ende)
   const vote = session.state.vote && session.state.vote.handNum === handNum ? session.state.vote : null;
   const noteState = session.state.note;
@@ -180,7 +201,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
 
   const visible = players.filter((p) => !p.gone);
   const isAdminSeat = (p) => !!seats.find((s) => s.id === p.uid)?.is_host;
-  const pauseButton = (p) => mayManage(p) && seated && !p.out && (screen === "play" || screen === "handEnd") && (
+  const pauseButton = (p) => mayManage(p) && seated && !p.out && (screen === "play" || screen === "deal" || screen === "handEnd") && (
     <PauseButton away={p.away} disabled={busy} onClick={() => send({ action: "pause", targetId: p.uid })} />
   );
 
@@ -287,7 +308,8 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
             )}
             {myTurn && !raiseOpen && (
               <>
-                {!raiseAllowed && turn.acted && toCall > 0 && <HintLine>{T.shortAllInHint}</HintLine>}
+                {!raiseAllowed && toCall > 0 && !engine.opponentCanBet(game) ? <HintLine>{T.noOpponentHint}</HintLine>
+                  : !raiseAllowed && turn.acted && toCall > 0 && <HintLine>{T.shortAllInHint}</HintLine>}
                 <ActionBar L={L} toCall={toCall} stack={turn.chips} total={turn.chips + turn.bet}
                   raiseAllowed={raiseAllowed} allInAllowed={allInAllowed} disabled={busy}
                   armed={armAllIn} onArm={() => setArmAllIn(true)} onAct={act}
@@ -300,6 +322,27 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
                 onBack={() => setRaiseOpen(false)} onConfirm={(amt) => act("raise", amt)} disabled={busy} />
             )}
           </TableDock>
+        </>
+      )}
+
+      {deal && (
+        <>
+          {/* DL: Dealer deckt auf, dann „Liegt“ (auch für V2, das nur beim Setzen eigen ist) */}
+          <div className={`turnBanner ${players[dealer]?.color ? "" : "neutral"}`} style={seatStyle(players[dealer]?.color)}>
+            <SeatChip color={players[dealer]?.color} size={40} />
+            <div className="who">{deal.iDeal ? T.dealYou(phase) : T.dealOther(deal.dealerName, phase)}</div>
+            {!deal.iDeal && deal.may && <div className="sub">{T.dealMayToo}</div>}
+          </div>
+          {head}
+          <PhaseTrack phases={PHASES} phase={phase} />
+          <PotDisplay amount={pot} />
+          {tiles()}
+          {errorBox}
+          {seated && deal.may && (
+            <TableDock>
+              <Button primary disabled={busy} onClick={sendDealt}>{T.dealButton}</Button>
+            </TableDock>
+          )}
         </>
       )}
 
@@ -554,6 +597,7 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
           vote={vote} note={note} isAdmin={isAdmin} pending={pending} onSend={send}
           clockMs={clockRuns ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_TOTAL_MS}
           onClock={isAdmin && seated ? () => send({ action: "clock", ...(clockRuns ? { stop: true } : {}) }) : null}
+          deal={deal} onDealt={sendDealt}
           panels={newPanels} banner={newBanner} />
       )}
       {/* 5.4 B: ich bin dran – Rahmen in meiner Farbe */}

@@ -205,7 +205,7 @@ function TableView({ game, settings, events }) {
           {T.tableHead(handNum, phaseName, sbNow, bbNow)}
           {settings.blindUp > 0 && <span className="nowrap">{T.blindsRiseIn(settings.blindUp - ((handNum - 1) % settings.blindUp))}</span>}
         </div>
-        <PhaseTrack phases={PHASES} phase={screen === "play" ? phase : -1} />
+        <PhaseTrack phases={PHASES} phase={screen === "play" || screen === "deal" ? phase : -1} />
       </div>
 
       <div className="tdTable" ref={area}>

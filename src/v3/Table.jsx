@@ -8,7 +8,7 @@ import { IconClock } from "../ui/icons.jsx";
 import { Confetti } from "../Results.jsx";
 import { BuyInField, buyInLabel, parseAmount } from "../buyIn.jsx";
 import { playTurnSound } from "../device.js";
-import { PHASES, active, alive, blindsFor, blockedReason, canRaise, validateAction } from "../../supabase/functions/_shared/engine.js";
+import { PHASES, active, alive, blindsFor, blockedReason, canRaise, opponentCanBet, validateAction } from "../../supabase/functions/_shared/engine.js";
 import {
   seatsFrom, stageHeight, STAGE_W, SEAT_W, cardsShown, nextUp, raiseRange, quickStops, snapRaise, stepRaise,
   seatTag, lastEvent, potShares, stripeOf,
@@ -72,6 +72,7 @@ const Edge = ({ c, st, o, className = "", style }) => (
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
+  deal = null, onDealt = null,
 }) {
   const reduced = useReducedMotion();
   const root = useRef(null);
@@ -101,6 +102,7 @@ export default function Table({
   const play = screen === "play";
   const show = screen === "showdown";
   const end = screen === "handEnd";
+  const dealing = screen === "deal" && !!deal; // DL: Dealer deckt auf (deal = dealView)
   const meIdx = players.indexOf(mine);
   const seats = seatsFrom(players, meIdx, end);
   const byId = (id) => players.find((p) => p.id === id);
@@ -140,8 +142,10 @@ export default function Table({
     return () => clearTimeout(timer);
   }, [turnKey]);
 
-  // Neue Runde oder neue Hand: Banner oben (Dealer-Hinweis, bis Schritt 3)
-  const announceKey = game.announce ? `${game.handNum}:${game.phase}:${game.announce.title}` : null;
+  // Neue Runde oder neue Hand: Banner oben. Wo der Dealer mit „Liegt“ aufdeckt
+  // (settings.dealStep), gibt es den Banner nur noch zum Handstart.
+  const bannerOn = game.announce && !(settings.dealStep && game.phase > 0);
+  const announceKey = bannerOn ? `${game.handNum}:${game.phase}:${game.announce.title}` : null;
   useEffect(() => {
     if (!announceKey) return;
     setBanner2({ ...game.announce, key: announceKey });
@@ -275,7 +279,8 @@ export default function Table({
   }
   const giveLabel = (ids) => (ids.length ? T.giveTo(curPot?.amt ?? 0, ids.length > 1 ? T.nPlayers(ids.length) : nameOf(ids[0]) ?? T.you) : T.pickFirst);
   // Rest, den keiner gecallt hat: der Server gibt ihn nach dem letzten Pot von selbst zurück
-  const showBack = show ? uncalled(contribsOf(players)) : null;
+  // P6: der Rechenkern merkt sich den Rest (returned); alte Spielstände ohne das Feld rechnen wie bisher
+  const showBack = !show ? null : game.returned !== undefined ? game.returned : uncalled(contribsOf(players));
 
   /* ── Hand-Ende (Schritt 2) ── */
   const outcome = end ? handOutcome(game, known?.contribs ?? null) : null;
@@ -298,12 +303,13 @@ export default function Table({
   }
 
   /* ── Was gezeigt wird ── */
-  const lit = play ? myTurn : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked : false;
-  const turnIdx = play ? game.cur : -1;
+  const lit = play ? myTurn : dealing ? deal.iDeal : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked : false;
+  const turnIdx = play ? game.cur : dealing && !deal.dealerGone ? game.dealer : -1; // Lichtkreis beim Dealer
   const lampSeat = !lit ? seats.find((s) => s.idx === turnIdx) : null;
   const nextIdx = nextUp(game);
   const small = seats.length + 1 > 7;
-  const shown = end && !outcome.foldWin ? 5 : cardsShown(game.phase);
+  // Beim Aufdecken liegen die neuen Karten erst nach „Liegt“
+  const shown = end && !outcome.foldWin ? 5 : cardsShown(dealing ? game.phase - 1 : game.phase);
   const ev = play ? lastEvent(game) : null;
   const myTag = play ? seatTag(game, mine) : null;
 
@@ -311,6 +317,7 @@ export default function Table({
   // Hinweistext des Rechenkerns (z. B. „Lea spielt ab der nächsten Hand mit“);
   // „Blinds gesetzt …“ steht schon als Betrag an den Sitzen
   const notice = game.notice && !game.notice.startsWith("Blinds gesetzt") ? game.notice : "";
+  if (dealing) evText = notice;
   if (play) evText = [notice, ev && T.event(ev.kind, ev.id === mine.id ? null : byId(ev.id)?.name, ev.amount)].filter(Boolean).join(" ");
   if (show) {
     evText = [game.runout && T.runout, showBack && T.back(showBack.amt, nameOf(showBack.id))].filter(Boolean).join(" ") || T.showCards;
@@ -327,16 +334,21 @@ export default function Table({
   let big = "", sub = "";
   if (myTurn) {
     big = T.yourTurn;
-    const shortAllIn = !can && turn.acted && turn.bet < game.curBet && turn.chips + turn.bet > game.curBet;
+    const noOpponent = !can && toCall > 0 && turn.chips > toCall && !opponentCanBet(game); // M8
+    const shortAllIn = !can && !noOpponent && turn.acted && turn.bet < game.curBet && turn.chips + turn.bet > game.curBet;
     const explain = mine.noob ? (toCall > 0 ? T.explainBet(callCost) : T.explainFree) : "";
     sub = hint?.text ?? (folding ? ""
       : clockMs !== null ? T.clockMine(toCall > 0)
+      : noOpponent ? T.noOpponent
       : shortAllIn ? T.shortAllIn
       : toCall === 0 && to === null ? (explain ? `${explain} ${T.doubleTap}` : T.doubleTap)
       : explain);
   } else if (play && turn) {
     big = T.isTurn(turn.name);
     sub = hint?.text ?? (mine.folded ? T.outThisHand : nextIdx >= 0 && players[nextIdx] === mine ? T.nextUp : "");
+  } else if (dealing) {
+    big = deal.iDeal ? T.dealYou(game.phase) : T.dealOther(deal.dealerName);
+    sub = hint?.text ?? (deal.iDeal ? T.dealThen : deal.may ? T.dealMayToo : "");
   } else if (show) {
     big = potLabel ? T.whoWinsPot(potLabel) : T.whoWins;
     if (!proposal) sub = note ?? T.pickHow;
@@ -366,7 +378,7 @@ export default function Table({
   }, [myClock]);
 
   // Licht an außerhalb des eigenen Zugs (den macht OnlineGame): Vibration und Ton, nach 20 s nochmal
-  const litKey = !play && lit ? `${screen}:${game.handNum}:${game.potIdx}:${proposal?.id ?? ""}` : null;
+  const litKey = !play && lit ? `${screen}:${game.handNum}:${game.phase}:${game.potIdx}:${proposal?.id ?? ""}` : null;
   useEffect(() => {
     if (!litKey) return;
     const buzz = () => { try { navigator.vibrate?.(80); } catch (e) { /* nicht unterstützt */ } playTurnSound(); };
@@ -418,11 +430,11 @@ export default function Table({
 
       <div className="v3stage" style={stage}>
         {seats.map(({ p, idx, x, y }) => {
-          const isTurn = idx === turnIdx;
+          const isTurn = play && idx === turnIdx; // beim Aufdecken nur der Lichtkreis am Dealer
           const isDealer = p.id === dealerId;
           // Marke und was ein Tipp auf den Sitz tut, je Zustand
           let tagText = "", plain = false, off = p.folded || p.away, ring = false, onTap = null, pressed;
-          if (play) {
+          if (play || dealing) {
             const tag = seatTag(game, p);
             tagText = tag ? T.tag(tag.kind, tag.amount) : "";
             plain = tag?.kind === "fold";
@@ -572,6 +584,14 @@ export default function Table({
                 </div>
               )}
             </>
+          )}
+
+          {dealing && deal.may && (
+            <div className="v3one">
+              <button type="button" className="act primary" disabled={busy} onClick={onDealt}>
+                {pending === "dealt" ? "…" : T.dealButton}
+              </button>
+            </div>
           )}
 
           {show && !proposal && (

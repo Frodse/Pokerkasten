@@ -41,6 +41,10 @@ export const beginner = {
 // Beschriftungen je nach Modus der Person, die gerade handelt
 export const labels = (noob) => (noob ? beginner : standard);
 
+// Dealer deckt auf (DL): was vor Flop, Turn und River auf den Tisch kommt
+const DEAL_WHAT = [null, "Decke 3 Karten auf", "Decke die 4. Karte auf", "Decke die 5. Karte auf"];
+const DEAL_OTHER = [null, "deckt 3 Karten auf", "deckt die 4. Karte auf", "deckt die 5. Karte auf"];
+
 export const common = {
   appName: "pokerkasten",
   close: "Schließen",
@@ -163,6 +167,12 @@ export const common = {
   doubleTapHint: "Doppel-Tipp auf den Hintergrund = Check",
   doubleTapNotice: (name) => `${name} checkt (Doppel-Tipp)`,
   shortAllInHint: "Kurzes All-In vor dir: nur Call oder Fold.",
+  // Dealer deckt auf (DL, nur online)
+  dealYou: (phase) => `Du bist Dealer: ${DEAL_WHAT[phase]}.`,
+  dealOther: (name, phase) => `${name} ${DEAL_OTHER[phase]}.`,
+  dealButton: "Liegt",
+  dealMayToo: "Liegt es schon? Dann kannst du auch tippen.",
+  noOpponentHint: "Alle anderen sind all-in: nur Call oder Fold.", // M8
   pauseHint: "Pause = setzt ab der nächsten Hand aus",
   pause: "Pause",
   resume: "Fortsetzen",
@@ -442,6 +452,12 @@ export const v3 = {
   raiseFirst: "Erst den Raise zurücknehmen.",
   checkFree: "Check ist gratis.",
   shortAllIn: "Raise geht nach dem kurzen All-in nicht.",
+  dealYou: (phase) => DEAL_WHAT[phase],
+  dealOther: (name) => `${name} deckt auf`,
+  dealThen: "Dann „Liegt“ tippen.",
+  dealMayToo: "Liegt es schon? Dann tipp „Liegt“.",
+  dealButton: "Liegt",
+  noOpponent: "Raise geht nicht, alle anderen sind all-in.", // M8
   noRaise: "Raise ist gerade nicht möglich.",
   yourChips: "Deine Chips",
   youBetLbl: "Du setzt",

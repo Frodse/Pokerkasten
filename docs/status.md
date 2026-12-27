@@ -31,6 +31,16 @@ Letzte Aktualisierung: 27.12.2026
   Uhr läuft. Danach Fold.“ und die Sekunden unter dem Pot; alle anderen
   sehen nur einen roten Ring um seinen Sitz, der abläuft. Vorschau dazu mit
   `noob=1` und `botMs=20000` (Mitspieler überlegen länger).
+- **Version 3, Schritt 3 (ab 27.12.2026, Branch `v3`):** Regeln und Server,
+  jeder Punkt einzeln bestätigt. Punkt 4 erledigt: kein Raise, wenn alle
+  Gegner all-in sind (spielregeln.md M8), lokal und online, mit eigenem
+  Hinweis in V1 und V3. Punkt 3 erledigt: nicht gecallter Rest geht vor
+  dem Showdown zurück (spielregeln.md P6, ON6), lokal und online; V3 zeigt
+  „… gehen zurück an …“ jetzt auch nach Neuladen. Punkt 1 erledigt: online
+  „Dealer deckt auf“ mit „Liegt“ (spielregeln.md ON12) in V1/V2/V3, in der
+  V3-Vorschau zu sehen (`/?preview=v3&players=3&me=1` als Dealer). V1 nur
+  gebaut, nicht angesehen (keine Vorschau ohne Server). **Erst App, dann
+  `game` neu hochladen.** Offen: Punkte 2, 5.
 - **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
   Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
   testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in

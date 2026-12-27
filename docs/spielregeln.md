@@ -19,6 +19,9 @@ Zeilenangaben beziehen sich auf die 883-Zeilen-Fassung.
 - 16.10.2026: Bilanz und Abrechnung in € (Kap. 9.1), Verlassen statt Entfernen (X2), Rebuys zählen (RB2), „Abend beenden“ (G1). Auf ausdrückliche Ansage.
 - 17.10.2026: Der Rechenkern trägt zusätzlich `color` (Sitzfarbe) je Spieler und `moment` (All-In, Raus, Sieg) im Spielstand. Beides ist reine Anzeige (docs/design.md Kap. 4.2 und 9), keine Regel ändert sich.
 - 20.10.2026: Z6–Z8 auf ausdrückliche Ansage umgesetzt (Kap. 13), ebenfalls mit ✅ markiert.
+- 27.12.2026: M8 (kein Raise, wenn kein Gegner mehr setzen kann) auf ausdrückliche Ansage, für Version 3 (`v3/konzept.md` Kap. 7, Schritt 3 Punkt 4). Lokal und online.
+- 27.12.2026: P6 neu, nicht gecallter Rest geht vor dem Showdown zurück (Schritt 3 Punkt 3), ändert auch ON6. Lokal und online.
+- 27.12.2026: Online „Dealer deckt auf“ (ON12, DL1–DL7, Schritt 3 Punkt 1). Nur an neuen Online-Tischen (`settings.dealStep`), lokal unverändert.
 - 16.10.2026: Z1–Z5 nach `docs/architektur.md` umgesetzt, auf ausdrückliche Ansage. Betroffene Regeln sind mit ✅ markiert, das alte Verhalten steht jeweils dabei. Abgesichert durch `tests/engine.test.js` (`npm test`).
 
 ---
@@ -60,6 +63,8 @@ Zeilenangaben beziehen sich auf die 883-Zeilen-Fassung.
 ### 0.4 Bildschirme und Übergänge
 
 `start` → `setup` → `play` ⇄ `showdown` → `handEnd` → `play` … → `over` → `setup`
+
+Online an neuen Tischen zusätzlich `play` → `deal` → `play` zwischen den Setzrunden (ON12).
 
 - `start` → `setup` bei „Neue Session". Bei „Alte Session fortsetzen" direkt in den gespeicherten Bildschirm.
 - `setup` → `play` bei „Runde starten".
@@ -166,6 +171,7 @@ Nach jeder Aktion und nach jedem Entfernen eines Spielers prüft das Spiel in di
 - **M5.** Ist der Stack kleiner als das Mindest-Ziel, darf der Spieler trotzdem erhöhen: Das Ziel ist dann sein ganzer Stack plus `bet`. Der „Min"-Knopf liefert in diesem Fall den All-In-Betrag.
 - **M6.** ✅ Ein All-In-Raise mit kleinerem Zuwachs als dem Mindest-Zuwachs ist möglich. Der offene Einsatz steigt, der Mindest-Zuwachs bleibt. Wer in dieser Runde schon gehandelt hat, muss nachziehen, darf aber nur noch callen oder folden: Raise ist ausgegraut, All-In nur, wenn es höchstens ein Call ist. Wer noch nicht gehandelt hat, darf normal erhöhen. Siehe Z1.
 - **M7.** Raise-Knopf deaktiviert, wenn Stack + `bet` ≤ offener Einsatz. Dann bleibt nur Fold, Call (oder Check) und All-In. ✅ Ebenfalls deaktiviert nach kurzem All-In (M6).
+- **M8.** ✅ Sind alle anderen Spieler in der Hand all-in (niemand kann mehr setzen), ist Raise deaktiviert. Es bleiben Fold und Call; All-In nur, wenn es höchstens ein Call ist. Der Server lehnt ein höheres Ziel ab („Niemand kann mehr mitgehen – nur Call oder Fold.“). *Bis 27.12.2026: Raise und All-In über den Call waren erlaubt, der Überschuss lag als nicht gecallter Pot im Showdown (P6).*
 
 ### 3.3 Eingabehilfen und Schutz (reine Oberfläche, aber verhaltensrelevant)
 
@@ -201,7 +207,7 @@ Die Berechnung läuft einmal beim Eintritt in den Showdown (nicht nach jeder Akt
   - **Berechtigt** = alle Spieler, die nicht `out` und nicht gefoldet sind und `contrib` ≥ L haben.
 - **P4.** 🔧 Folgen zwei Ebenen direkt aufeinander und haben **dieselbe Berechtigtenliste**, werden sie zu **einem** Pot zusammengelegt (Beträge addiert). Das passiert, wenn eine Ebene nur durch einen gefoldeten Spieler entsteht: Sein Anteil bekommt keinen eigenen Pot, sondern liegt im Pot der Berechtigten.
 - **P5.** Reihenfolge: Pot 1 (niedrigste Ebene) ist der Main Pot, danach Side Pot 1, 2, … aufsteigend. Anzeige: „POT", wenn es nur einen gibt, sonst „MAIN POT" und „SIDE POT n".
-- **P6.** 🔧 Hat jemand mehr gesetzt als alle anderen, entsteht ganz oben ein Pot mit **nur einem** Berechtigten (nicht gecallter Überschuss). Er wird **nicht** automatisch zurückgegeben. Der Berechtigte muss ihn im Showdown wie jeden anderen Pot per Tap und Bestätigung „gewinnen".
+- **P6.** ✅ Hat jemand mehr gesetzt als jeder andere Spieler (auch Gefoldete zählen), bekommt er den Teil über dem zweithöchsten Einsatz beim Eintritt in den Showdown zurück, bevor die Pots gebildet werden. Das ist kein Gewinn (Anzeige-Feld `returned` {id, amt}, V3: „400 gehen zurück an dich.“). Es ist Teil des Undo-Schritts der Aktion, die die Setzrunden beendet hat. Beim Fold-Win (E1) bleibt es dabei, dass der Gewinner alles bekommt. Ein Pot mit nur einem Berechtigten kann noch aus toten Chips Gefoldeter entstehen (A 900, B 500 gefoldet, C 150 all-in → A bekommt 400 zurück, Pot 450 für A und C, Pot 700 nur für A). *Bis 27.12.2026: Der Überschuss lag ganz oben als Pot mit nur einem Berechtigten und musste im Showdown per Tap „gewonnen“ werden.*
 - **P7.** Die Summe aller Pots ist immer die Summe aller `contrib`.
 - **P8.** ✅ Entsteht ein Pot mit **leerer** Berechtigtenliste (Spieler mit dem höchsten Einsatz mitten in der Hand entfernt), wird sein Betrag dem letzten Pot mit Berechtigten zugeschlagen (Z4). *Bis 16.10.2026 ließ sich der Showdown dann nicht abschließen.*
 
@@ -225,7 +231,7 @@ Summe aller Einsätze: 940. Ebenen (verschieden, aufsteigend): 40, 100, 300, 500
 | 300 | 100 | A 0, B 200, C 200, D 0 | 400 | B, C | Pot 2: **400** |
 | 500 | 300 | C 200 | 200 | nur C | Pot 3: **200** |
 
-Ergebnis: Main Pot 340 (A, B, C), Side Pot 1 400 (B, C), Side Pot 2 200 (nur C, nicht gecallter Überschuss). Summe 340 + 400 + 200 = 940. ✓
+Ergebnis: Main Pot 340 (A, B, C), Side Pot 1 400 (B, C), Side Pot 2 200 (nur C, nicht gecallter Überschuss). Summe 340 + 400 + 200 = 940. ✓ (So rechnet `computePots` selbst. Seit 27.12.2026 gehen die 200 vorher an C zurück, P6; im Showdown liegen dann 340 und 400.)
 
 Weitere durchgerechnete Fälle (mit der echten Funktion geprüft):
 
@@ -376,7 +382,7 @@ Die Stellen, die nach Bugfix aussehen. Beim Nachbau jede einzeln testen:
 | 9 | Runout, wenn höchstens ein Spieler handlungsfähig ist | E3 |
 | 10 | Phasenwechsel: `acted` = true für gefoldete/all-in/out/entfernte | E4 |
 | 11 | Pots mit identischer Berechtigtenliste werden zusammengelegt | P4 |
-| 12 | Nicht gecallter Überschuss als Pot mit einem Berechtigten, manuell zu vergeben | P6 |
+| 12 | ✅ Nicht gecallter Überschuss geht seit 27.12.2026 vor dem Showdown zurück (vorher Pot mit einem Berechtigten, manuell zu vergeben) | P6 |
 | 13 | Änderung der Gewinnerauswahl nimmt die Bestätigung zurück | SD2 |
 | 14 | Stack 0 am Handende → `out` | SD6 |
 | 15 | Neuer Spieler mit `folded` = true / `acted` = true, ans Ende angehängt | AD2 |
@@ -449,9 +455,16 @@ Die Spielregeln aus Kapitel 0–12 gelten online unverändert, gerechnet wird mi
 - **ON3. Buy-in.** Jeder wählt seinen Buy-in in der Lobby. Mit Geld tippt man € ein, umgerechnet mit dem Kurs des Admins (`buyInEuro` € = `startChips` Chips, auf ganze Chips gerundet). Ohne Geld tippt man Chips, die Bilanz zeigt nur Chips, es gibt keine Abrechnung. Ohne Eingabe gilt der Vorschlag (Kurs-Betrag bzw. `startChips`). Wechselt der Admin zwischen mit und ohne Geld, werden alle Buy-ins auf den Vorschlag zurückgesetzt.
 - **ON4. Rebuy (ergänzt RB1).** Den Betrag wählt man selbst, in der Einheit des Tisches. Ein Admin kann für andere einen Rebuy mit dem Vorschlag auslösen.
 - **ON5. Nachzügler (ergänzt AD1–AD5).** Mit dem Tisch-Code tritt man direkt ins laufende Spiel ein, mit eigenem Buy-in, ohne Freigabe. Danach gilt AD2–AD4 (am Ende angehängt, spielt ab der nächsten Hand). Abweichend von AD5: Der Undo-Verlauf beginnt neu, Undo geht nicht hinter den Neuzugang zurück.
-- **ON6. Nicht gecallte Chips.** Nach der Vergabe eines Pots gehen alle folgenden Pots, um die nur noch ein Spieler spielt, ohne Tippen an ihn. Der Ergebnistext (SD7) nennt die Gewinner des letzten umkämpften Pots.
+- **ON6. Nicht gecallte Chips.** ✅ Seit 27.12.2026 gibt der Rechenkern den nicht gecallten Rest schon vor dem Showdown zurück (P6). Bleibt danach ein Pot, um den nur noch ein Spieler spielt (tote Chips Gefoldeter, alte Spielstände), gilt weiter: Nach der Vergabe eines Pots gehen alle folgenden Pots, um die nur noch ein Spieler spielt, ohne Tippen an ihn. Der Ergebnistext (SD7) nennt die Gewinner des letzten umkämpften Pots.
 - **ON7. Gleichzeitiges Tippen.** Vorschlagen, Pot vergeben, Bereit und „Trotzdem starten“ tragen Hand-Nummer und Pot mit, Zustimmen die Kennung des Vorschlags; passt das nicht mehr zum Stand, wird die Aktion mit „Das hat schon jemand anders gemacht.“ abgelehnt. Jede Änderung wird nur geschrieben, wenn sich der Stand seit dem Lesen nicht geändert hat.
 - **ON8. Uhr.** Kein automatisches Timeout. Ein Admin kann für den Spieler am Zug eine Uhr über 30 Sekunden starten oder stoppen. Handelt der Spieler, ist sie weg. Läuft sie ab, wird gecheckt, wenn nichts zu bringen ist, sonst gefoldet; Hinweis „⏱ Zeit abgelaufen – <Name> checkt/foldet.“ Ist per Undo zurücknehmbar.
 - **ON9. Ansagen.** Die Ansagen (Hand #, Flop, Turn, River) erscheinen auf allen Handys und verschwinden nach 3 Sekunden von selbst oder per Tipp.
 - **ON10. Doppel-Tipp-Check (U2)** gibt es online nicht; jeder hat seine eigenen Knöpfe.
+- **ON12. Dealer deckt auf (seit 27.12.2026, nur an Online-Tischen, die mit `dealStep` gestartet wurden).**
+  - **DL1.** Endet eine Setzrunde vor Flop, Turn oder River (E4), wartet das Spiel im Bildschirm `deal`: Einsätze der Runde eingesammelt, Phase schon die neue, niemand am Zug, Setzen wird abgelehnt.
+  - **DL2.** „Liegt“ startet die Setzrunde der neuen Straße wie bisher (T5). Nach dem River gibt es kein Aufdecken, es folgt der Showdown.
+  - **DL3.** Ohne `dealStep` (lokal, Tische von vor dem Hochladen) bleibt es bei E4 mit Ansage.
+  - **DL6.** „Liegt“ tippen darf der Dealer sofort, nach 10 Sekunden jeder am Tisch, sofort jeder, wenn der Dealer den Tisch verlassen hat. Wer gegangen ist, nie. Die Zeit misst der Server ab Beginn des Aufdeckens.
+  - **DL7.** Verlässt jemand beim Aufdecken den Tisch und bleibt nur einer in der Hand, gewinnt er (E1). Pause, Verlassen, Umsortieren und Undo gehen auch beim Aufdecken. „Liegt“ ist ein eigener Undo-Schritt.
+  - Anzeige: V3 leuchtet nur beim Dealer („Decke 3 Karten auf“, Knopf „Liegt“), die anderen sehen „Lea deckt auf“ und den Lichtkreis am Dealer. V1 (und V2, das beim Aufdecken wie im Showdown die V1-Ansicht zeigt) hat eine Zeile „Lea deckt 3 Karten auf.“ und einen Knopf „Liegt“.
 - **ON11. All-In-Sperre (Z10).** Online wird die Sperre bei jedem neuen Stand vom Server zurückgesetzt; das Problem aus Z10 tritt dort nicht auf.

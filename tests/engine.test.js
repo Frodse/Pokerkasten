@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   fresh, blindsFor, beginHand, startGame, applyAction, computePots, awardPot, nextHand,
   addPlayer, removePlayer, movePlayer, togglePause, rebuy, potBet, canRaise, nextAliveIdx,
-  endEvening, balance, settle, validateAction, blockedReason,
+  endEvening, balance, settle, validateAction, blockedReason, opponentCanBet, dealt, mayConfirmDeal, DEAL_WAIT_MS,
 } from "../supabase/functions/_shared/engine.js";
 
 const S = { sb: 10, blindUp: 8, startChips: 1000, buyInEuro: 10 };
@@ -94,7 +94,9 @@ describe("Heads-up (HU)", () => {
     const st = table([10, 20]);
     expect(st.screen).toBe("showdown");
     expect(st.runout).toBe(true);
-    expect(st.pots).toEqual([{ amt: 20, elig: [0, 1] }, { amt: 10, elig: [1] }]);
+    expect(st.pots).toEqual([{ amt: 20, elig: [0, 1] }]); // P6: B bekommt 10 zurück
+    expect(st.returned).toEqual({ id: 1, amt: 10 });
+    expect(chips(st)).toEqual([0, 10]);
     expect(st.announce.title).toBe("Hand #1");
   });
   it("Z3: nur einer all-in durch Blinds → der andere ist normal dran", () => {
@@ -160,6 +162,29 @@ describe("Aktionen und Mindest-Raise (AK, M)", () => {
     const st = act(table([1000, 1000, 1000]), "raise", 1000);
     expect(canRaise(st)).toBe(false);
   });
+  // V3 Schritt 3, Punkt 4 (27.12.2026): kein Raise, wenn niemand mehr mitgehen kann
+  it("M8: Heads-up, Gegner all-in → nur Call oder Fold", () => {
+    const hu = act(table([300, 1000]), "raise", 300); // A (Dealer/SB) all-in 300
+    expect(who(hu)).toBe("B");
+    expect(canRaise(hu)).toBe(false);
+    expect(opponentCanBet(hu)).toBe(false); // Grund für den Hinweis in der Oberfläche
+  });
+  it("M8: drei Spieler, beide Gegner all-in → gesperrt", () => {
+    let st = act(table([200, 300, 1000]), "raise", 200); // A all-in 200
+    st = act(st, "raise", 300); // B all-in 300
+    expect(who(st)).toBe("C");
+    expect(canRaise(st)).toBe(false);
+  });
+  it("M8: hat ein Gegner noch Chips, bleibt Raise erlaubt", () => {
+    let st = act(table([1000, 300, 1000]), "fold"); // A foldet
+    st = act(st, "raise", 300); // B all-in 300
+    expect(who(st)).toBe("C");
+    expect(canRaise(st)).toBe(false); // A gefoldet, B all-in
+    const four = act(table([1000, 1000, 1000, 300]), "raise", 300); // D (UTG) all-in
+    expect(who(four)).toBe("A");
+    expect(canRaise(four)).toBe(true); // B und C haben noch Chips
+    expect(opponentCanBet(four)).toBe(true);
+  });
   it("T4: BB bekommt seine Option, wenn alle nur callen", () => {
     let st = act(act(table([1000, 1000, 1000]), "call"), "call");
     expect(who(st)).toBe("C");
@@ -197,6 +222,118 @@ describe("Ende einer Setzrunde (E)", () => {
     expect(st.screen).toBe("showdown");
     expect(st.runout).toBe(false);
     expect(st.pots).toEqual([{ amt: 40, elig: [0, 1] }]);
+  });
+});
+
+// V3 Schritt 3, Punkt 3 (27.12.2026): nicht gecallter Rest geht vor dem Showdown zurück
+describe("Nicht gecallter Rest (P6 neu)", () => {
+  const sum = (st) => st.players.reduce((s, p) => s + p.chips + p.contrib, 0);
+  it("A setzt 500, C callt all-in 100 → 400 gehen sofort an A zurück", () => {
+    let st = act(table([1000, 1000, 100]), "raise", 500); // A (UTG)
+    st = act(st, "fold"); // B (SB)
+    st = act(st, "call"); // C (BB) all-in mit 100
+    expect(st.screen).toBe("showdown");
+    expect(st.returned).toEqual({ id: 0, amt: 400 });
+    expect(st.players[0]).toMatchObject({ chips: 900, contrib: 100, allIn: false });
+    expect(st.pots).toEqual([{ amt: 210, elig: [0, 2] }]);
+    expect(sum(st)).toBe(2100);
+  });
+  it("Gefoldete zählen als gecallt: zurück geht nur der Teil über dem zweithöchsten Einsatz", () => {
+    let st = act(table([1000, 1000, 150]), "raise", 300); // A (UTG)
+    st = act(st, "call"); // B (SB) 300
+    st = act(st, "call"); // C (BB) all-in 150
+    expect(st.phase).toBe(1);
+    expect(who(st)).toBe("B");
+    st = act(st, "raise", 200); // B setzt 200
+    st = act(st, "raise", 600); // A erhöht auf 600
+    st = act(st, "fold"); // B foldet mit 500 im Pot
+    expect(st.screen).toBe("showdown");
+    expect(st.returned).toEqual({ id: 0, amt: 400 });
+    expect(st.pots).toEqual([{ amt: 450, elig: [0, 2] }, { amt: 700, elig: [0] }]); // tote Chips von B bleiben (ON6)
+    expect(sum(st)).toBe(2150);
+  });
+  it("gleich hohe Einsätze oben: nichts geht zurück", () => {
+    let st = act(table([300, 1000, 1000]), "raise", 300);
+    st = act(act(st, "fold"), "call");
+    expect(st.returned).toBe(null);
+    expect(st.pots).toEqual([{ amt: 610, elig: [0, 2] }]);
+  });
+  it("alle anderen gefoldet: wie bisher bekommt der Gewinner alles (E1)", () => {
+    const st = act(act(act(table([1000, 1000, 1000]), "raise", 100), "fold"), "fold");
+    expect(st.screen).toBe("handEnd");
+    expect(st.returned).toBe(null);
+    expect(chips(st)).toEqual([1030, 990, 980]);
+  });
+  it("neue Hand setzt die Anzeige zurück", () => {
+    let st = act(table([1000, 1000, 100]), "raise", 500);
+    st = act(act(st, "fold"), "call");
+    st = awardPot({ ...st, winnersSel: [0] });
+    expect(st.returned).toEqual({ id: 0, amt: 400 }); // bleibt im Hand-Ende sichtbar
+    expect(nextHand(st, S).returned).toBe(null);
+  });
+});
+
+// V3 Schritt 3, Punkt 1 (27.12.2026): Dealer deckt auf, nur online (settings.dealStep)
+describe("Dealer deckt auf (DL)", () => {
+  const D = { ...S, dealStep: true };
+  const actD = (st, kind, amount) => applyAction(st, kind, amount, D);
+  const tableD = (stacks) => table(stacks, { settings: D });
+  const preflopDone = () => actD(actD(actD(tableD([1000, 1000, 1000]), "call"), "call"), "check");
+  it("DL1: nach der Setzrunde hält das Spiel an, niemand ist am Zug", () => {
+    const st = preflopDone();
+    expect(st.screen).toBe("deal");
+    expect(st.phase).toBe(1);
+    expect(st.cur).toBe(-1);
+    expect([st.curBet, st.minRaise]).toEqual([0, 20]);
+    expect(st.players.map((p) => p.bet)).toEqual([0, 0, 0]);
+    expect(st.announce).toEqual({ title: "Flop", hint: "Dealer: 3 Karten aufdecken" });
+    expect(validateAction(st, "check")).toMatch(/nicht gesetzt/);
+  });
+  it("DL2: „Liegt“ startet die Setzrunde wie bisher (T5)", () => {
+    const st = dealt(preflopDone(), D);
+    expect(st.screen).toBe("play");
+    expect(st.phase).toBe(1);
+    expect(who(st)).toBe("B");
+    expect(st.announce).toBe(null);
+  });
+  it("DL3: vor Turn und River ebenso, nach dem River direkt Showdown", () => {
+    let st = dealt(preflopDone(), D);
+    for (const phase of [2, 3]) {
+      st = actD(actD(actD(st, "check"), "check"), "check");
+      expect([st.screen, st.phase]).toEqual(["deal", phase]);
+      st = dealt(st, D);
+    }
+    st = actD(actD(actD(st, "check"), "check"), "check");
+    expect(st.screen).toBe("showdown");
+  });
+  it("DL4: ohne dealStep (lokal, alte Tische) bleibt alles wie bisher", () => {
+    const st = act(act(act(table([1000, 1000, 1000]), "call"), "call"), "check");
+    expect([st.screen, st.phase, who(st)]).toEqual(["play", 1, "B"]);
+  });
+  it("DL5: „Liegt“ außerhalb des Aufdeckens ändert nichts", () => {
+    const st = tableD([1000, 1000, 1000]);
+    expect(dealt(st, D)).toBe(st);
+  });
+  it("DL6: bestätigen darf der Dealer, nach 10 s jeder, sofort wenn der Dealer gegangen ist", () => {
+    const st = preflopDone(); // Dealer ist A (id 0)
+    expect(DEAL_WAIT_MS).toBe(10000);
+    expect(mayConfirmDeal(st, 0, 0)).toBe(null);
+    expect(mayConfirmDeal(st, 1, 9999)).toMatch(/A deckt auf/);
+    expect(mayConfirmDeal(st, 1, 10000)).toBe(null);
+    const gone = removePlayer(st, 0, D);
+    expect(mayConfirmDeal(gone, 2, 0)).toBe(null);
+    expect(mayConfirmDeal(gone, 0, 20000)).toMatch(/verlassen/);
+    expect(mayConfirmDeal(tableD([1000, 1000]), 0, 0)).toMatch(/Gerade wird nicht aufgedeckt/);
+  });
+  it("DL7: Verlassen beim Aufdecken – bleibt nur einer in der Hand, gewinnt er", () => {
+    let st = actD(actD(tableD([1000, 1000, 1000]), "fold"), "call"); // A foldet, B callt
+    st = actD(st, "check"); // C
+    expect(st.screen).toBe("deal");
+    const two = removePlayer(st, 0, D); // A war schon raus: es geht weiter mit Aufdecken
+    expect(two.screen).toBe("deal");
+    const one = removePlayer(st, 1, D);
+    expect(one.screen).toBe("handEnd");
+    expect(one.handResult).toBe("C gewinnt 40 – alle anderen haben gefoldet.");
   });
 });
 
@@ -503,6 +640,15 @@ describe("Prüfung von Aktionen (AK5)", () => {
     expect(v(st, "raise", 300)).toMatch(/nicht erlaubt/);
     expect(v(st, "raise", 1000)).toMatch(/nur Call oder Fold/);
     expect(v(st, "call")).toBe(null);
+  });
+  it("M8: kann niemand mehr mitgehen, nur Call oder Fold, All-In nur bis zum Call", () => {
+    const st = act(table([300, 1000]), "raise", 300); // A all-in, B (BB) hat 980 + 20
+    expect(v(st, "raise", 600)).toMatch(/Niemand kann mehr mitgehen/);
+    expect(v(st, "raise", 1000)).toMatch(/Niemand kann mehr mitgehen/); // All-In darüber
+    expect(v(st, "call")).toBe(null);
+    expect(v(st, "fold")).toBe(null);
+    const short = act(table([300, 200]), "raise", 300); // B hat nur 200 → All-In ist ein Call
+    expect(v(short, "raise", 200)).toBe(null);
   });
   it("AK4: All-In unter dem Call-Betrag ist erlaubt", () => {
     const st = act(table([1000, 50, 1000]), "raise", 100);

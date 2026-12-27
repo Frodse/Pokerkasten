@@ -75,6 +75,10 @@ function solve(pots, need, players, dealer) {
 }
 
 /* Ergebnis der Hand für das Hand-Ende.
+   Seit P6 (27.12.2026) gibt der Rechenkern den Rest vor dem Showdown selbst
+   zurück und merkt ihn sich in `game.returned`; er steckt dann nicht in `won`.
+   Nur nach einem Fold-Win (E1) und bei alten Spielständen ohne `returned`
+   wird er wie bisher aus den Einsätzen zurückgerechnet:
    contribs: Einsätze der Hand, solange bekannt (vor dem Hand-Ende gemerkt),
    sonst null – dann wird kein Rest als „zurück“ ausgewiesen.
    → { foldWin, total, back: {id, amt} | null,
@@ -84,21 +88,22 @@ export function handOutcome(game, contribs) {
   const { players, pots, dealer } = game;
   const wonRaw = Object.fromEntries(players.filter((p) => (p.won ?? 0) > 0).map((p) => [p.id, p.won]));
   const total = Object.values(wonRaw).reduce((s, v) => s + v, 0);
-  const back0 = contribs ? uncalled(contribs) : null;
-  const back = back0 && (wonRaw[back0.id] ?? 0) >= back0.amt ? back0 : null;
+  const foldWin = isFoldWin(game);
+  const fromEngine = !foldWin && game.returned !== undefined;
+  const back0 = fromEngine ? game.returned : contribs ? uncalled(contribs) : null;
+  const back = back0 && (fromEngine || (wonRaw[back0.id] ?? 0) >= back0.amt) ? back0 : null;
   const won = { ...wonRaw };
-  if (back) won[back.id] -= back.amt;
+  if (back && !fromEngine) won[back.id] -= back.amt;
   for (const id of Object.keys(won)) if (won[id] <= 0) delete won[id];
   const byPlayer = () => Object.entries(won)
     .map(([id, amt]) => ({ ids: [Number(id)], amt, label: null }))
     .sort((a, b) => b.amt - a.amt);
 
-  const foldWin = isFoldWin(game);
   if (foldWin) return { foldWin, total, back, results: byPlayer(), won };
 
   // Pots dieser Hand; der Rest geht vom obersten Pot ab
   const list = pots.map((pt) => ({ amt: pt.amt, elig: pt.elig }));
-  if (back) {
+  if (back && !fromEngine) {
     const top = list[list.length - 1];
     if (top && top.elig.length === 1 && top.elig[0] === back.id) top.amt -= back.amt;
   }

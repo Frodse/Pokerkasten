@@ -5,6 +5,7 @@ import { PlayerList, SettingsPanel } from "../v2/Menu.jsx";
 import { RankingSlide, HandsSlide } from "../ui/slides.jsx";
 import { HintLine } from "../ui/components.jsx";
 import { v2 as T2 } from "../text/de.js";
+import { dealView } from "../dealView.js";
 
 /* Nur zum Entwickeln (npm run dev, /?preview=v3): Version 3 ohne Server.
    Spielstand rechnet der echte Rechenkern, die anderen spielen automatisch
@@ -17,12 +18,14 @@ import { v2 as T2 } from "../text/de.js";
    admin=0 (ich bin kein Admin), blindUp=n, beer=n, noob=1 (ich bin Anfänger),
    botMs=n (so lange überlegen die anderen, Standard 1300; zum Ansehen der Uhr
    z. B. 20000). Die Uhr startet der Admin-Knopf unter dem Menü; abgelaufen
-   gibt es wie auf dem Server Check bzw. Fold. */
+   gibt es wie auf dem Server Check bzw. Fold.
+   Aufdecken (DL) wie an neuen Online-Tischen: ist ein anderer Dealer, tippt
+   er nach kurzer Zeit „Liegt“; nach 10 s darf ich auch. */
 
 const q = new URLSearchParams(window.location.search);
 const SETTINGS = {
   sb: +(q.get("sb") ?? 10), blindUp: +(q.get("blindUp") ?? 0), startChips: +(q.get("stack") ?? 1000),
-  buyInEuro: 10, beerEvery: +(q.get("beer") ?? 0), money: true,
+  buyInEuro: 10, beerEvery: +(q.get("beer") ?? 0), money: true, dealStep: true,
 };
 const EMPTY = {
   screen: "start", players: [], dealer: 0, phase: 0, cur: 0, curBet: 0, minRaise: 0, handNum: 0,
@@ -97,6 +100,11 @@ function server(st, body, uid) {
       return settle({ ...st, game: engine.rebuy(game, target.id, SETTINGS, body.amount ?? SETTINGS.startChips) });
     case "pause":
       return settle({ ...st, game: engine.togglePause(game, target.id) });
+    case "dealt": {
+      const why = engine.mayConfirmDeal(game, me.id, Date.now() - (st.dealSince ?? 0));
+      if (why) return { ...st, note: why };
+      return { ...st, game: engine.dealt(game, SETTINGS) };
+    }
     case "endEvening":
       return { ...st, game: engine.endEvening(game), vote: null };
     default:
@@ -113,6 +121,18 @@ export default function Preview() {
   const mine = players.find((p) => p.uid === ME) ?? players[0];
   const myTurn = screen === "play" && turn?.uid === mine.uid;
   const { s: sb } = engine.blindsFor(handNum, SETTINGS);
+
+  // Aufdecken: Beginn merken wie der Server (session.state.deal.since)
+  const dealKey = screen === "deal" ? `${handNum}:${game.phase}` : null;
+  useEffect(() => { if (dealKey) setSt((s) => ({ ...s, dealSince: Date.now() })); }, [dealKey]);
+  const [dealNow, setDealNow] = useState(Date.now());
+  const deal = dealView(game, mine, st.dealSince ?? null, dealNow);
+  useEffect(() => {
+    if (!deal || deal.may) return;
+    const timer = setTimeout(() => setDealNow(Date.now()), deal.waitLeft + 100);
+    return () => clearTimeout(timer);
+  }, [dealKey, dealNow, st.dealSince]);
+  useEffect(() => { if (dealKey) setDealNow(Date.now()); }, [dealKey, st.dealSince]);
 
   // Uhr wie auf dem Server: gilt für den, der gerade dran ist
   const turnKey = screen === "play" ? `${handNum}:${game.phase}:${cur}:${curBet}` : null;
@@ -144,6 +164,8 @@ export default function Preview() {
     if (!BOTS) return;
     let move = null;
     if (screen === "play" && !myTurn) move = () => apply(...botMove(game));
+    const dealerP = players[game.dealer];
+    if (screen === "deal" && dealerP.uid !== mine.uid) move = () => send(dealerP.uid)({ action: "dealt" });
     if (screen === "showdown") {
       const elig = game.pots[game.potIdx].elig;
       const bot = elig.map((id) => players.find((p) => p.id === id)).find((p) => p.uid !== mine.uid && !vote?.yes.includes(p.uid));
@@ -175,6 +197,7 @@ export default function Preview() {
         toCall={turn ? curBet - turn.bet : 0} sb={sb} busy={false} settings={SETTINGS}
         dealerId={players[game.dealer]?.id} blinds={game.blinds} onAct={apply}
         vote={vote} note={note} isAdmin={ADMIN} pending={null} onSend={send(mine.uid)}
+        deal={deal} onDealt={() => send(mine.uid)({ action: "dealt" })}
         clockMs={clockOn ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_MS}
         onClock={ADMIN ? () => { setNow(Date.now()); setClock(clockOn ? null : { key: turnKey, until: Date.now() + CLOCK_MS }); } : null}
         panels={{

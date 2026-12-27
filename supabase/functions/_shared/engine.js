@@ -14,8 +14,12 @@
      announce (Vollbild-Ansage {title, hint} oder null),
      lastAction (letzte Aktion dieser Hand {id, kind, to, allIn} oder null),
      blinds (wer in dieser Hand die Blinds gesetzt hat {sb, bb} als Spieler-id,
-       nur Anzeige für die Marken in Version 2)
-   Einstellungen (settings): { sb, blindUp, startChips, buyInEuro }
+       nur Anzeige für die Marken in Version 2),
+     returned (nicht gecallter Rest, der vor dem Showdown zurückging {id, amt}
+       oder null, nur Anzeige; P6 seit 27.12.2026)
+   Einstellungen (settings): { sb, blindUp, startChips, buyInEuro, dealStep }
+     dealStep (nur online, seit 27.12.2026): nach jeder Setzrunde wartet das
+       Spiel im Bildschirm "deal", bis der Dealer „Liegt“ tippt (DL1–DL7)
 
    Spieler haben zusätzlich buyIn (insgesamt eingekaufte Chips). Wer den Tisch
    verlässt (gone), behält seinen Stack als Endstand für die Bilanz.
@@ -27,6 +31,7 @@ import { isSeatColor, firstFreeColor } from "./seats.js";
 
 export const PHASES = ["Pre-Flop", "Flop", "Turn", "River"];
 export const DEAL_HINT = [null, "Dealer: 3 Karten aufdecken", "Dealer: 4. Karte aufdecken", "Dealer: 5. Karte aufdecken"];
+export const DEAL_WAIT_MS = 10000; // DL6: so lange darf nur der Dealer „Liegt“ tippen
 
 export const fresh = (p) => ({ ...p, folded: false, allIn: false, bet: 0, contrib: 0, acted: false, last: null, won: 0 });
 export const alive = (ps) => ps.filter((p) => !p.out && !p.gone);
@@ -61,11 +66,16 @@ export function firstActable(ps, from, cBet) {
 
 // Z1: Wer schon gehandelt hat und nur durch ein kurzes All-In wieder
 // dran ist, darf nur callen oder folden.
+// M8 (27.12.2026): Kann kein Gegner mehr setzen (alle anderen in der Hand
+// sind all-in), gibt es nichts mehr zu erhöhen.
 export function canRaise(state) {
   const p = state.players[state.cur];
   if (!p) return false;
-  return p.chips + p.bet > state.curBet && !(p.acted && p.bet < state.curBet);
+  return p.chips + p.bet > state.curBet && !(p.acted && p.bet < state.curBet) && opponentCanBet(state);
 }
+
+export const opponentCanBet = (state) =>
+  state.players.some((q, i) => i !== state.cur && !q.out && !q.gone && !q.folded && !q.allIn);
 
 // AK5: Prüft eine Spieleraktion, bevor sie ausgeführt wird. Der Rechenkern
 // selbst rechnet ohne Prüfung; Server und Oberfläche fragen hier vorher.
@@ -82,10 +92,12 @@ export function validateAction(state, kind, amount) {
   if (kind === "raise") {
     if (!Number.isInteger(amount) || amount <= p.bet) return "Ungültiger Betrag.";
     if (amount > maxTo) return `So viele Chips hast du nicht (höchstens ${maxTo}).`;
+    const blocked = !opponentCanBet(state) ? "Niemand kann mehr mitgehen – nur Call oder Fold." : null; // M8
     if (amount === maxTo) { // All-In
-      return maxTo > state.curBet && !canRaise(state) ? "Nach kurzem All-In nur Call oder Fold." : null;
+      if (maxTo <= state.curBet || canRaise(state)) return null;
+      return blocked ?? "Nach kurzem All-In nur Call oder Fold.";
     }
-    if (!canRaise(state)) return "Erhöhen ist gerade nicht erlaubt.";
+    if (!canRaise(state)) return blocked ?? "Erhöhen ist gerade nicht erlaubt.";
     const minTo = state.curBet + state.minRaise;
     if (amount < minTo) return `Mindestens auf ${minTo} erhöhen.`;
     return null;
@@ -158,6 +170,7 @@ export function beginHand(state, psIn, dealerIdx, hNum, settings) {
     minRaise: bbH,
     handNum: hNum,
     runout: false,
+    returned: null,
     lastAction: null,
     blinds: { sb: ps[sbIdx].id, bb: ps[bbIdx].id }, // nur Anzeige (V2-Marken)
     notice: `Blinds gesetzt · SB ${ps[sbIdx].name} (${sbH}) · BB ${ps[bbIdx].name} (${bbH})`,
@@ -243,7 +256,7 @@ function finish(state, ps, cBet, mRaise, searchFrom, settings) {
   // E4 🔧
   ps = ps.map((q) => ({ ...q, bet: 0, acted: q.out || q.gone || q.folded || q.allIn, last: q.folded ? q.last : null }));
   const nPhase = state.phase + 1;
-  return {
+  const street = {
     ...state,
     players: ps,
     curBet: 0,
@@ -251,9 +264,31 @@ function finish(state, ps, cBet, mRaise, searchFrom, settings) {
     phase: nPhase,
     notice: "",
     announce: { title: PHASES[nPhase], hint: DEAL_HINT[nPhase] },
-    // T5; Z5: wer mitten in der Hand pausiert, spielt die Hand normal zu Ende
-    cur: firstActable(ps, (state.dealer + 1) % ps.length, 0),
   };
+  // DL1: online erst aufdecken, niemand ist am Zug
+  if (settings.dealStep) return { ...street, screen: "deal", cur: -1 };
+  return startStreet(street);
+}
+
+// T5; Z5: wer mitten in der Hand pausiert, spielt die Hand normal zu Ende
+const startStreet = (state) => ({ ...state, cur: firstActable(state.players, (state.dealer + 1) % state.players.length, 0) });
+
+/* ── Dealer deckt auf (DL, nur online) ── */
+// DL2: „Liegt“ – die Setzrunde der neuen Straße beginnt
+export function dealt(state, settings) {
+  if (state.screen !== "deal") return state;
+  return startStreet({ ...state, screen: "play", announce: null });
+}
+
+// DL6: Wer „Liegt“ tippen darf. waitedMs = Zeit seit Beginn des Aufdeckens
+// (misst der Server). Gibt null zurück, wenn erlaubt, sonst den Grund.
+export function mayConfirmDeal(state, playerId, waitedMs) {
+  if (state.screen !== "deal") return "Gerade wird nicht aufgedeckt.";
+  const me = state.players.find((p) => p.id === playerId);
+  if (!me || me.gone) return "Du hast den Tisch verlassen.";
+  const dealer = state.players[state.dealer];
+  if (!dealer || dealer.gone || dealer.id === playerId || waitedMs >= DEAL_WAIT_MS) return null;
+  return `${dealer.name} deckt auf. Nach ${DEAL_WAIT_MS / 1000} Sekunden kannst du auch bestätigen.`;
 }
 
 function finishFoldWin(state, ps, winner) {
@@ -286,7 +321,23 @@ export function computePots(ps) {
 }
 
 function startShowdown(state, ps) {
-  return { ...state, players: ps, pots: computePots(ps), potIdx: 0, winnersSel: [], screen: "showdown" };
+  const { players, returned } = returnUncalled(ps);
+  return { ...state, players, returned, pots: computePots(players), potIdx: 0, winnersSel: [], screen: "showdown" };
+}
+
+// P6 (seit 27.12.2026): Hat einer mehr gesetzt als jeder andere (auch
+// Gefoldete zählen), geht der Teil über dem zweithöchsten Einsatz an ihn
+// zurück, bevor die Pots gebildet werden. Das ist kein Gewinn.
+// Bis 27.12.2026 lag der Rest als eigener Pot im Showdown.
+function returnUncalled(ps) {
+  const sorted = [...ps].sort((a, b) => b.contrib - a.contrib);
+  const top = sorted[0];
+  const more = top ? top.contrib - (sorted[1]?.contrib ?? 0) : 0;
+  if (more <= 0 || top.folded || top.out || top.gone) return { players: ps, returned: null };
+  const players = ps.map((q) => (q.id !== top.id ? q : {
+    ...q, chips: q.chips + more, contrib: q.contrib - more, bet: Math.max(0, q.bet - more), allIn: false,
+  }));
+  return { players, returned: { id: top.id, amt: more } };
 }
 
 // SD3, Z2: Restchips einzeln an die Gewinner, beginnend links vom Dealer
@@ -349,6 +400,11 @@ export function addPlayer(state, rawName, buyInRaw, wantedColor) {
 export function removePlayer(state, id, settings) {
   const ps = state.players.map((p) => (p.id === id ? { ...p, gone: true, folded: true, acted: true } : { ...p }));
   if (state.screen === "play") return finish({ ...state, announce: null }, ps, state.curBet, state.minRaise, state.cur, settings);
+  // DL7: beim Aufdecken – bleibt nur einer in der Hand, gewinnt er (E1)
+  if (state.screen === "deal") {
+    const inHand = ps.filter((q) => !q.out && !q.gone && !q.folded);
+    if (inHand.length === 1) return withMoment(state, finishFoldWin({ ...state, announce: null }, ps, inHand[0]));
+  }
   return { ...state, players: ps };
 }
 

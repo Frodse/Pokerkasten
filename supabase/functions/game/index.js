@@ -8,6 +8,8 @@
 //   vote  = laufende Abstimmung: Gewinner bestätigen (kind "award") oder
 //           bereit für die nächste Hand (kind "ready"), sonst null
 //   note  = Hinweis zur Abstimmung, z. B. wer einen Vorschlag abgelehnt hat
+//   deal  = seit wann der Dealer aufdeckt {handNum, phase, since} (Bildschirm
+//           "deal", DL6: nach 10 s dürfen alle „Liegt“ tippen), sonst null
 // players.is_host = Admin. Es kann mehrere Admins geben, mindestens einer bleibt.
 // sessions.history = Undo-Verlauf (höchstens 20 Spielstände)
 // sessions.version = steigt bei jeder Änderung (Schutz gegen gleichzeitiges Tippen)
@@ -63,6 +65,13 @@ function clockFor(state, game) {
   return c && game.screen === "play" && game.handNum === c.handNum && game.players[game.cur]?.uid === c.uid ? c : null;
 }
 
+// DL6: Beginn des Aufdeckens merken; gilt für dieselbe Hand und Straße weiter
+function dealFor(state, game) {
+  if (game.screen !== "deal") return null;
+  const d = state.deal;
+  return d && d.handNum === game.handNum && d.phase === game.phase ? d : { handNum: game.handNum, phase: game.phase, since: Date.now() };
+}
+
 // Eine Abstimmung gilt nur für den Pot bzw. das Hand-Ende, für das sie begann
 function voteFor(vote, game) {
   if (!vote || vote.handNum !== game.handNum) return null;
@@ -108,7 +117,7 @@ function withGame(session, game, extra = {}) {
     game = vote.kind === "award" ? awardWith(game, vote.winners) : engine.nextHand(game, session.state.settings);
     vote = voteFor(vote, game);
   }
-  const state = { ...session.state, game, clock: clockFor(session.state, game), vote, note: "note" in extra ? note : session.state.note ?? null };
+  const state = { ...session.state, game, clock: clockFor(session.state, game), deal: dealFor(session.state, game), vote, note: "note" in extra ? note : session.state.note ?? null };
   return { state, ...rest, ...(history ? { history } : {}) };
 }
 
@@ -119,7 +128,8 @@ function withGame(session, game, extra = {}) {
 async function start(body) {
   const player = await whoAsks(body);
   requireAdmin(player);
-  const settings = cleanSettings(body.settings);
+  // DL: neue Tische decken mit „Liegt“ auf; alte Tische (ohne dealStep) wie bisher
+  const settings = { ...cleanSettings(body.settings), dealStep: true };
   const { data: seated, error } = await db.from("players").select("id, name, buy_in, color").eq("session_id", player.session_id).order("seat");
   if (error) throw error;
   if (seated.length < 2) throw new UserError("Mindestens 2 Spieler müssen am Tisch sitzen.");
@@ -149,6 +159,22 @@ async function act(body) {
     if (problem) throw new UserError(problem);
     const next = engine.applyAction(game, body.kind, body.amount, session.state.settings);
     return withGame(session, next, { history: pushHistory(session, game) });
+  });
+}
+
+// DL2/DL6: „Liegt“ – der Dealer hat die Karten aufgedeckt. Nach 10 s darf
+// jeder am Tisch bestätigen. Eigener Undo-Schritt.
+async function dealt(body) {
+  const player = await whoAsks(body);
+  return mutate(player.session_id, (session) => {
+    const game = requireGame(session);
+    const idx = requireSeated(game, player);
+    requireScreen(game, ["deal"], "Gerade wird nicht aufgedeckt.");
+    if (body.handNum !== game.handNum || body.phase !== game.phase) throw new UserError("Das hat schon jemand anders gemacht.");
+    const since = dealFor(session.state, game).since;
+    const problem = engine.mayConfirmDeal(game, game.players[idx].id, Date.now() - since);
+    if (problem) throw new UserError(problem);
+    return withGame(session, engine.dealt(game, session.state.settings), { history: pushHistory(session, game) });
   });
 }
 
@@ -258,7 +284,7 @@ async function undo(body) {
   requireAdmin(player);
   return mutate(player.session_id, (session) => {
     const game = requireGame(session);
-    requireScreen(game, ["play", "showdown", "handEnd"], "Hier gibt es kein Rückgängig.");
+    requireScreen(game, ["play", "deal", "showdown", "handEnd"], "Hier gibt es kein Rückgängig.");
     if (!session.history.length) throw new UserError("Nichts zum Rückgängigmachen.");
     const previous = session.history[session.history.length - 1];
     return withGame(session, previous, { history: session.history.slice(0, -1) });
@@ -288,7 +314,7 @@ async function pause(body) {
   return mutate(player.session_id, (session) => {
     const game = requireGame(session);
     requireSeated(game, player);
-    requireScreen(game, ["play", "handEnd"], "Pause geht nur während der Hand oder am Hand-Ende.");
+    requireScreen(game, ["play", "deal", "handEnd"], "Pause geht nur während der Hand oder am Hand-Ende.");
     const target = targetOf(game, player, body.targetId);
     const next = engine.togglePause(game, target.id);
     return withGame(session, next, { after: (written) => ensureActiveAdmin(written, player.session_id, target.uid) });
@@ -381,7 +407,7 @@ async function leave(body) {
   return mutate(player.session_id, (session) => {
     const game = requireGame(session);
     requireSeated(game, player);
-    requireScreen(game, ["play", "handEnd"], "Verlassen geht nur während der Hand oder am Hand-Ende.");
+    requireScreen(game, ["play", "deal", "handEnd"], "Verlassen geht nur während der Hand oder am Hand-Ende.");
     const target = targetOf(game, player, body.targetId);
     const next = engine.removePlayer(game, target.id, session.state.settings);
     return withGame(session, next, {
@@ -401,10 +427,10 @@ async function move(body) {
   if (body.dir !== 1 && body.dir !== -1) throw new UserError("Richtung ist 1 oder -1.");
   return mutate(player.session_id, (session) => {
     const game = requireGame(session);
-    requireScreen(game, ["play", "handEnd"], "Umsortieren geht nur während der Hand oder am Hand-Ende.");
+    requireScreen(game, ["play", "deal", "handEnd"], "Umsortieren geht nur während der Hand oder am Hand-Ende.");
     const target = targetOf(game, player, body.targetId);
     return withGame(session, engine.movePlayer(game, target.id, body.dir));
   });
 }
 
-serve({ start, act, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, leave, move });
+serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, leave, move });

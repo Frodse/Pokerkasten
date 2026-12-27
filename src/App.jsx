@@ -294,7 +294,8 @@ export default function PokerKasten() {
             )}
             {!raiseOpen ? (
               <>
-                {!raiseAllowed && me.acted && toCall > 0 && <HintLine>{T.shortAllInHint}</HintLine>}
+                {!raiseAllowed && toCall > 0 && !engine.opponentCanBet(game()) ? <HintLine>{T.noOpponentHint}</HintLine>
+                  : !raiseAllowed && me.acted && toCall > 0 && <HintLine>{T.shortAllInHint}</HintLine>}
                 {toCall === 0 && <HintLine>{T.doubleTapHint}</HintLine>}
                 <ActionBar L={L} toCall={toCall} stack={me.chips} total={me.chips + me.bet}
                   raiseAllowed={raiseAllowed} allInAllowed={allInAllowed}
