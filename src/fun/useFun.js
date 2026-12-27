@@ -42,6 +42,7 @@ const PULSE_MS = 95;
 const COUNT_MS = { 2: 950, 3: 1700 };
 const AFTER_MS = { 2: 600, 3: 1100 };
 const WAVE_MS = 1250;         // fremder großer Sieg (UX P2.5): 350 ms füllen, 500 ms halten, 400 ms ausblenden
+const HEART_MS = 700;         // Herzschlag beim All-in-Aufdecken (UX P2.8)
 const AHEAD_MS = 3000;        // eigener Einsatz vorgezogen: so lange wartet die Pot-Zahl auf den Server
 const TICK_MS = 35;           // Klick je Chip beim Ziehen: höchstens so oft
 const TICK_MAX = 8;           // … und höchstens so viele auf einmal
@@ -105,6 +106,19 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     return () => { ro?.disconnect(); document.removeEventListener("visibilitychange", onVis); cancel(); fx.current?.stop(); fx.current = null; };
   }, []);
 
+  /* UX P2.8: beim All-in-Aufdecken schlägt ein Herz alle 700 ms, solange
+     der Dealer die nächste Karte noch nicht hingelegt hat (nur „Laut“).
+     Wer noch Karten hat, hört es bei „nur ich“ normal, alle anderen leise. */
+  const beating = loud && !!game.runout && game.screen === "deal";
+  useEffect(() => {
+    if (!beating) return;
+    const timer = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      play("thump", inHand(), [0.22], true);
+    }, HEART_MS);
+    return () => clearInterval(timer);
+  }, [beating, game.handNum]);
+
   // Ich bin dran oder die nächste Hand beginnt: Vollflächen sofort weg
   useEffect(() => {
     if (myTurn) cancel();
@@ -132,6 +146,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   const potEl = () => q(".v3center .pot");
   const player = (id) => live.current.game.players.find((p) => p.id === id);
   const colorOfId = (id) => player(id)?.color;
+  const inHand = () => { const p = player(live.current.mine.id); return !!p && !p.folded && !p.out && !p.gone; };
   const isDealer = () => live.current.game.players[live.current.game.dealer]?.id === live.current.mine.id;
 
   const bump = (el, k = 1.1) => {
@@ -393,6 +408,12 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
         setFlip({ from: f.from, to: f.to, key: f.key });
         // Kartenton beim Dealer, der sie gerade hingelegt hat (UX P2.6)
         for (let i = 0; i < f.to - f.from; i++) play("card", isDealer(), [i * 0.12]);
+        // UX P2.8: letzte Karte beim All-in-Aufdecken mit Schlag und leichtem Wackeln (Prototyp: lay)
+        if (isLoud && f.runout && f.to === 5) {
+          play("thump", inHand(), [0.7], true);
+          vibrate(50);
+          quake(4, 200);
+        }
         break;
       case "win": win(f); break;
       default:

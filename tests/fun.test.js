@@ -281,6 +281,28 @@ describe("Schritt 2: große Momente", () => {
     expect(winLevel(15 * 20, 20, 9000)).toBe(2);
   });
 
+  it("All-in-Aufdecken: Karten kennen den Runout, die letzte endet bei 5 (UX P2.8)", () => {
+    const DS = { ...S, dealStep: true };
+    let g = act(table([1000, 1000, 1000], 0, DS), "raise", 1000, DS);
+    g = act(g, "call", undefined, DS);
+    g = act(g, "fold", undefined, DS);          // 0 und 1 all-in, Runout beginnt
+    expect(g.runout).toBe(true);
+    expect(g.screen).toBe("deal");
+    const steps = [];
+    while (g.screen === "deal") { const n = dealt(g, DS); steps.push(deriveFun(g, n, 0).find((f) => f.kind === "cards")); g = n; }
+    expect(steps.map((f) => f.to)).toEqual([3, 4, 5]);
+    expect(steps.every((f) => f.runout)).toBe(true);
+    expect(g.runout).toBe(false); // Showdown: der Runout-Hinweis ist weg, die letzte Karte zählt trotzdem
+  });
+
+  it("Normales Aufdecken ohne All-in ist kein Runout", () => {
+    const DS = { ...S, dealStep: true };
+    let g = table([1000, 1000, 1000], 0, DS);
+    g = act(act(act(g, "call", undefined, DS), "call", undefined, DS), "check", undefined, DS);
+    const n = dealt(g, DS);
+    expect(deriveFun(g, n, 0).find((f) => f.kind === "cards").runout).toBe(false);
+  });
+
   it("Kleine Siege abgestuft: 5 bis 20 Chips, Konfetti ab 6 BB (UX P2.7)", () => {
     expect(winChips(20, 20)).toBe(5);      // 1 BB
     expect(winChips(30, 20)).toBe(6);      // 1,5 BB

@@ -6,7 +6,7 @@
      { kind: "chips",  id, amount, allIn }   Call, Bet, Raise: Sitz → Pot; allIn: ganzer Stack
      { kind: "blinds", list: [{ id, amount }] } neue Hand: Blinds → Pot
      { kind: "check",  id }                  zwei Ringe am Sitz, Klopfen
-     { kind: "cards",  from, to }            Kartenfelder from … to-1 drehen sich um
+     { kind: "cards",  from, to, runout }    Kartenfelder from … to-1 drehen sich um; runout = All-in-Aufdecken
      { kind: "win",    wins: [{ id, amt, net }], net, total, colors }
         kleiner Sieg: Pot → Gewinner. net = eigener Gewinn minus eigener Einsatz
         dieser Hand (null = unbekannt, dann kein Jubel). total = was im Pot war.
@@ -81,7 +81,8 @@ export function deriveFun(prev, next, meId) {
   }
 
   const from = shownCards(prev), to = shownCards(next);
-  if (to > from && next.screen !== "handEnd") out.push({ kind: "cards", from, to, key: `${hand}:cards:${to}` });
+  // runout: alle sind all-in, die Karten kommen ohne Setzen (für die Spannung vor der letzten Karte)
+  if (to > from && next.screen !== "handEnd") out.push({ kind: "cards", from, to, runout: !!(prev.runout || next.runout), key: `${hand}:cards:${to}` });
 
   if (next.screen === "handEnd" && prev.screen !== "handEnd" && prev.screen !== "over") {
     const contribs = contribsOf(prev.players);

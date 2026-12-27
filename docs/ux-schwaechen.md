@@ -75,8 +75,9 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: 5 bis 20 Chips je nach Höhe, Konfetti erst ab 6 BB. Große Side-Pot-Siege nach eigenem Gewinn einstufen.
       Wo: `src/fun/useFun.js:239-250`
       *Erledigt:* `winChips` (5 Chips bei 1 BB bis 20 ab 15 BB, je Gewinner nach seinem Betrag) und `confettiFor` (ab 6 BB echtem Plus). Der eigene Sieg wird nach dem eigenen Gewinn eingestuft, auch mit Side-Pot und mehreren Gewinnern. Test mit echtem Side-Pot aus dem Rechenkern.
-- [ ] **P2.8 Spannung vor der letzten Karte.** Mittel, M.
+- [x] **P2.8 Spannung vor der letzten Karte.** Mittel, M.
       Tun: beim All-in-Aufdecken Herzschlag alle 700 ms, letzte Karte mit Schlag und leichtem Wackeln wie im Prototyp.
+      *Erledigt:* Solange beim Runout auf „Liegt“ gewartet wird, schlägt alle 700 ms ein leises Herz (wer noch Karten hat normal, andere leise bei „nur ich“). Die letzte Karte kommt mit Schlag 0,7, kurzer Vibration und Wackeln 4 px / 200 ms wie `lay()` im Prototyp. Nur bei „Große Momente“ an. Tests für Runout und normales Aufdecken; am echten Handy nicht gehört.
 
 ## Paket 3: Bedienung ohne teure Fehler
 
