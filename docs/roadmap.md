@@ -48,7 +48,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       freigegeben, auch Designänderungen. Dort gelten die Arbeitsregeln der Roadmap.“ In `docs/status.md` den Abschnitt „Als
       nächstes“ durch einen Verweis auf die Roadmap ersetzen, noch offene Handy-Tests daraus in „Von dir“ unten übernehmen.
       *Fertig, wenn:* alle neuen Commits auf `roadmap` liegen, `docs/statistiken.md` im Git ist, `.env` nicht.
-- [ ] **V2 Abgleich Menü.** Quelle: `menue/prompts.md` Schritt 0, Punkte 4 bis 6. Liste „alte Funktion → neuer Platz“ für
+- [x] **V2 Abgleich Menü.** Quelle: `menue/prompts.md` Schritt 0, Punkte 4 bis 6. Liste „alte Funktion → neuer Platz“ für
       `src/Lobby.jsx`, `src/App.jsx`, `src/v2/Menu.jsx`, `src/Results.jsx` nach `docs/menue-abgleich.md`. `LockButton` aus
       `src/v3/Table.jsx` in einen gemeinsamen Baustein ziehen.
       *Fertig, wenn:* jede Funktion aus design.md 2.1 bis 2.3 und 2.7 bis 2.10 einen Platz oder den Vermerk „fehlt“ hat und
