@@ -24,7 +24,7 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Heute: altes Formular. „Neue Version testen (Beta)“ schaltet sogar auf Version 2 statt 3.
       Tun: V3 ohne Zusatz an, `?ui=1` als Notausgang, Beta-Knopf weg. Vorher mit echtem Server einmal durchspielen.
       Wo: `src/v2/flag.js:22-24`, `src/v2/Menu.jsx:113`
-      *Erledigt:* ohne Zusatz V3, `?ui=1` bleibt gemerkt bis `?ui=3`, eine alte Beta-Wahl „2“ landet in V3, `?ui=2` gilt nur für den Aufruf. Beta-Knopf entfernt. Geprüft im Browser ohne Server; das Durchspielen am echten Server machst du (Testliste unten).
+      *Erledigt:* ohne Zusatz V3, `?ui=1` bleibt gemerkt bis `?ui=3`, eine alte Beta-Wahl „2“ landet in V3, `?ui=2` gilt nur für den Aufruf. Beta-Knopf entfernt. Geprüft im Browser ohne Server; das Durchspielen am echten Server machst du nach dem Hochladen (lobby, game, App).
 - [x] **P1.2 Einladungen führen in dieselbe Version. [N]** Kritisch, durch P1.1 erledigt.
       Heute: Der Gastgeber spielt V3, seine Gäste landen über QR-Code und Link im alten Design.
       Wo: `inviteUrl` in `src/ui/components.jsx:322`
