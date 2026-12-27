@@ -19,7 +19,8 @@
        oder null, nur Anzeige; P6 seit 27.12.2026)
    Einstellungen (settings): { sb, blindUp, startChips, buyInEuro, dealStep }
      dealStep (nur online, seit 27.12.2026): nach jeder Setzrunde wartet das
-       Spiel im Bildschirm "deal", bis der Dealer „Liegt“ tippt (DL1–DL7)
+       Spiel im Bildschirm "deal", bis der Dealer „Liegt“ tippt (DL1–DL7);
+       bei All-in vor dem River jede fehlende Straße einzeln (runout, DL8)
 
    Spieler haben zusätzlich buyIn (insgesamt eingekaufte Chips). Wer den Tisch
    verlässt (gone), behält seinen Stack als Endstand für die Bilanz.
@@ -178,8 +179,8 @@ export function beginHand(state, psIn, dealerIdx, hNum, settings) {
     screen: "play",
     cur: firstActable(ps, first, bbH),
   };
-  // Z3: alle durch die Blinds all-in → direkt Showdown mit Runout
-  if (next.cur === -1) return startShowdown({ ...next, runout: true }, ps);
+  // Z3: alle durch die Blinds all-in → Runout (DL8: online Straße für Straße aufdecken)
+  if (next.cur === -1) return settings.dealStep ? startRunout(next, ps, settings) : startShowdown({ ...next, runout: true }, ps);
   return next;
 }
 
@@ -250,10 +251,15 @@ function finish(state, ps, cBet, mRaise, searchFrom, settings) {
 
   const canAct = inHand.filter((q) => !q.allIn);
   if (state.phase === 3 || canAct.length <= 1) { // E3 🔧
+    if (settings.dealStep && state.phase < 3) return startRunout(state, ps, settings); // DL8
     const runout = state.phase < 3 && canAct.length <= 1 ? true : state.runout;
     return startShowdown({ ...state, runout }, ps);
   }
-  // E4 🔧
+  return nextStreet(state, ps, settings); // E4 🔧
+}
+
+// E4: Einsätze der Runde einsammeln, nächste Straße
+function nextStreet(state, ps, settings) {
   ps = ps.map((q) => ({ ...q, bet: 0, acted: q.out || q.gone || q.folded || q.allIn, last: q.folded ? q.last : null }));
   const nPhase = state.phase + 1;
   const street = {
@@ -271,12 +277,22 @@ function finish(state, ps, cBet, mRaise, searchFrom, settings) {
 }
 
 // T5; Z5: wer mitten in der Hand pausiert, spielt die Hand normal zu Ende
+// DL8: All-in vor dem River (online). Der nicht gecallte Rest geht sofort
+// zurück (P6), dann wird jede fehlende Straße einzeln aufgedeckt.
+function startRunout(state, ps, settings) {
+  const { players, returned } = returnUncalled(ps);
+  return nextStreet({ ...state, runout: true, returned }, players, settings);
+}
+
 const startStreet = (state) => ({ ...state, cur: firstActable(state.players, (state.dealer + 1) % state.players.length, 0) });
 
 /* ── Dealer deckt auf (DL, nur online) ── */
 // DL2: „Liegt“ – die Setzrunde der neuen Straße beginnt
 export function dealt(state, settings) {
   if (state.screen !== "deal") return state;
+  // DL8: im Runout nächste Straße, nach dem River Showdown (Karten liegen, kein Runout-Hinweis)
+  if (state.runout && state.phase < 3) return nextStreet(state, state.players, settings);
+  if (state.runout) return startShowdown({ ...state, runout: false, announce: null }, state.players);
   return startStreet({ ...state, screen: "play", announce: null });
 }
 
@@ -321,7 +337,9 @@ export function computePots(ps) {
 }
 
 function startShowdown(state, ps) {
-  const { players, returned } = returnUncalled(ps);
+  const back = returnUncalled(ps);
+  const players = back.players;
+  const returned = back.returned ?? state.returned ?? null; // DL8: schon beim Runout zurückgegeben
   return { ...state, players, returned, pots: computePots(players), potIdx: 0, winnersSel: [], screen: "showdown" };
 }
 

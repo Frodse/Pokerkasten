@@ -155,7 +155,7 @@ Function `game` vor jedem Zug (16.10.2026).
 - [x] Z10 (All-In-Sperre bleibt hängen): online erledigt, die Sperre
       wird bei jedem neuen Stand zurückgesetzt (spielregeln.md ON11)
 
-## Hochladen (Stand 25.12.2026)
+## Hochladen (Stand 27.12.2026)
 - App: `git push` auf `main`, Vercel baut selbst.
 - Edge Functions: `npx supabase@2.121.0 functions deploy <lobby|game>
   --project-ref dnaudbduvlflsvjfnbox --use-api` (kein Docker nötig).
@@ -181,7 +181,13 @@ Function `game` vor jedem Zug (16.10.2026).
   starten mit `settings.dealStep`. Reihenfolge: erst die App (versteht den
   Bildschirm `deal`), dann `game`. Tische, die vorher gestartet wurden,
   decken weiter ohne „Liegt“ auf.
+  27.12.2026: All-in vor dem River online Straße für Straße aufdecken
+  (spielregeln.md DL8). Kein neues Feld, nutzt `deal` mit `runout: true`
+  und die Aktion `dealt`. Ohne neues Hochladen geht es online weiter direkt
+  in den Showdown mit Runout-Hinweis.
   Noch nicht hochgeladen.
+  27.12.2026: Sitzfarbe `seat-chalk` ist jetzt Hellgrün (design.md 4.2).
+  Nur App, kein Server: Der Name bleibt, `_shared/seats.js` unverändert.
 - Version 2 (Beta, design.md Kap. 16) braucht sonst keine Server-Änderung:
   Sie schickt dieselben Aktionen an `game` (`act` mit check/call/raise/fold).
   Welche Aktion aus den gewählten Chips wird, rechnet `src/v2/chipMath.js`

@@ -85,7 +85,7 @@ export function SeatChip({ color, size = 24, off, current, decorative }) {
       <circle cx="24" cy="24" r="23" fill="var(--seat)" />
       {size >= 24 && (
         <circle cx="24" cy="24" r="19" fill="none" strokeWidth="4" strokeDasharray="6 3.95"
-          stroke={color === "seat-chalk" ? "rgba(23,19,15,.45)" : "var(--c-chalk)"} />
+          stroke="var(--c-chalk)" />
       )}
       <g transform="translate(14 14) scale(0.8333)" fill="var(--c-night)">{SUIT_SHAPE[suit]}</g>
     </svg>

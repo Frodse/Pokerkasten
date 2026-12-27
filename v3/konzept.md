@@ -116,6 +116,10 @@ Server-Aktionen.
 5. Sitzfarbe Kreide durch Hellgrün `#A9D13F` ersetzen. Laufende Tische mit
    `seat-chalk` müssen weiter funktionieren.
 
+Stand 27.12.2026: Punkte 1–5 umgesetzt (spielregeln.md M8, P6, ON12/DL1–DL8;
+design.md 4.2). Punkte 1 und 2 nur online an neuen Tischen (`settings.dealStep`).
+Kreide heißt jetzt Hellgrün, der Token-Name `seat-chalk` bleibt.
+
 Undo muss über jeden dieser neuen Zustände hinweg funktionieren. Alte und neue
 Handys müssen am selben Tisch spielen können. Tests in `tests/engine.test.js`.
 

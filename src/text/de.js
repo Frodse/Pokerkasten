@@ -340,7 +340,7 @@ export const common = {
 
   // Sitzfarben und ihre Kartenzeichen (docs/design.md 4.2)
   seatColor: {
-    "seat-red": "Rot", "seat-blue": "Blau", "seat-green": "Grün", "seat-yellow": "Gelb", "seat-chalk": "Kreide",
+    "seat-red": "Rot", "seat-blue": "Blau", "seat-green": "Grün", "seat-yellow": "Gelb", "seat-chalk": "Hellgrün",
     "seat-purple": "Lila", "seat-orange": "Orange", "seat-teal": "Türkis", "seat-pink": "Pink",
   },
   suit: { heart: "Herz", spade: "Pik", diamond: "Karo", club: "Kreuz", star: "Stern" },

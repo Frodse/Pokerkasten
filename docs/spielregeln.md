@@ -22,6 +22,7 @@ Zeilenangaben beziehen sich auf die 883-Zeilen-Fassung.
 - 27.12.2026: M8 (kein Raise, wenn kein Gegner mehr setzen kann) auf ausdrückliche Ansage, für Version 3 (`v3/konzept.md` Kap. 7, Schritt 3 Punkt 4). Lokal und online.
 - 27.12.2026: P6 neu, nicht gecallter Rest geht vor dem Showdown zurück (Schritt 3 Punkt 3), ändert auch ON6. Lokal und online.
 - 27.12.2026: Online „Dealer deckt auf“ (ON12, DL1–DL7, Schritt 3 Punkt 1). Nur an neuen Online-Tischen (`settings.dealStep`), lokal unverändert.
+- 27.12.2026: Online All-in vor dem River Straße für Straße aufdecken (DL8, Schritt 3 Punkt 2), ergänzt E3 und HU6/Z3. Nur mit `dealStep`, lokal unverändert.
 - 16.10.2026: Z1–Z5 nach `docs/architektur.md` umgesetzt, auf ausdrückliche Ansage. Betroffene Regeln sind mit ✅ markiert, das alte Verhalten steht jeweils dabei. Abgesichert durch `tests/engine.test.js` (`npm test`).
 
 ---
@@ -130,7 +131,7 @@ Nach jeder Aktion und nach jedem Entfernen eines Spielers prüft das Spiel in di
 
 - **E1.** 🔧 Ist nur noch **ein** Spieler in der Hand, endet die Hand sofort. Der Spieler bekommt die Summe aller `contrib` (Fold-Win). Es gibt keinen Showdown und keine Side Pots. Dazu gehört auch ein nicht gecallter Überschuss des Gewinners: er bekommt alles. Ergebnistext: „<Name> gewinnt <Summe> – alle anderen haben gefoldet."
 - **E2.** Gibt es noch einen Spieler am Zug (Suchlauf 2), ist er dran. Die Runde läuft weiter.
-- **E3.** Ist die Setzrunde vorbei und die Phase ist **River** oder es ist **höchstens ein Spieler in der Hand nicht all-in**, geht es sofort in den Showdown. 🔧 Bei höchstens einem handlungsfähigen Spieler vor dem River gilt das als Runout: Der Showdown-Bildschirm zeigt dann den Hinweis „Alle All-In / nur einer kann noch setzen → Dealer deckt die restlichen Karten auf." Es gibt dafür keine eigenen Ansagen pro Straße.
+- **E3.** Ist die Setzrunde vorbei und die Phase ist **River** oder es ist **höchstens ein Spieler in der Hand nicht all-in**, geht es sofort in den Showdown. 🔧 Bei höchstens einem handlungsfähigen Spieler vor dem River gilt das als Runout: Der Showdown-Bildschirm zeigt dann den Hinweis „Alle All-In / nur einer kann noch setzen → Dealer deckt die restlichen Karten auf." Es gibt dafür keine eigenen Ansagen pro Straße. ✅ Online an Tischen mit `dealStep` seit 27.12.2026 stattdessen Aufdecken Straße für Straße (DL8).
 - **E4.** Sonst folgt der Phasenwechsel Pre-Flop → Flop → Turn → River:
   - `bet` aller Spieler wird 0, `contrib` bleibt.
   - 🔧 `acted` wird für gefoldete, all-in, `out` und entfernte Spieler true, für alle anderen false. Dadurch fragt der Suchlauf nur Handlungsfähige.
@@ -190,7 +191,7 @@ Nach jeder Aktion und nach jedem Entfernen eines Spielers prüft das Spiel in di
 - **HU3.** 🔧 Pre-Flop beginnt der Dealer (= SB). Postflop beginnt der Nicht-Dealer (= BB), weil der Postflop-Start ab dem Platz nach dem Dealer sucht (T5).
 - **HU4.** Der Dealer wechselt dadurch jede Hand zwischen den zwei Spielern.
 - **HU5.** Beim Übergang von 3 auf 2 Spieler wird der Dealer normal weitergeschoben (H4) und danach die Heads-up-Regel angewendet. Es gibt keine Dead-Button-Regel: Ein Spieler kann dadurch in aufeinanderfolgenden Händen zweimal BB sein.
-- **HU6.** ✅ Posten beide Heads-up-Spieler mit den Blinds ihren ganzen Stack, geht es direkt in den Showdown mit Runout-Hinweis (Z3). *Bis 16.10.2026 hing die App hier.*
+- **HU6.** ✅ Posten beide Heads-up-Spieler mit den Blinds ihren ganzen Stack, geht es direkt in den Showdown mit Runout-Hinweis (Z3). *Bis 16.10.2026 hing die App hier.* ✅ Online mit `dealStep` seit 27.12.2026 erst Aufdecken über Flop, Turn und River (DL8).
 
 ---
 
@@ -466,5 +467,6 @@ Die Spielregeln aus Kapitel 0–12 gelten online unverändert, gerechnet wird mi
   - **DL3.** Ohne `dealStep` (lokal, Tische von vor dem Hochladen) bleibt es bei E4 mit Ansage.
   - **DL6.** „Liegt“ tippen darf der Dealer sofort, nach 10 Sekunden jeder am Tisch, sofort jeder, wenn der Dealer den Tisch verlassen hat. Wer gegangen ist, nie. Die Zeit misst der Server ab Beginn des Aufdeckens.
   - **DL7.** Verlässt jemand beim Aufdecken den Tisch und bleibt nur einer in der Hand, gewinnt er (E1). Pause, Verlassen, Umsortieren und Undo gehen auch beim Aufdecken. „Liegt“ ist ein eigener Undo-Schritt.
+  - **DL8.** ✅ (27.12.2026) Runout: Endet eine Setzrunde vor dem River mit höchstens einem Spieler, der nicht all-in ist (E3), oder sind beim Handstart alle durch die Blinds all-in (Z3/HU6), geht es nicht direkt in den Showdown. Für jede fehlende Straße kommt ein Aufdecken (`deal` mit `runout: true`), niemand setzt, auch nicht der eine mit Chips. „Liegt“ führt zur nächsten Straße, nach dem River in den Showdown. Der nicht gecallte Rest (P6) geht schon beim Eintritt ins Runout zurück und bleibt als `returned` bis zum Hand-Ende sichtbar. Im Showdown danach steht kein Runout-Hinweis, die Karten liegen ja schon (`runout` ist dort false). Ein Call am River führt wie bisher direkt in den Showdown. Ohne `dealStep` bleibt E3/Z3 unverändert. *Bis 27.12.2026: auch online direkt Showdown mit Runout-Hinweis.*
   - Anzeige: V3 leuchtet nur beim Dealer („Decke 3 Karten auf“, Knopf „Liegt“), die anderen sehen „Lea deckt auf“ und den Lichtkreis am Dealer. V1 (und V2, das beim Aufdecken wie im Showdown die V1-Ansicht zeigt) hat eine Zeile „Lea deckt 3 Karten auf.“ und einen Knopf „Liegt“.
 - **ON11. All-In-Sperre (Z10).** Online wird die Sperre bei jedem neuen Stand vom Server zurückgesetzt; das Problem aus Z10 tritt dort nicht auf.

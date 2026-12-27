@@ -337,6 +337,81 @@ describe("Dealer deckt auf (DL)", () => {
   });
 });
 
+// V3 Schritt 3, Punkt 2 (27.12.2026): All-in vor dem River, Straße für Straße aufdecken (nur dealStep)
+describe("Runout über Aufdecken (DL8)", () => {
+  const D = { ...S, dealStep: true };
+  const actD = (st, kind, amount) => applyAction(st, kind, amount, D);
+  const tableD = (stacks, opts = {}) => table(stacks, { ...opts, settings: D });
+  const step = (st) => [st.screen, st.phase, st.runout, st.cur];
+  it("Pre-Flop all-in: drei Mal aufdecken, dann Showdown ohne Runout-Hinweis", () => {
+    let st = actD(actD(actD(tableD([1000, 1000, 1000]), "raise", 1000), "call"), "fold"); // A, B all-in, C foldet
+    expect(step(st)).toEqual(["deal", 1, true, -1]);
+    expect(st.announce).toEqual({ title: "Flop", hint: "Dealer: 3 Karten aufdecken" });
+    expect(st.players.map((p) => p.bet)).toEqual([0, 0, 0]);
+    expect(validateAction(st, "check")).toMatch(/nicht gesetzt/);
+    st = dealt(st, D);
+    expect(step(st)).toEqual(["deal", 2, true, -1]);
+    expect(st.announce).toEqual({ title: "Turn", hint: "Dealer: 4. Karte aufdecken" });
+    st = dealt(st, D);
+    expect(step(st)).toEqual(["deal", 3, true, -1]);
+    expect(st.announce).toEqual({ title: "River", hint: "Dealer: 5. Karte aufdecken" });
+    st = dealt(st, D);
+    expect([st.screen, st.runout, st.announce]).toEqual(["showdown", false, null]);
+    expect(st.pots).toEqual([{ amt: 2020, elig: [0, 1] }]);
+  });
+  it("P6: der nicht gecallte Rest geht schon beim Eintritt ins Aufdecken zurück", () => {
+    let st = actD(actD(actD(tableD([1000, 500, 1000]), "raise", 1000), "call"), "fold");
+    expect(st.screen).toBe("deal");
+    expect(st.returned).toEqual({ id: 0, amt: 500 });
+    expect(chips(st)).toEqual([500, 0, 980]);
+    st = dealt(dealt(dealt(st, D), D), D);
+    expect(st.returned).toEqual({ id: 0, amt: 500 }); // bleibt im Showdown sichtbar
+    expect(st.pots).toEqual([{ amt: 1020, elig: [0, 1] }]);
+  });
+  it("nur einer kann noch setzen: auch dann wird aufgedeckt, niemand ist am Zug", () => {
+    let st = actD(tableD([1000, 300, 1000]), "call"); // A callt 20
+    st = actD(actD(actD(st, "raise", 300), "fold"), "call"); // B all-in, C foldet, A callt
+    expect(step(st)).toEqual(["deal", 1, true, -1]);
+    expect(dealt(st, D).cur).toBe(-1);
+  });
+  it("All-in am Flop: nur Turn und River", () => {
+    let st = actD(actD(actD(tableD([1000, 1000, 1000]), "call"), "call"), "check");
+    st = dealt(st, D); // Flop liegt, B beginnt
+    st = actD(actD(actD(st, "raise", 980), "call"), "fold"); // B all-in, C callt, A foldet
+    expect(step(st)).toEqual(["deal", 2, true, -1]);
+    st = dealt(st, D);
+    expect(step(st)).toEqual(["deal", 3, true, -1]);
+    expect(dealt(st, D).screen).toBe("showdown");
+  });
+  it("Z3/HU6: Blinds all-in → Aufdecken statt direkt Showdown", () => {
+    let st = tableD([10, 20]); // Dealer A setzt SB 10, B BB 20: beide all-in
+    expect(step(st)).toEqual(["deal", 1, true, -1]);
+    expect(st.returned).toEqual({ id: 1, amt: 10 });
+    st = dealt(dealt(dealt(st, D), D), D);
+    expect([st.screen, st.runout]).toEqual(["showdown", false]);
+    expect(st.pots).toEqual([{ amt: 20, elig: [0, 1] }]);
+  });
+  it("Call am River: direkt Showdown", () => {
+    let st = actD(actD(actD(tableD([1000, 1000, 1000]), "call"), "call"), "check");
+    for (let i = 0; i < 2; i++) st = actD(actD(actD(dealt(st, D), "check"), "check"), "check");
+    st = dealt(st, D);
+    expect(st.phase).toBe(3);
+    st = actD(actD(actD(st, "raise", 980), "call"), "fold");
+    expect([st.screen, st.runout]).toEqual(["showdown", false]);
+  });
+  it("Verlassen beim Aufdecken: bleibt nur einer in der Hand, gewinnt er (DL7)", () => {
+    const st = actD(actD(actD(tableD([1000, 1000, 1000]), "raise", 1000), "call"), "fold");
+    const one = removePlayer(dealt(st, D), 1, D);
+    expect(one.screen).toBe("handEnd");
+  });
+  it("ohne dealStep bleibt es beim direkten Showdown mit Runout-Hinweis (E3, Z3)", () => {
+    const st = act(act(act(table([1000, 1000, 1000]), "raise", 1000), "call"), "fold");
+    expect([st.screen, st.phase, st.runout]).toEqual(["showdown", 0, true]);
+    const hu = table([10, 20]);
+    expect([hu.screen, hu.runout]).toEqual(["showdown", true]);
+  });
+});
+
 describe("Side Pots (Kap. 5)", () => {
   const P = (id, contrib, extra = {}) => ({ id, contrib, folded: false, out: false, gone: false, ...extra });
   it("5.2 Beispiel: 340 / 400 / 200, 🔧11 P4 zusammengelegt, 🔧12 P6 Überschuss", () => {

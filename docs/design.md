@@ -231,11 +231,15 @@ ausgegraut. Inhalt unverändert übernehmen, nur neu gestalten (4.15).
 | `--seat-blue` | Blau | `#3E7BFA` | Pik |
 | `--seat-green` | Grün | `#2FB36D` | Kreuz |
 | `--seat-yellow` | Gelb | `#F2B33D` | Karo |
-| `--seat-chalk` | Kreide | `#F3EBDD` | Stern |
+| `--seat-chalk` | Hellgrün | `#A9D13F` | Stern |
 | `--seat-purple` | Lila | `#9B6BFF` | Karo |
 | `--seat-orange` | Orange | `#FF7A2F` | Pik |
 | `--seat-teal` | Türkis | `#22C3B5` | Herz |
 | `--seat-pink` | Pink | `#F25FA6` | Kreuz |
+
+`--seat-chalk` hieß bis 27.12.2026 Kreide (`#F3EBDD`) und war kaum von der
+Kreide der Schrift und Knöpfe zu unterscheiden. Der Token-Name bleibt, damit
+laufende Tische weiter funktionieren (v3/konzept.md Kap. 7, Schritt 3 Punkt 5).
 
 Ohne eigene Wahl wird in dieser Reihenfolge vergeben. Komponenten bekommen
 die Farbe über `--seat` (`style={{ '--seat': 'var(--seat-red)' }}`).
@@ -247,7 +251,8 @@ verschiedene Zeichen haben.
 
 ### 4.2a SeatChip
 Kreis in der Sitzfarbe, gestrichelter Kreide-Rand innen, in der Mitte das
-Kartenzeichen in `--c-night`. Bei Kreide ist der Rand Nacht mit 45 % Deckkraft.
+Kartenzeichen in `--c-night`. Der Rand ist bei allen Farben gleich (bis
+27.12.2026 bei Kreide Nacht mit 45 % Deckkraft).
 Als Inline-SVG, nicht mit Unicode-Zeichen (iOS macht aus ♥ sonst ein
 farbiges Emoji). Vorlage im 48er-Raster:
 ```

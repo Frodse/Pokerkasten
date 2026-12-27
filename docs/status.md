@@ -39,8 +39,15 @@ Letzte Aktualisierung: 27.12.2026
   „… gehen zurück an …“ jetzt auch nach Neuladen. Punkt 1 erledigt: online
   „Dealer deckt auf“ mit „Liegt“ (spielregeln.md ON12) in V1/V2/V3, in der
   V3-Vorschau zu sehen (`/?preview=v3&players=3&me=1` als Dealer). V1 nur
-  gebaut, nicht angesehen (keine Vorschau ohne Server). **Erst App, dann
-  `game` neu hochladen.** Offen: Punkte 2, 5.
+  gebaut, nicht angesehen (keine Vorschau ohne Server). Punkt 2 erledigt:
+  online bei All-in vor dem River (auch Blinds all-in) Straße für Straße
+  aufdecken, je mit „Liegt“, dann Showdown ohne Runout-Hinweis; Rest (P6)
+  geht schon beim Eintritt zurück (spielregeln.md DL8). Lokal und an alten
+  Tischen unverändert. Oberfläche unverändert (nutzt den Bildschirm aus
+  Punkt 1). Punkt 5 erledigt: Sitzfarbe Kreide heißt jetzt Hellgrün
+  (`#A9D13F`, Token-Name `seat-chalk` bleibt, SeatChip ohne Rand-Sonderfall;
+  design.md 4.2), nur App. Schritt 3 damit komplett.
+  **Erst App, dann `game` neu hochladen.**
 - **Version 2 als Beta live (25.12.2026):** neuer Spielbildschirm „Filz und
   Chips“ für den Online-Tisch, pro Handy einschaltbar über „Neue Version
   testen (Beta)“ auf der Startseite. Details unten unter „Version 2“ und in
