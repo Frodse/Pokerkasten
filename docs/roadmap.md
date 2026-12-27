@@ -209,8 +209,7 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 - [!] Datenschutztext, Impressum und Ziel für Feedback (E-Mail oder WhatsApp), Pflicht vor dem öffentlichen Start.
       **BLOCKIERT:** braucht dich: Bitte die Texte für Datenschutz und Impressum und ein Ziel für Feedback (E-Mail oder WhatsApp-Nummer) liefern, dann kommen sie unter Ich.
 - [x] Server-Befehle aus `docs/abgabe.md` ausführen. Erledigt am 27.12.2026: Tabelle `hands`, `game` hochgeladen, App über `main`.
-- [ ] UX Paket 3 bis 5 hochladen: `lobby` und `game` (Befehle in `docs/architektur.md` unter „Hochladen“), dann Branch
-      `ux-paket-3-5` nach `main`. Danach am Handy prüfen: Raise-Sperre, großer Call, Rebuy vormerken, Regeln im Spielmenü,
+- [ ] UX Paket 3 bis 5 hochladen: `lobby` und `game` erledigt am 27.12.2026, offen: Branch `ux-paket-3-5` nach `main`. Danach am Handy prüfen: Raise-Sperre, großer Call, Rebuy vormerken, Regeln im Spielmenü,
       „Ein Handy für alle“, Link-Vorschau in WhatsApp.
 - [!] Mit echten Handys testen, automatisch geht das nicht: Ton am iPhone, 10 Minuten Standby, WLAN-Wechsel, QR-Scan.
       **BLOCKIERT:** braucht dich und echte Geräte; Testliste in `docs/abgabe.md`.

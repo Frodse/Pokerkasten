@@ -5,7 +5,7 @@ Geprüft an der laufenden Vorschau, am Prototyp und im Code. Die Live-Seite habe
 
 **Stand der Umsetzung:** Paket 1 und 2 erledigt am 27.12.2026 und live über `main` (Commit e7692b5), `lobby` und `game`
 hochgeladen. Am Handy und mit mehreren Handys online noch nicht getestet. Paket 3 bis 5 erledigt am 27.12.2026 auf Branch
-`ux-paket-3-5` (noch nicht auf `main`, Server noch nicht hochgeladen), geprüft in der Vorschau im Desktop-Chrome, nicht am Handy.
+`ux-paket-3-5` (`lobby` und `game` am 27.12.2026 hochgeladen, App noch nicht auf `main`), geprüft in der Vorschau im Desktop-Chrome, nicht am Handy.
 
 **[N]** = von mir nachgeprüft. Ohne Zeichen = Befund eines Kritikers mit Beleg, von mir nicht einzeln nachgestellt.
 Aufwand: S klein, M mittel, L groß. **(Server)** = du musst danach Server-Befehle ausführen.

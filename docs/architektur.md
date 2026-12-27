@@ -215,7 +215,8 @@ Function `game` vor jedem Zug (16.10.2026).
   Anker (B1b, ohne Anker unverändert). Reihenfolge: `lobby` und `game`,
   dann App über `main`. Der neue Server läuft auch mit der alten App. Lädt
   man nur die App hoch, melden „Rebuy zur nächsten Hand“ und die Regeln im
-  Spielmenü „Unbekannte Aktion.“; alles andere geht. Noch nicht hochgeladen.
+  Spielmenü „Unbekannte Aktion.“; alles andere geht. Hochgeladen am
+  27.12.2026 (`lobby`, dann `game`); App folgt über `main`.
 - Version 3 und das neue Menü sind seit 27.12.2026 Standard (UX P1.1).
   Das alte Design nur noch mit `?ui=1` (gemerkt im localStorage
   `pokerkasten-ui`, zurück mit `?ui=3`), Version 2 nur für den einen Aufruf
