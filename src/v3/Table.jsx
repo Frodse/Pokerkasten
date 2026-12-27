@@ -15,6 +15,7 @@ import {
 import { contested, contribsOf, handOutcome, leaveSplit, nextDealer, pickWinner, uncalled } from "./handMath.js";
 import { lockSince, tapOpen } from "./tapLock.js";
 import { useFun } from "../fun/useFun.js";
+import FunMoment, { FunWave } from "../fun/FunMoment.jsx";
 import { useSoundSetting } from "../fun/sound.js";
 import { fun as FT } from "../text/de.js";
 
@@ -87,7 +88,7 @@ function LockButton({ lockKey = "", onClick, ...rest }) {
 export default function Table({
   game, turn, myTurn, mine, pot, toCall, sb, dealerId, banner, onAct, busy, panels, settings,
   vote, note, isAdmin, pending, onSend, clockMs = null, clockTotal = 30000, onClock = null,
-  deal = null, onDealt = null,
+  deal = null, onDealt = null, funTest = null,
 }) {
   const reduced = useReducedMotion();
   const root = useRef(null);
@@ -132,7 +133,8 @@ export default function Table({
   const H = stageHeight(seats.length);
   const { b: bb } = blindsFor(game.handNum, settings);
   // Spielspaß (spielspass/konzept.md): fliegende Chips, Klopfen, Karten, kleiner Sieg, Ton
-  const fun = useFun({ game, mine, rootRef: root, reduced, sb });
+  // funTest: nur aus der Vorschau (Testknöpfe)
+  const fun = useFun({ game, mine, rootRef: root, reduced, sb, bb, loud: settings.volume === "loud", myTurn, text: FT, test: funTest });
   const [soundMode, cycleSound] = useSoundSetting();
 
   // Neuer Zug, neue Straße oder neuer Stack: Auswahl zurücksetzen
@@ -328,7 +330,8 @@ export default function Table({
   }
 
   /* ── Was gezeigt wird ── */
-  const lit = play ? myTurn : dealing ? deal.iDeal : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked : false;
+  // Während der Siegesanimation bleibt das Handy dunkel (Bildserien 2 und 5), die Knöpfe bleiben bedienbar
+  const lit = play ? myTurn : dealing ? deal.iDeal : show ? iVote && !iAgreed : end ? iActive && !iReady && !blocked && !fun.hold : false;
   const turnIdx = play ? game.cur : dealing && !deal.dealerGone ? game.dealer : -1; // Lichtkreis beim Dealer
   const lampSeat = !lit ? seats.find((s) => s.idx === turnIdx) : null;
   const nextIdx = nextUp(game);
@@ -433,6 +436,7 @@ export default function Table({
           style={lampSeat ? { left: lampSeat.x + SEAT_W / 2, top: lampSeat.y + 24, "--lamp": colorVar(lampSeat.p.color) } : undefined} />
       </div>
       <div className="v3light" aria-hidden="true" />
+      <FunWave wave={fun.wave} />
       <div className="v3grain" aria-hidden="true" />
 
       <div className="v3head">
@@ -493,6 +497,7 @@ export default function Table({
                 <span className="fill" />
                 <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">{SUIT_SHAPE[SUIT_OF[p.color]]}</svg>
                 {isDealer && <span className="d v3num">D</span>}
+                {fun.runs[p.id] > 1 && <span className="funRun v3num" aria-label={FT.streak(fun.runs[p.id])}>{fun.runs[p.id]}</span>}
                 {isTurn && clockMs !== null && (
                   <svg className="clockRing" viewBox="0 0 66 66" aria-hidden="true">
                     <circle cx="33" cy="33" r="30" pathLength="100" strokeDasharray="100"
@@ -546,7 +551,8 @@ export default function Table({
             </div>
             <div className="right">
               {myTurn ? (cost ? T.leftOverAmt(mine.chips - cost) : "") : myTag ? T.tag(myTag.kind, myTag.amount)
-                : end && outcome.won[mine.id] ? T.plus(outcome.won[mine.id]) : show && picked.includes(mine.id) ? T.wins : ""}
+                : end && outcome.won[mine.id] ? T.plus(outcome.won[mine.id]) : show && picked.includes(mine.id) ? T.wins
+                : fun.runs[mine.id] > 1 ? FT.streakShort(fun.runs[mine.id]) : ""}
             </div>
           </div>
 
@@ -690,6 +696,7 @@ export default function Table({
         </div>
       </div>
 
+      <FunMoment moment={fun.moment} numRef={fun.numRef} onSkip={fun.skip} />
       <canvas ref={fun.canvasRef} className="funFx" aria-hidden="true" />
       {banner}
       {banner2 && (

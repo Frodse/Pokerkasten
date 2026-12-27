@@ -578,4 +578,14 @@ export const fun = {
   sound: { me: "nur ich", table: "ganzer Tisch", off: "aus" },
   soundItem: (mode) => `Ton: ${mode}`,
   soundLabel: (mode) => `Ton: ${mode}. Tippen zum Umschalten`,
+  // Schritt 2: große Momente (nur „Laut“)
+  allInA: "ALL-",
+  allInB: "IN",
+  allInBy: (name, amt) => `${name ?? "Du"} setzt ${num(amt)}`,
+  huge: "Riesenpot",
+  yours: "gehören dir",
+  allOut: "Alle raus, alles deins",
+  streak: (n) => `${n} Siege in Folge`,
+  streakShort: (n) => `${n} in Folge`,
+  skip: "Tippen zum Überspringen",
 };

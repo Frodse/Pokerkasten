@@ -3,6 +3,20 @@
 Letzte Aktualisierung: 27.12.2026
 
 ## Wo wir stehen
+- **Spielspaß, Schritt 2 (27.12.2026, Branch `spielspass`):** große Momente
+  nach `spielspass/konzept.md` Kap. 3, nur bei „Laut“ und nur in V3: starker
+  Pot (ab 15 BB), Riesenpot (ab 50 BB, „Tippen zum Überspringen“), großer
+  Pot für andere (Welle in seiner Farbe), All-in (ersetzt in V3 das alte
+  Overlay, V1/V2 behalten es), Serie am Sitz ab 2. Vollflächen verschwinden
+  mit einem Tipp, sofort am eigenen Zug und bei der nächsten Hand. Die Serie
+  zählt das Handy selbst (kein Feld im Spielstand), nach Neuladen beginnt sie
+  bei 0; nur Siege mit echtem Plus zählen. Während der Siegesanimation am
+  Hand-Ende bleibt das Handy dunkel, die Knöpfe bleiben bedienbar. Vorschau:
+  Knopf „FX“ mit Testknöpfen, Standard dort „Laut“ (`volume=quiet`).
+  Töne nutzen nur den Ton-Zugang, den das erste Tippen anlegt (sonst ein
+  Hänger von bis zu 100 ms). Gemessen im Desktop-Chrome ohne Fenster mit
+  4- und 6-fach gedrosselter CPU, 9 Spieler: gleichmäßig 60 Bilder/s. Nicht
+  gemessen: Grafikkarte echter Handys, am Handy noch nicht getestet.
 - **Spielspaß, Schritt 1 (27.12.2026, Branch `spielspass`):** nach
   `spielspass/konzept.md` Kap. 2 und aus Kap. 3 Einsätze, Blinds, Check, neue
   Karten, kleiner Sieg und Ton, nur in V3. Code in `src/fun/` (Merker

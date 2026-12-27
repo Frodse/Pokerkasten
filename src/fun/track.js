@@ -3,13 +3,16 @@
    useFun.js fliegende Chips, Klopfen, Karten und Töne.
 
    Effekte (jeder mit `key`, damit er nur einmal läuft):
-     { kind: "chips",  id, amount }          Call, Bet, Raise (auch All-in): Sitz → Pot
+     { kind: "chips",  id, amount, allIn }   Call, Bet, Raise: Sitz → Pot; allIn: ganzer Stack
      { kind: "blinds", list: [{ id, amount }] } neue Hand: Blinds → Pot
      { kind: "check",  id }                  zwei Ringe am Sitz, Klopfen
      { kind: "cards",  from, to }            Kartenfelder from … to-1 drehen sich um
-     { kind: "win",    wins: [{ id, amt, net }], net, colors }
+     { kind: "win",    wins: [{ id, amt, net }], net, total, colors }
         kleiner Sieg: Pot → Gewinner. net = eigener Gewinn minus eigener Einsatz
-        dieser Hand (null = unbekannt, dann kein Jubel). */
+        dieser Hand (null = unbekannt, dann kein Jubel). total = was im Pot war.
+
+   Dazu Schritt 2 (Kap. 3): winLevel (starker Pot, Riesenpot) und die Serie
+   (Siege in Folge), die der Merker mitzählt. */
 
 import { cardsShown } from "../v3/betMath.js";
 import { contribsOf, handOutcome, isFoldWin, uncalled } from "../v3/handMath.js";
@@ -93,7 +96,7 @@ export function deriveFun(prev, next, meId) {
       const myWon = outcome.won[meId] ?? 0;
       const net = known ? myWon - paid(meId) : null;
       const colors = prev.players.filter((p) => p.contrib > 0).map((p) => p.color);
-      out.push({ kind: "win", wins, net, colors, key: `${hand}:win` });
+      out.push({ kind: "win", wins, net, total: outcome.total, colors, key: `${hand}:win` });
     }
     steps++;
   }
@@ -105,8 +108,24 @@ function actionFx(game, paid) {
   const key = actionKey(game);
   if (!key) return null;
   if (a.kind === "check") return { kind: "check", id: a.id, key };
-  if ((a.kind === "call" || a.kind === "raise") && paid > 0) return { kind: "chips", id: a.id, amount: paid, key };
+  if ((a.kind === "call" || a.kind === "raise") && paid > 0) return { kind: "chips", id: a.id, amount: paid, allIn: !!a.allIn, key };
   return null; // Fold: nichts (Konzept Kap. 3 sieht keinen Effekt vor)
+}
+
+/* Größe des Anlasses in Big Blinds der aktuellen Hand (Kap. 3):
+   3 = Riesenpot (ab 50 BB), 2 = starker bzw. großer Pot (ab 15 BB), 1 = klein */
+export const STRONG_BB = 15;
+export const HUGE_BB = 50;
+export const winLevel = (total, bb) => (bb > 0 && total >= HUGE_BB * bb ? 3 : bb > 0 && total >= STRONG_BB * bb ? 2 : 1);
+
+// Wer zählt als Sieger für die Serie: nur mit echtem Plus (Kap. 1 Regel 3)
+export const realWinners = (f) => f.wins.filter((w) => (w.net === null ? w.amt > 0 : w.net > 0)).map((w) => w.id);
+
+/* Serie nach einem Hand-Ende: Sieger +1, alle anderen zurück auf 0.
+   runs = { [id]: Siege in Folge } */
+export function nextRuns(runs, f, ids) {
+  const won = realWinners(f);
+  return Object.fromEntries(ids.map((id) => [id, won.includes(id) ? (runs[id] ?? 0) + 1 : 0]));
 }
 
 /* Merker für das Online-Spiel: entscheidet, welche Effekte wirklich laufen.
@@ -117,6 +136,7 @@ function actionFx(game, paid) {
 export function createTracker(meId) {
   let prev = null;
   let quietUntil = 0;
+  let runs = {}; // Serie; zählt auch im Hintergrund weiter, nach Neuladen von vorn
   const seen = new Set();
   const forget = (hand) => {
     for (const k of seen) if (Number(k.split(":")[0]) < hand - 1) seen.delete(k);
@@ -128,7 +148,10 @@ export function createTracker(meId) {
       prev = game;
       if (!last) return [];
       const fx = deriveFun(last, game, meId).filter((f) => !seen.has(f.key));
-      fx.forEach((f) => seen.add(f.key));
+      fx.forEach((f) => {
+        seen.add(f.key);
+        if (f.kind === "win") runs = nextRuns(runs, f, game.players.map((p) => p.id));
+      });
       forget(game.handNum);
       if (!visible || now < quietUntil) return [];
       return fx;
@@ -138,6 +161,7 @@ export function createTracker(meId) {
     // aus dem Hintergrund zurück: was jetzt nachgeladen wird, nicht nachspielen
     wake(now) { quietUntil = now + QUIET_MS; },
     seen: (key) => seen.has(key),
+    runs: () => runs,
   };
 }
 

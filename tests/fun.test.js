@@ -3,7 +3,7 @@
 // Rechenkern.
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
-import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS } from "../src/fun/track.js";
+import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners } from "../src/fun/track.js";
 import { soundAllowed } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
@@ -214,5 +214,66 @@ describe("Ton: nur ich, ganzer Tisch, aus", () => {
     expect(soundAllowed("me", false)).toBe(false);
     expect(soundAllowed("table", false)).toBe(true);
     expect(soundAllowed("off", true)).toBe(false);
+  });
+});
+
+describe("Schritt 2: große Momente", () => {
+  it("Schwellen in Big Blinds der aktuellen Hand", () => {
+    expect(winLevel(14 * 20, 20)).toBe(1);
+    expect(winLevel(15 * 20, 20)).toBe(2);
+    expect(winLevel(49 * 20, 20)).toBe(2);
+    expect(winLevel(50 * 20, 20)).toBe(3);
+    expect(winLevel(50 * 20, 40)).toBe(2); // Blinds gestiegen: derselbe Pot ist kleiner
+    expect(winLevel(1000, 0)).toBe(1);
+  });
+
+  it("All-in wird am Einsatz erkannt", () => {
+    const g0 = table([1000, 1000, 1000]);
+    const g1 = act(g0, "raise", 1000);
+    expect(deriveFun(g0, g1, 0)).toEqual([expect.objectContaining({ kind: "chips", allIn: true, amount: 1000 })]);
+    const g2 = act(g1, "fold");
+    const g3 = act(g2, "call"); // BB callt mit allem
+    expect(deriveFun(g2, g3, 0)[0]).toEqual(expect.objectContaining({ kind: "chips", id: 2, allIn: true }));
+  });
+
+  it("Sieg kennt die Pot-Größe", () => {
+    const sd = checkDown(table([1000, 1000, 1000]));
+    const [win] = deriveFun(sd, award(sd, [0]), 0);
+    expect(win.total).toBe(60);
+  });
+
+  it("Serie: nur Siege mit echtem Plus zählen, alle anderen zurück auf 0", () => {
+    const f = (wins) => ({ wins });
+    let runs = nextRuns({}, f([{ id: 0, amt: 60, net: 40 }]), [0, 1, 2]);
+    expect(runs).toEqual({ 0: 1, 1: 0, 2: 0 });
+    runs = nextRuns(runs, f([{ id: 0, amt: 60, net: 40 }]), [0, 1, 2]);
+    expect(runs[0]).toBe(2);
+    runs = nextRuns(runs, f([{ id: 0, amt: 30, net: 0 }, { id: 1, amt: 30, net: 0 }]), [0, 1, 2]); // Split ohne Plus
+    expect(runs).toEqual({ 0: 0, 1: 0, 2: 0 });
+    expect(realWinners(f([{ id: 3, amt: 50, net: null }]))).toEqual([3]); // Einsätze unbekannt
+  });
+
+  it("Serie zählt jede Hand einmal, auch bei Undo und doppeltem Stand", () => {
+    const t = createTracker(0);
+    let g = table([1000, 1000, 1000]);
+    t.next(g);
+    for (let h = 0; h < 2; h++) {
+      const sd = checkDown(g);
+      const end = award(sd, [0]);
+      t.next(sd); t.next(end); t.next(copy(end));
+      t.next(copy(sd)); t.next(copy(end)); // Undo und wieder vergeben
+      g = nextHand(end, S);
+      t.next(g);
+    }
+    expect(t.runs()[0]).toBe(2);
+    expect(t.runs()[1]).toBe(0);
+  });
+
+  it("Serie zählt auch im Hintergrund weiter, ohne Effekt", () => {
+    const t = createTracker(0);
+    const sd = checkDown(table([1000, 1000, 1000]));
+    t.next(sd);
+    expect(t.next(award(sd, [0]), { visible: false })).toEqual([]);
+    expect(t.runs()[0]).toBe(1);
   });
 });

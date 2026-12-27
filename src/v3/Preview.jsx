@@ -19,6 +19,8 @@ import { dealView } from "../dealView.js";
    botMs=n (so lange überlegen die anderen, Standard 1300; zum Ansehen der Uhr
    z. B. 20000). Die Uhr startet der Admin-Knopf unter dem Menü; abgelaufen
    gibt es wie auf dem Server Check bzw. Fold.
+   Spielspaß: volume=quiet (Standard hier „Laut“). Der Knopf „FX“ links oben
+   öffnet Testknöpfe für jeden Effekt (spielspass/konzept.md Kap. 3).
    Aufdecken (DL) wie an neuen Online-Tischen: ist ein anderer Dealer, tippt
    er nach kurzer Zeit „Liegt“; nach 10 s darf ich auch. */
 
@@ -26,6 +28,16 @@ const q = new URLSearchParams(window.location.search);
 const SETTINGS = {
   sb: +(q.get("sb") ?? 10), blindUp: +(q.get("blindUp") ?? 0), startChips: +(q.get("stack") ?? 1000),
   buyInEuro: 10, beerEvery: +(q.get("beer") ?? 0), money: true, dealStep: true,
+  volume: q.get("volume") === "quiet" ? "quiet" : "loud",
+};
+// Testknöpfe für die Effekte (nur hier, die Vorschau gibt es nur beim Entwickeln)
+const FX_TESTS = [
+  ["chips", "Chips"], ["check", "Check"], ["cards", "Karten"], ["small", "Kleiner Sieg"],
+  ["strong", "Starker Pot"], ["huge", "Riesenpot"], ["other", "Anderer gewinnt"], ["allIn", "All-in"], ["streak", "Serie"],
+];
+const fxBtn = {
+  minHeight: 40, padding: "6px 10px", border: 0, borderRadius: 12, background: "#2E2620", color: "#F3EBDD",
+  font: "600 14px/1.1 var(--f-text)", textAlign: "left",
 };
 const EMPTY = {
   screen: "start", players: [], dealer: 0, phase: 0, cur: 0, curBet: 0, minRaise: 0, handNum: 0,
@@ -115,6 +127,8 @@ function server(st, body, uid) {
 export default function Preview() {
   const [st, setSt] = useState(initial);
   const [log, setLog] = useState("");
+  const [fxOpen, setFxOpen] = useState(false);
+  const [funTest, setFunTest] = useState(null);
   const { game, vote, note } = st;
   const { players, cur, curBet, handNum, screen } = game;
   const turn = screen === "play" ? players[cur] : null;
@@ -197,7 +211,7 @@ export default function Preview() {
         toCall={turn ? curBet - turn.bet : 0} sb={sb} busy={false} settings={SETTINGS}
         dealerId={players[game.dealer]?.id} blinds={game.blinds} onAct={apply}
         vote={vote} note={note} isAdmin={ADMIN} pending={null} onSend={send(mine.uid)}
-        deal={deal} onDealt={() => send(mine.uid)({ action: "dealt" })}
+        deal={deal} onDealt={() => send(mine.uid)({ action: "dealt" })} funTest={funTest}
         clockMs={clockOn ? Math.max(0, clock.until - now) : null} clockTotal={CLOCK_MS}
         onClock={ADMIN ? () => { setNow(Date.now()); setClock(clockOn ? null : { key: turnKey, until: Date.now() + CLOCK_MS }); } : null}
         panels={{
@@ -212,6 +226,13 @@ export default function Preview() {
           settings: <SettingsPanel />,
           hands: <HandsSlide />,
         }} />
+      <div style={{ position: "fixed", left: 6, top: 64, zIndex: 50, display: "grid", gap: 6 }}>
+        <button type="button" style={{ ...fxBtn, opacity: 0.8 }} onClick={() => setFxOpen(!fxOpen)}>{fxOpen ? "FX ×" : "FX"}</button>
+        {fxOpen && FX_TESTS.map(([kind, label]) => (
+          <button type="button" key={kind} style={fxBtn}
+            onClick={() => { setFxOpen(false); setFunTest({ kind, key: Date.now() }); }}>{label}</button>
+        ))}
+      </div>
       <div style={{ position: "fixed", left: 0, right: 0, top: 0, zIndex: 40, textAlign: "center", font: "10px/1.3 monospace", color: "#fff8", pointerEvents: "none" }}>
         Vorschau · Hand {handNum} · {engine.PHASES[game.phase]} · {screen} · {log}
       </div>

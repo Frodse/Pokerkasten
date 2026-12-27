@@ -42,6 +42,10 @@ export function audioContext() {
   return audio;
 }
 
+// Vorhandener Ton-Zugang ohne neuen anzulegen (das kostet einmal spürbar Zeit);
+// null, solange noch niemand getippt hat – dann darf ohnehin kein Ton laufen
+export const audioIfUnlocked = () => audio;
+
 export function useAudioUnlock() {
   useEffect(() => {
     const unlock = () => {

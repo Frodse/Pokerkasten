@@ -21,3 +21,45 @@
 
 /* Tisch-Anzeige: Ton-Schalter unten links, gegenüber von „Trennen“ */
 .tdSound { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30; opacity: .75; }
+
+/* ── Schritt 2: große Momente (nur „Laut“) ── */
+/* Vollfläche: über Tisch und Kasten, unter dem Canvas (Chipregen fällt darüber) */
+.v3 .funMoment {
+  position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center;
+  text-align: center; overflow: hidden; color: #17130F; pointer-events: auto;
+}
+.funMoment.win { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--c) 74%, #fff), var(--c) 75%); }
+.funMoment.allIn { background: var(--c); }
+.funMoment.dark { background: #0B0908; }
+.funMoment .pulse { position: absolute; inset: 0; background: #0B0908; animation: funPulse 90ms linear; }
+@keyframes funPulse { from { background: var(--c); } }
+.funMoment .inner { position: relative; }
+.funMoment .w { font-size: min(27vw, 118px); line-height: .9; letter-spacing: -.05em; }
+.funMoment .word { font-size: min(17vw, 74px); line-height: .95; letter-spacing: -.04em; }
+.funMoment .n { font-size: min(31vw, 136px); line-height: 1; letter-spacing: -.05em; }
+.funMoment .t { margin-top: 12px; font-size: 20px; font-weight: 700; }
+.funMoment .skip {
+  position: absolute; left: 0; right: 0; bottom: calc(3vh + env(safe-area-inset-bottom));
+  font-size: 15px; font-weight: 600;
+}
+.funMoment .slam { animation: funSlam .38s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes funSlam { from { transform: scale(3.4) rotate(-6deg); opacity: 0; } }
+
+/* Welle in der Farbe eines anderen Gewinners, hinter Sitzen und Pot */
+.v3 .funWave {
+  position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  background: var(--c); opacity: 0; pointer-events: none;
+  animation: funWave 750ms cubic-bezier(.2, .7, .3, 1) forwards;
+}
+@keyframes funWave { from { transform: scale(1); opacity: .75; } to { transform: scale(110); opacity: 0; } }
+
+/* Serie: Siege in Folge als kleine Zahl am Sitz, ab 2 */
+.v3seat .funRun {
+  position: absolute; left: -14px; top: -6px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 12px; background: var(--seat-orange); color: #17130F; font-size: 14px; line-height: 24px; text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .funMoment .slam, .funMoment .pulse { animation: none; }
+  .v3 .funWave { display: none; }
+}

@@ -108,7 +108,8 @@ export default function OnlineGame({ session, seats, meId, call, onExit, onHome,
   useEffect(() => {
     if (!momentKey || momentKey === seenMoment.current) return;
     seenMoment.current = momentKey;
-    if (loud) setMoment(game.moment);
+    // V3 zeigt das All-in selbst (src/fun), V1 und V2 behalten das Overlay
+    if (loud && !(v3 && game.moment.kind === "allIn")) setMoment(game.moment);
   }, [momentKey]);
 
   // „Lea überlegt noch.“ nach 30 s am Zug (nur „Laut“)

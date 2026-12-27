@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { audioContext } from "../device.js";
+import { audioIfUnlocked } from "../device.js";
 
 /* Töne für den Spielspaß (spielspass/konzept.md Kap. 3 „Ton“), alles mit
    Web Audio erzeugt, Rezepte aus dem Prototyp (snd). Tiefe Töne haben immer
@@ -46,7 +46,7 @@ export function useSoundSetting(key = SOUND_KEY) {
 /* ── Erzeugen ── */
 let out = null, noise = null, ctxOf = null;
 function bus() {
-  const ctx = audioContext();
+  const ctx = audioIfUnlocked();
   if (!ctx) return null;
   if (ctx.state !== "running") { ctx.resume?.().catch(() => {}); if (ctx.state !== "running") return null; }
   if (ctxOf !== ctx) {
@@ -91,7 +91,17 @@ const RECIPES = {
   whoosh(ctx) { hiss(ctx, 500, 0.3, 0.22, 2600, 0.8); },
   card(ctx, at = 0) { hiss(ctx, 2600, 0.06, 0.2, 1500, 1, at); },
   ding(ctx) { tone(ctx, 1320, 0.5, 0.12); tone(ctx, 1980, 0.4, 0.06); },
-  win(ctx) { [523, 659, 784, 1047].forEach((f, i) => { tone(ctx, f, 0.5, 0.13, "triangle", f, i * 0.075); tone(ctx, f / 2, 0.4, 0.07, "sine", f / 2, i * 0.075); }); },
+  // Sieg, l = 1 klein, 2 starker Pot, 3 Riesenpot (mit Schlussakkord)
+  win(ctx, l = 1) {
+    [523, 659, 784, 1047, 1319, 1568].slice(0, l + 3).forEach((f, i) => {
+      tone(ctx, f, 0.5, 0.13, "triangle", f, i * 0.075); tone(ctx, f / 2, 0.4, 0.07, "sine", f / 2, i * 0.075);
+    });
+    if (l > 2) [523, 659, 784, 1047].forEach((f) => tone(ctx, f, 1.5, 0.09, "triangle", f, 0.55));
+  },
+  // tiefer Schlag, immer mit mittlerem Anteil (kleine Lautsprecher)
+  thump(ctx, v = 0.6) { tone(ctx, 95, 0.32, v, "sine", 38); tone(ctx, 230, 0.13, v * 0.4, "triangle", 120); hiss(ctx, 700, 0.05, v * 0.25, 400); },
+  slam(ctx) { tone(ctx, 130, 0.5, 0.9, "sine", 32); tone(ctx, 330, 0.22, 0.35, "triangle", 110); hiss(ctx, 1800, 0.28, 0.5, 200, 0.6); },
+  tick(ctx, p = 1) { tone(ctx, 950 * p, 0.03, 0.09, "square"); },
 };
 
 /* Ton abspielen, wenn die Einstellung es erlaubt. Ohne freigeschalteten
