@@ -15,11 +15,13 @@ import { sound, useSoundSetting, vibrate } from "./sound.js";
    Layout gemessen (die V3-Fläche ist skaliert). Mit „weniger Bewegung“:
    keine Teilchen, kein Wackeln, kein Hochzählen.
 
-   → { canvasRef, numRef, pot, stack, flip, moment, wave, hold, runs, skip, localCheck }
+   → { canvasRef, numRef, pot, stack, flip, moment, wave, alert, allInSeat, hold, runs, skip, localCheck }
      pot/stack: Zahl, die gerade statt der echten gezeigt wird (oder null)
      flip: { from, to, key } Kartenfelder, die sich gerade umdrehen
      moment: Vollfläche (siehe FunMoment.jsx) oder null; numRef: ihre Zahl
      wave: { color, x, y, ms, key } Welle in der Farbe eines anderen Gewinners
+     alert: { color, text, key } All-in, auf das ich antworten muss: kurz im Pot-Bereich
+     allInSeat: id des Sitzes, der danach pulsiert, bis ich gehandelt habe
      hold: Siegesanimation läuft, das Handy bleibt so lange dunkel
      runs: { [id]: Siege in Folge } (nur bei „Laut“ gefüllt)
      skip(): Vollfläche überspringen
@@ -31,6 +33,7 @@ const WIN_CHIPS = [8, 12, 22, 34]; // Chips Pot → Gewinner: Ruhig, klein, star
 const RING_MS = 420;
 const ALLIN_DELAY_MS = 260;
 const ALLIN_MS = 1350;
+const ALERT_MS = 800;         // All-in für den, der antworten muss: 450 ms Farbe, dann ausblenden (fun.css)
 const DARK_MS = 480;          // Riesenpot: erst dunkel …
 const PULSES = 6;             // … dann sechs Lichtpulse
 const PULSE_MS = 95;
@@ -52,6 +55,8 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   const [flip, setFlip] = useState(null);
   const [moment, setMoment] = useState(null);
   const [wave, setWave] = useState(null);
+  const [alert, setAlert] = useState(null);
+  const [allInSeat, setAllInSeat] = useState(null);
   const [hold, setHold] = useState(false);
   const [runs, setRuns] = useState({});
   const live = useRef({});
@@ -70,7 +75,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   function cancel() {
     seq.current++;
     [...wakers.current].forEach((w) => w());
-    setMoment(null); setWave(null); setHold(false);
+    setMoment(null); setWave(null); setHold(false); setAlert(null); setAllInSeat(null);
   }
   // Überspringen: Vollfläche weg, liegender Regen und hochzählende Zahlen sofort am Ende
   function skip() {
@@ -95,7 +100,10 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   }, []);
 
   // Ich bin dran oder die nächste Hand beginnt: Vollflächen sofort weg
-  useEffect(() => { if (myTurn) cancel(); }, [myTurn]);
+  useEffect(() => {
+    if (myTurn) cancel();
+    else { setAlert(null); setAllInSeat(null); } // All-in-Hinweis gilt nur, solange ich antworten muss
+  }, [myTurn]);
   const handRef = useRef(game.handNum);
   useEffect(() => {
     if (handRef.current !== game.handNum) { handRef.current = game.handNum; cancel(); }
@@ -211,6 +219,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
 
   /* ── All-in: „ALL-IN“ groß in der Farbe des Spielers (nur Laut) ── */
   async function allIn(id, amount) {
+    if (live.current.myTurn && id !== live.current.mine.id) { answerAllIn(id, amount); return; }
     const token = ++seq.current;
     if (!(await wait(ALLIN_DELAY_MS, token)) || live.current.myTurn) return;
     const own = id === live.current.mine.id;
@@ -222,6 +231,20 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     const { w, h } = size();
     if (!live.current.reduced) fx.current?.burst(26, w / 2, h * 0.45, 1.1, ["#17130F", "#F3EBDD"], "star");
     if (await wait(ALLIN_MS, token)) setMoment(null);
+  }
+
+  /* Wer nach dem All-in dran ist (UX P2.2): keine Vollfläche, die Knöpfe
+     bleiben frei. Pot-Bereich kurz in der Farbe des Gegners mit Stempel,
+     tiefer Schlag, danach pulsiert sein Sitz, bis ich gehandelt habe
+     (cancel räumt beides ab, sobald ich nicht mehr dran bin). */
+  function answerAllIn(id, amount) {
+    const token = seq.current;
+    const p = player(id);
+    setAlert({ color: p?.color, text: live.current.text.allInStamp(amount), key: `${id}:${amount}:${token}` });
+    play("thump", true, [0.7]);
+    vibrate([40, 30, 90]);
+    setAllInSeat(id);
+    wait(ALERT_MS, token).then(() => setAlert((a) => (a && a.key === `${id}:${amount}:${token}` ? null : a)));
   }
 
   /* ── Sieg: klein, starker Pot, Riesenpot, großer Pot für andere ── */
@@ -400,5 +423,5 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     rings({ x, y });
   }
 
-  return { canvasRef, numRef, pot, stack, flip, moment, wave, hold, runs: loud ? runs : {}, skip, localCheck };
+  return { canvasRef, numRef, pot, stack, flip, moment, wave, alert, allInSeat, hold, runs: loud ? runs : {}, skip, localCheck };
 }

@@ -480,7 +480,7 @@ export default function Table({
           return (
             <Tag key={p.id} data-seat={p.id} type={onTap ? "button" : undefined} {...(lockKey !== undefined ? { lockKey } : {})} onClick={onTap ?? undefined} aria-pressed={pressed}
               disabled={onTap ? busy : undefined}
-              className={`v3seat ${off ? "off" : ""} ${isTurn ? "turn" : ""} ${ring ? "picked" : ""} ${small ? "small" : ""} ${onTap ? "pick" : ""}`}
+              className={`v3seat ${off ? "off" : ""} ${isTurn ? "turn" : ""} ${fun.allInSeat === p.id ? "funAllIn" : ""} ${ring ? "picked" : ""} ${small ? "small" : ""} ${onTap ? "pick" : ""}`}
               style={{ left: x, top: y, "--c": colorVar(p.color) }}
               role={onTap ? undefined : "img"} aria-label={T.seatLabel(p.name, p.chips, tagText, isDealer, isTurn)}>
               <span className="disc">
@@ -503,6 +503,11 @@ export default function Table({
         })}
 
         <div className="v3center">
+          {fun.alert && (
+            <div className="funAlert" key={fun.alert.key} style={{ "--c": colorVar(fun.alert.color) }} role="status">
+              <span className="v3num">{fun.alert.text}</span>
+            </div>
+          )}
           <div className="cards" role="img" aria-label={T.cards(PHASES[game.phase], shown)}>
             {[0, 1, 2, 3, 4].map((i) => {
               const turning = fun.flip && i < shown && i >= fun.flip.from && i < fun.flip.to;

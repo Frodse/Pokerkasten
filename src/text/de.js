@@ -579,6 +579,7 @@ export const fun = {
   allInA: "ALL-",
   allInB: "IN",
   allInBy: (name, amt) => `${name ?? "Du"} setzt ${num(amt)}`,
+  allInStamp: (amt) => `ALL-IN ${num(amt)}`,
   huge: "Riesenpot",
   yours: "gehören dir",
   allOut: "Alle raus, alles deins",

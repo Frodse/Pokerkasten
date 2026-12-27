@@ -46,10 +46,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: Größe nach dem umkämpften Pot (Summe `wins.amt`) statt nach `total`. Test ergänzen.
       Wo: `src/fun/useFun.js:235`
       *Erledigt:* `contestedPot` in `src/fun/track.js` (Summe `wins.amt`), `useFun` stuft danach ein. Test „Gestohlene Blinds sind kein Riesenpot“.
-- [ ] **P2.2 All-in auch für den, der antworten muss. [N]** Hoch, M.
+- [x] **P2.2 All-in auch für den, der antworten muss. [N]** Hoch, M.
       Heute: Wer nach dem All-in dran ist, sieht und hört davon nichts. Das ist meist die Person, die es am meisten angeht.
       Tun: keine Vollfläche, Knöpfe sofort frei. Dafür 450 ms Pot-Bereich in Gegnerfarbe, Stempel „ALL-IN 1.000“, tiefer Schlag, danach pulsierender Ring am Sitz.
       Wo: `src/fun/useFun.js:215`
+      *Erledigt:* `answerAllIn` in `useFun`: Pot-Bereich 450 ms in Gegnerfarbe mit Stempel „ALL-IN 980“, danach Ausblenden, tiefer Schlag, kurze Vibration, Ring am Sitz pulsiert, bis ich nicht mehr dran bin. Keine Vollfläche, Knöpfe frei. Nur bei „Große Momente“ an, wie das übrige All-in. In der Vorschau mit `&me=1&bots=0`, FX → All-in geprüft.
 - [ ] **P2.3 Setzen fühlt sich taub an. [N, nur Code]** Hoch, M.
       Heute: Ziehen und Stufen geben keinen Klick. Nach dem Tippen kommen Ton und Chipflug zum Pot erst mit der Server-Antwort.
       Tun: leiser Tick je Chip (höchstens alle 35 ms, steigende Tonhöhe). Beim Tippen sofort Ton, Vibration und Flug, Schlüssel vormerken wie bei `localCheck`.
