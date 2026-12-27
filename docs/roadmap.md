@@ -66,7 +66,7 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
       `src/Lobby.jsx`. Startchips bleiben 1.000, Geld-Voreinstellung bleibt wie heute.
       *Fertig, wenn:* Rechte vergeben, vom Tisch nehmen, eigener Buy-in, Regeln und Start gehen. Hat der Server für etwas
       keine Aktion, den Knopf weglassen und die Lücke in `docs/menue-abgleich.md` notieren.
-- [ ] **M4 Mit Code dazu.** Bilder 06, 07, 20. Eigener Ziffernblock, dazu Einfügen und echte Tastatur. Tisch-Anzeige verbinden.
+- [x] **M4 Mit Code dazu.** Bilder 06, 07, 20. Eigener Ziffernblock, dazu Einfügen und echte Tastatur. Tisch-Anzeige verbinden.
       Behalten: Wiedereinstieg, Einladungslink `?code=`, Nachzügler ins laufende Spiel, nächste freie Farbe.
       *Fertig, wenn:* auch ein Link zu einem anderen Tisch erst fragt und der alte Platz erhalten bleibt.
 - [ ] **M5 Ein Handy für alle.** Bild 17. Nur der Tisch vor dem Start ist neu, danach der bisherige lokale Spielbildschirm.

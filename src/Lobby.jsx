@@ -31,7 +31,7 @@ const DISPLAY_KEY = "pokerkasten-display"; // { sessionId, code }
 export function loadDisplay() {
   try { return JSON.parse(window.localStorage.getItem(DISPLAY_KEY)); } catch (e) { return null; }
 }
-function storeDisplay(value) {
+export function storeDisplay(value) {
   try {
     if (value) window.localStorage.setItem(DISPLAY_KEY, JSON.stringify(value));
     else window.localStorage.removeItem(DISPLAY_KEY);
@@ -112,7 +112,8 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
     setView("loading"); setError("");
     try {
       const res = await callLobby({ action: "rejoin", ...seat });
-      if (!byTap && LINK_CODE && res.session.code !== LINK_CODE) { setView("home"); return; }
+      // Im neuen Menü fragt „Mit Code dazu“ vorher (src/menue/JoinCode.jsx)
+      if (!byTap && !onHome && LINK_CODE && res.session.code !== LINK_CODE) { setView("home"); return; }
       setTable({ session: res.session, player: res.player });
       setView("table");
     } catch (e) {

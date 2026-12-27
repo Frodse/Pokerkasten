@@ -69,3 +69,33 @@ describe("Tisch aufmachen: zweimal tippen erstellt nur einen Tisch", () => {
     expect(calls).toBe(2);
   });
 });
+
+import { pressKey, pasteDigits, colorAt, seatSituation } from "../src/menue/join.js";
+
+describe("Mit Code dazu", () => {
+  it("Ziffernblock: vier Ziffern, Löschen", () => {
+    let c = "";
+    for (const k of ["4", "8", "2", "7", "9"]) c = pressKey(c, k);
+    expect(c).toBe("4827");
+    expect(pressKey(c, "back")).toBe("482");
+    expect(pressKey("", "back")).toBe("");
+    expect(pressKey("4", "x")).toBe("4");
+  });
+  it("Einfügen nimmt Code oder Einladungslink", () => {
+    expect(pasteDigits("4827")).toBe("4827");
+    expect(pasteDigits(" 48 27 ")).toBe("4827");
+    expect(pasteDigits("Komm an den Tisch: https://pokerkasten.app/?code=1234 (Code 1234)")).toBe("1234");
+    expect(pasteDigits("12")).toBe(null);
+    expect(pasteDigits(undefined)).toBe(null);
+  });
+  it("vergebene Farbe: nächste freie und wer sie hat", () => {
+    expect(colorAt("seat-red", {})).toEqual({ color: "seat-red", clash: null });
+    expect(colorAt("seat-red", { "seat-red": "Mia", "seat-blue": "Tom" })).toEqual({ color: "seat-green", clash: "Mia" });
+  });
+  it("Link zu einem anderen Tisch fragt erst, alter Platz bleibt", () => {
+    expect(seatSituation(null, null, "4827")).toBe("none");
+    expect(seatSituation({ playerId: 1 }, "4827", "4827")).toBe("same");
+    expect(seatSituation({ playerId: 1 }, "1111", "4827")).toBe("other");
+    expect(seatSituation({ playerId: 1 }, null, "4827")).toBe("other"); // Code noch unbekannt: lieber fragen
+  });
+});

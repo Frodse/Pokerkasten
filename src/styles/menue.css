@@ -244,6 +244,28 @@
 .mnsheettext { margin: 14px 0 6px; font-size: 16px; line-height: 23px; font-weight: 500; color: var(--mn-second); }
 .mn a.mnrow { text-decoration: none; color: inherit; }
 
+/* ── Mit Code dazu (Bilder 06, 07) ── */
+.mncode { display: flex; gap: 10px; }
+.mncode span {
+  width: 68px; height: 94px; border-radius: 12px; border: 3px solid #17130F; background: transparent;
+  color: #17130F; font-size: 56px; line-height: 88px; text-align: center; transition: background .12s;
+}
+.mncode span.on { background: #F8F3E9; }
+.mncode.bad { animation: mnrat .16s 2; }
+.mncodemsg { max-width: 300px; min-height: 48px; text-align: center; font-size: 17px; line-height: 24px; font-weight: 600; text-wrap: balance; }
+.mnthere { margin-top: 12px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.mnthere > span { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; }
+.mnkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mn .mnkeys button { height: 60px; border-radius: 18px; background: var(--mn-key); color: var(--mn-chalk); font-size: 28px; display: grid; place-items: center; }
+.mn .mnkeys button[aria-label] { background: transparent; grid-column: 3; grid-row: 4; }
+.mn .mnlink { width: 100%; min-height: 48px; margin-top: 8px; font-size: 16px; font-weight: 600; color: var(--mn-second); }
+.mn .mnlink[aria-pressed="true"] { color: var(--mn-chalk); }
+.mnjoininfo { padding: 6px 0 14px; font-size: 17px; line-height: 24px; font-weight: 600; }
+@media (max-height: 700px) {
+  .mn .mnkeys button { height: 50px; }
+  .mncode span { width: 58px; height: 80px; font-size: 48px; line-height: 74px; }
+}
+
 /* ── Vorschau der Bausteine (nur beim Entwickeln) ── */
 .mnpreview { position: fixed; inset: 0; overflow-y: auto; background: #0B0908; color: #F3EBDD; padding: 16px; font-family: "Instrument Sans Menue", var(--f-text); }
 .mnpreview h2 { font-family: var(--f-display); font-weight: 800; font-size: 20px; margin: 22px 0 8px; }

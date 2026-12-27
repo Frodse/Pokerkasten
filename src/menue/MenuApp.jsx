@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
-import Lobby, { loadSeat, storeSeat, loadDisplay, callLobby, LINK_CODE } from "../Lobby.jsx";
+import Lobby, { loadSeat, storeSeat, loadDisplay, storeDisplay, callLobby, LINK_CODE } from "../Lobby.jsx";
+import JoinCode from "./JoinCode.jsx";
 import { menue as T } from "../text/de.js";
 import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs } from "./ui.jsx";
 import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX } from "./profile.js";
@@ -114,10 +115,25 @@ export function MeTab({ profile, onChange }) {
   );
 }
 
+/* Tisch zum Code suchen (wie bisher in Lobby.jsx): laufend oder in der Lobby,
+   mit den Leuten, die dort sitzen, und ihren Farben */
+const DEFAULT_SETTINGS = { money: true, buyInEuro: 10, startChips: 1000, sb: 10, beerEvery: 3, blindUp: 8, volume: "quiet" };
+async function findTable(code) {
+  const { data, error } = await supabase.from("sessions").select("id, code, status, settings:state->settings").eq("code", code).neq("status", "over").maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { data: seated } = await supabase.from("players").select("name, color, is_host").eq("session_id", data.id).order("seat");
+  const people = seated ?? [];
+  const taken = Object.fromEntries(people.filter((p) => p.color).map((p) => [p.color, p.name]));
+  return { id: data.id, code: data.code, status: data.status, settings: data.settings ?? DEFAULT_SETTINGS, taken, people };
+}
+
 export default function MenuApp({ onLocal }) {
   const [profile, setProfile] = useState(loadProfile);
-  // lobby: am Tisch (auch Tisch-Anzeige), join: alte Beitreten-Seite, menu: Tabs
+  // lobby: am Tisch (auch Tisch-Anzeige), join: Mit Code dazu, menu: Tabs
   const [mode, setMode] = useState(() => (loadDisplay()?.sessionId || (loadSeat() && !LINK_CODE) ? "lobby" : LINK_CODE ? "join" : "menu"));
+  const [seatCode, setSeatCode] = useState(null); // Code des Tisches, an dem dieses Handy sitzt
+  const [joining, setJoining] = useState(false);
   const [tab, setTab] = useState("play");
   const [seat, setSeat] = useState(loadSeat);
   const [running, setRunning] = useState(null);
@@ -131,12 +147,13 @@ export default function MenuApp({ onLocal }) {
 
   // Laufender Tisch: Hand und eigene Chips für den Untertitel (Bild 18)
   useEffect(() => {
-    if (mode !== "menu" || !seat || !online) return;
+    if (mode === "lobby" || !seat || !online) return;
     let active = true;
     callLobby({ action: "rejoin", ...seat }).then((res) => {
       if (!active) return;
       const game = res.session.state?.game;
       const mine = game?.players?.find((p) => p.uid === res.player.id);
+      setSeatCode(res.session.code);
       setRunning(game && mine ? T.runningSub(game.handNum, mine.chips) : T.waitingSub(res.session.code));
     }).catch((e) => {
       if (!active) return;
@@ -158,13 +175,34 @@ export default function MenuApp({ onLocal }) {
     if (alive.current) setOpening(false);
   }), []);
 
+  // Mit Code dazu: Platz nehmen (auch als Nachzügler ins laufende Spiel, Buy-in wie vom Admin vorgeschlagen)
+  const join = async (code, color) => {
+    if (joining) return;
+    setJoining(true); setError("");
+    try {
+      const res = await callLobby({ action: "join", code, name: profile.name, color });
+      storeSeat({ playerId: res.player.id, token: res.token });
+      if (alive.current) { setSeat(loadSeat()); setMode("lobby"); }
+    } catch (e) {
+      if (alive.current) setError(e.message);
+    }
+    if (alive.current) setJoining(false);
+  };
+  const toDisplay = (table) => { storeDisplay({ sessionId: table.id, code: table.code }); setMode("lobby"); };
+
   const backToMenu = () => { setSeat(loadSeat()); setRunning(null); setTab("play"); setMode("menu"); };
 
   if (!profile) {
     return <FirstStart onDone={(p) => { setProfile(saveProfile(p)); if (LINK_CODE) setMode("join"); }} />;
   }
   if (mode === "lobby") return <Lobby onLocal={onLocal} onHome={backToMenu} profile={profile} />;
-  if (mode === "join") return <Lobby onLocal={onLocal} profile={profile} onBack={backToMenu} />;
+  if (mode === "join") {
+    return (
+      <JoinCode profile={profile} initialCode={LINK_CODE ?? ""} seat={seat} seatCode={seatCode} lookup={findTable}
+        onJoin={join} onDisplay={toDisplay} onBackToSeat={() => setMode("lobby")} onBack={() => { setError(""); backToMenu(); }}
+        busy={joining} error={error} />
+    );
+  }
 
   const lit = tab === "play" || tab === "me";
   return (

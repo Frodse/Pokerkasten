@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FirstStart, PlayTab, EmptyTab, MeTab } from "./MenuApp.jsx";
 import { menue as TM } from "../text/de.js";
 import OnlineLobby from "./OnlineLobby.jsx";
+import JoinCode from "./JoinCode.jsx";
 import { DEFAULT_SETTINGS } from "./previewData.js";
 import {
   Screen, Felt, Box, Mark, Head, Btn, Square, Row, Disc, Palette, ChipRoll, ChipStepper, Segments, Sheet, Case, Tabs,
@@ -99,7 +100,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite"];
+const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -137,9 +138,25 @@ function Scenes({ scene }) {
   );
 }
 
+// Mit Code dazu ohne Server: 4827 ist Mias Tisch, alles andere gibt es nicht
+function JoinScene({ scene }) {
+  const lookup = (code) => new Promise((ok) => setTimeout(() => ok(code === "4827" ? {
+    id: 1, code, status: scene === "late" ? "playing" : "lobby", settings: DEFAULT_SETTINGS,
+    taken: { "seat-green": "Mia", "seat-yellow": "Tom", "seat-blue": "Jonas", ...(scene === "clash" ? { "seat-red": "Mia" } : {}) },
+    people: [{ name: "Mia", color: "seat-green", is_host: true }, { name: "Tom", color: "seat-yellow" }, { name: "Jonas", color: "seat-blue" }],
+  } : null), 400));
+  const initial = scene === "code" || scene === "offline" ? "48" : "4827";
+  return (
+    <JoinCode profile={{ name: "Lea", color: "seat-red" }} initialCode={initial} lookup={lookup}
+      seat={scene === "other" ? { playerId: 9 } : null} seatCode={scene === "other" ? "1111" : null}
+      offline={scene === "offline"} onJoin={() => {}} onDisplay={() => {}} onBackToSeat={() => {}} onBack={() => {}} />
+  );
+}
+
 export default function Preview() {
   const scene = new URLSearchParams(window.location.search).get("scene") ?? "parts";
   if (!SCENES.includes(scene) || scene === "parts") return <Parts />;
   if (["lobby", "alone", "guest", "nine", "rules", "invite"].includes(scene)) return <LobbyScene scene={scene} />;
+  if (["code", "found", "clash", "other", "late", "offline"].includes(scene)) return <JoinScene scene={scene} />;
   return <Scenes scene={scene} />;
 }
