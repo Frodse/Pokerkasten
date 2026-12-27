@@ -165,10 +165,84 @@
 .mnrollhead { display: flex; justify-content: space-between; align-items: center; height: 28px; font-size: 16px; font-weight: 600; }
 .mnrollhead .mnnum { font-size: 22px; }
 
-/* ── Koffer ── */
-.mn .mncase { display: block; }
-.mn .mncase svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.mncase.rattle { animation: mnrat .16s 2; }
+/* ── Koffer: Bilder auf einer Leinwand 612 × 549 (caseMotion.js), skaliert mit --k.
+   Staub, Funken, Schatten: hell oder gold mit dunklem Rand bzw. abdunkeln,
+   damit sie auf jeder Sitzfarbe sichtbar sind ── */
+.mn .mncase { display: block; position: relative; overflow: visible; }
+.mncase .stage { position: absolute; left: 0; top: 0; transform: scale(var(--k)); transform-origin: 0 0; pointer-events: none; }
+.mncase .body { position: absolute; inset: 0; transform-origin: 53% 98%; }
+.mncase img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; -webkit-user-drag: none; user-select: none; }
+.mncase img.on { opacity: 1; }
+.mncase .shadow {
+  position: absolute; left: 50px; width: 548px; top: 514px; height: 40px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(11, 9, 8, .42), rgba(11, 9, 8, .22) 60%, rgba(11, 9, 8, 0));
+}
+.mncase .shadow.up { left: 70px; width: 500px; }
+.mncase .lid {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flex; align-items: center; justify-content: center;
+  font-family: var(--f-display); font-weight: 800; font-size: 112px; letter-spacing: 12px; line-height: 1;
+  color: #F3EBDD; text-shadow: 0 4px 0 rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums;
+  opacity: 0; transition: opacity .2s;
+}
+.mncase .lid.on { opacity: 1; }
+
+/* Öffnen (zusammen 900 ms): hoch, landen, Verschlüsse, nachfedern */
+.mncase .body.hop { animation: mncHop .2s cubic-bezier(.3, .7, .4, 1) forwards; }
+@keyframes mncHop { 0% { transform: none; } 55% { transform: translateY(-15%) rotate(-3deg); } 100% { transform: translateY(-9%) rotate(-1deg); } }
+.mncase .shadow.hop { animation: mncShadowHop .2s forwards; }
+@keyframes mncShadowHop { 55%, 100% { transform: scale(.7); opacity: .45; } }
+.mncase .body.land { animation: mncLand .18s ease-out; }
+@keyframes mncLand {
+  0% { transform: translateY(-9%); }
+  35% { transform: translateY(0) scale(1.05, .9); }
+  70% { transform: scale(.98, 1.03); }
+  100% { transform: none; }
+}
+.mncase .body.pop { animation: mncPop .14s ease-out; }
+@keyframes mncPop { 40% { transform: translateY(-1.6%) scale(1.01, 1.02); } }
+.mncase .body.settle { animation: mncSettle .26s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes mncSettle { 0% { transform: scale(1, 1.05); } 45% { transform: scale(1, .975); } 75% { transform: scale(1, 1.01); } 100% { transform: none; } }
+/* Schließen: zuklappen mit kleinem Ruck */
+.mncase .body.thump { animation: mncThump .16s ease-out; }
+@keyframes mncThump { 40% { transform: scale(1.03, .95); } }
+
+/* Staub beim Landen: Wolken links und rechts, hell mit dunklem Rand */
+.mncase .dust {
+  position: absolute; inset: 0;
+  filter: drop-shadow(5px 0 0 #17130F) drop-shadow(-5px 0 0 #17130F) drop-shadow(0 5px 0 #17130F) drop-shadow(0 -5px 0 #17130F);
+}
+.mncase .dust i {
+  position: absolute; top: 470px; width: 130px; height: 80px; border-radius: 50%; background: #F3EBDD;
+  animation: mncDust .34s ease-out forwards;
+}
+.mncase .dust i::before, .mncase .dust i::after { content: ""; position: absolute; border-radius: 50%; background: inherit; }
+.mncase .dust i::before { width: 62%; height: 90%; left: 8%; top: -42%; }
+.mncase .dust i::after { width: 50%; height: 74%; right: 4%; top: -26%; }
+.mncase .dust i:nth-child(1) { left: -60px; --dx: -50px; }
+.mncase .dust i:nth-child(2) { left: 30px; top: 496px; width: 92px; height: 56px; --dx: -24px; }
+.mncase .dust i:nth-child(3) { left: 540px; top: 456px; --dx: 50px; }
+.mncase .dust i:nth-child(4) { left: 486px; top: 486px; width: 92px; height: 56px; --dx: 24px; }
+@keyframes mncDust {
+  0% { transform: translate(0, 14px) scale(.6); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(var(--dx), -22px) scale(1.15); opacity: 0; }
+}
+/* Funken an den Verschlüssen: goldener Stern auf dunklem Stern */
+.mncase .sparks i { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; animation: mncSpark .24s ease-out forwards; }
+.mncase .sparks i::before, .mncase .sparks i::after {
+  content: ""; position: absolute; inset: 0;
+  clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+}
+.mncase .sparks i::before { background: #17130F; }
+.mncase .sparks i::after { inset: 14px; background: #FFD15C; }
+.mncase .sparks i:nth-child(1) { left: 232px; top: 432px; }
+.mncase .sparks i:nth-child(2) { left: 548px; top: 404px; }
+@keyframes mncSpark { 0% { transform: scale(.5) rotate(0); opacity: 1; } 55% { transform: scale(1) rotate(20deg); opacity: 1; } 100% { transform: scale(1.1) rotate(45deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mncase .dust, .mncase .sparks { display: none; }
+}
+
 @keyframes mnrat { 0%, 100% { transform: none; } 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
 
 /* ── Tabs unten ── */

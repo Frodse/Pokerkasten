@@ -122,7 +122,9 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
   };
   useEffect(() => { if (supabase && view !== "display") rejoin(); }, []);
   // Neues Menü: statt der alten Startseite zurück ins Menü
-  useEffect(() => { if (onHome && view === "home") onHome(); }, [view]);
+  // finished: Abend vorbei („Koffer zu“), das Menü klappt dann den Koffer zu
+  const finished = useRef(false);
+  useEffect(() => { if (onHome && view === "home") onHome({ finished: finished.current }); }, [view]);
 
   // Code eingegeben: nachsehen, ob dort schon gespielt wird (dann Buy-in abfragen)
   useEffect(() => {
@@ -196,7 +198,7 @@ export default function Lobby({ onLocal, onHome, profile, onBack }) {
 
   const backHome = () => { setError(""); setLeaveArmed(false); setTable(null); setPlayers([]); setDraft(null); setMyBuyIn(null); setView("home"); };
   // Spiel vorbei: Platz wird nicht mehr gebraucht
-  const exitFinished = () => { storeSeat(null); backHome(); };
+  const exitFinished = () => { storeSeat(null); finished.current = true; backHome(); };
 
   const enter = async (body) => {
     setBusy(true); setError("");

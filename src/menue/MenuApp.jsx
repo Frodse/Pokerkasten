@@ -10,6 +10,10 @@ import { TwoTapRow } from "./TableLobby.jsx";
 import { Screen, Felt, Box, Mark, Btn, Disc, Palette, Case, Tabs, Row } from "./ui.jsx";
 import { loadProfile, saveProfile, homeMode, once, cleanName, NAME_MAX, wipeMyData, canVibrate } from "./profile.js";
 import { SEAT_COLORS } from "../../supabase/functions/_shared/seats.js";
+import { CASE_OPEN_MS, reducedMotion } from "./caseMotion.js";
+
+// So lange steht der Tischcode im offenen Deckel, bevor der Tisch erscheint
+const CODE_SHOW_MS = 700;
 
 /* Neues Menü (menue/konzept.md), Standard (alt nur mit ?ui=1). Vier Tabs: Spielen, Abende,
    Runde, Ich. Der Tisch selbst läuft über src/Lobby.jsx (Server-Aktionen,
@@ -49,7 +53,7 @@ export function FirstStart({ initial, onDone }) {
 }
 
 // Spielen (Bilder 02, 18): Koffer, ein Hauptknopf, zwei Nebenknöpfe
-export function PlayTab({ mode, running, opening, error, onOpen, onBack, onJoin, onLocal }) {
+export function PlayTab({ mode, running, opening, closing, code, error, onOpen, onBack, onJoin, onLocal }) {
   const big = mode === "running" ? T.running : T.caseOpen;
   const sub = mode === "running" ? running ?? T.checking : mode === "local" ? T.notConfigured : T.caseOpenSub;
   return (
@@ -57,7 +61,7 @@ export function PlayTab({ mode, running, opening, error, onOpen, onBack, onJoin,
       <Felt>
         <Mark lit />
         <div className="grow" style={{ gap: 22 }}>
-          <Case open={opening} width={250} rattle={opening} onClick={mode === "open" ? onOpen : mode === "running" ? onBack : undefined}
+          <Case open={opening} closing={closing} code={code} width={250} onClick={mode === "open" ? onOpen : mode === "running" ? onBack : undefined}
             label={mode === "running" ? T.backToTable : T.openTable} />
           <div>
             <div className="mnhero">{big}</div>
@@ -156,6 +160,8 @@ export default function MenuApp({ onLocal }) {
   const [seat, setSeat] = useState(loadSeat);
   const [running, setRunning] = useState(null);
   const [opening, setOpening] = useState(false);
+  const [newCode, setNewCode] = useState(null); // Code des gerade erstellten Tisches, steht im Deckel
+  const [closing, setClosing] = useState(false); // nach „Koffer zu“: Koffer klappt zu
   const [error, setError] = useState("");
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
@@ -182,17 +188,25 @@ export default function MenuApp({ onLocal }) {
 
   // „Tisch aufmachen“: erstellt sofort einen Tisch, zweimal tippen nur einen
   // rules: „Mit der Runde spielen“ setzt danach die üblichen Regeln (Aktion settings)
+  // Der Koffer geht dabei auf (höchstens 900 ms), die Anfrage wartet nicht darauf.
+  // Ist der Code da, steht er kurz im Deckel, dann kommt der Tisch.
   const create = useMemo(() => once(async (p, rules) => {
-    setOpening(true); setError("");
+    const start = Date.now();
+    setOpening(true); setClosing(false); setNewCode(null); setError("");
     try {
       const res = await callLobby({ action: "create", name: p.name, color: p.color });
       storeSeat({ playerId: res.player.id, token: res.token });
+      if (alive.current) setNewCode(res.session?.code ?? null);
+      const shown = Date.now();
       if (rules) await callLobby({ action: "settings", settings: tableRules(rules), playerId: res.player.id, token: res.token }).catch(() => {});
+      const lidOpen = start + (reducedMotion() ? 0 : CASE_OPEN_MS);
+      const wait = Math.max(lidOpen, shown) + CODE_SHOW_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       if (alive.current) { setSeat(loadSeat()); setMode("lobby"); }
     } catch (e) {
       if (alive.current) setError(e.message);
     }
-    if (alive.current) setOpening(false);
+    if (alive.current) { setOpening(false); setNewCode(null); }
   }), []);
 
   // Mit Code dazu: Platz nehmen (auch als Nachzügler ins laufende Spiel, Buy-in wie vom Admin vorgeschlagen)
@@ -210,7 +224,8 @@ export default function MenuApp({ onLocal }) {
   };
   const toDisplay = (table) => { storeDisplay({ sessionId: table.id, code: table.code }); setMode("lobby"); };
 
-  const backToMenu = () => { setSeat(loadSeat()); setRunning(null); setTab("play"); setMode("menu"); };
+  const backToMenu = (how) => { setSeat(loadSeat()); setRunning(null); setTab("play"); setClosing(!!how?.finished); setMode("menu"); };
+  const toTab = (t) => { setClosing(false); setTab(t); };
 
   if (!profile) {
     return <FirstStart onDone={(p) => { setProfile(saveProfile(p)); if (LINK_CODE) setMode("join"); }} />;
@@ -231,7 +246,7 @@ export default function MenuApp({ onLocal }) {
   return (
     <Screen seat={profile.color} lit={lit}>
       {tab === "play" && (
-        <PlayTab mode={home} running={running} opening={opening} error={error}
+        <PlayTab mode={home} running={running} opening={opening} closing={closing} code={newCode} error={error}
           onOpen={() => create(profile)} onBack={() => setMode("lobby")} onJoin={() => setMode("join")} onLocal={onLocal} />
       )}
       {tab === "evenings" && (
@@ -246,7 +261,7 @@ export default function MenuApp({ onLocal }) {
         <MeTab profile={profile} onChange={(p) => setProfile(saveProfile(p) ?? profile)} soundMode={soundMode} onSound={cycleSound}
           seat={seat} onWipe={() => { wipeMyData(); setProfile(null); setEvenings([]); setSeat(null); setSeatCode(null); setRunning(null); setTab("play"); }} />
       )}
-      <Tabs tab={tab} onTab={setTab} color={profile.color} />
+      <Tabs tab={tab} onTab={toTab} color={profile.color} />
     </Screen>
   );
 }

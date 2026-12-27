@@ -4,6 +4,10 @@ import { stripeOf } from "../v3/betMath.js";
 import LockButton from "../ui/LockButton.jsx";
 import { Cap } from "../ui/brand.jsx";
 import { menue as T, common } from "../text/de.js";
+import { useEffect, useRef, useState } from "react";
+import {
+  STAGE, CASE_FRAMES, caseSrc, OPEN_SEQ, OPEN_FROM_LYING_SEQ, CLOSE_SEQ, LID_QUAD, LID_BOX, quadMatrix, reducedMotion, preloadCase,
+} from "./caseMotion.js";
 
 /* Bausteine des neuen Menüs (menue/konzept.md Kap. 1 bis 3). Jeder Bildschirm:
    oben der Filz (was ist), unten der dunkle Kasten (was du tun kannst).
@@ -168,62 +172,49 @@ export const Icon = ({ d, size = 26 }) => (
     strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
-/* ── Koffer (Startbild). open: Deckel offen, Chips sichtbar ── */
-const ribs = (y, h) => Array.from({ length: 23 }, (_, i) => `M${(36 + i * 9.5).toFixed(1)} ${y}v${h}`).join("");
-const CASE_CHIPS = ["seat-red", "seat-blue", "seat-green", "seat-yellow", "seat-chalk"];
-const Hinge = ({ x, y }) => (<><rect x={x} y={y} width="26" height="26" rx="8" fill="#3A322B" /><circle cx={x + 13} cy={y + 13} r="3" fill="#A89A88" /></>);
-const Latch = ({ x, y }) => (<><rect x={x} y={y} width="24" height="32" rx="5" fill="#F2B33D" stroke="#17130F" strokeWidth="2.5" /><path d={`M${x + 7} ${y + 22}h10`} stroke="#17130F" strokeWidth="3" strokeLinecap="round" /></>);
+/* ── Koffer (Startbild). Bilder aus public/case/, Ablauf in caseMotion.js.
+   open: Deckel auf (Ablauf beim Wechsel), closing: beim Erscheinen zuklappen
+   (Abend-Ende), code: Tischcode im leeren Deckel. „Weniger Bewegung“: nur zu oder offen. ── */
+const LID_MATRIX = quadMatrix(LID_BOX.w, LID_BOX.h, LID_QUAD);
 
-function CaseArt({ open }) {
+function CaseArt({ open, closing, code }) {
+  const reduced = reducedMotion();
+  const [shot, setShot] = useState(() => ({ frame: open || (closing && !reduced) ? "offen" : closing ? "zu" : "steht", motion: "", n: 0 }));
+  useEffect(() => { preloadCase(); }, []);
+  /* Ziel aus `open` und dem Bild, das gerade steht: offen, sonst liegt er zu
+     (nach dem Zuklappen) oder steht. Läuft gleich, egal wie oft React den Effekt startet. */
+  useEffect(() => {
+    const now = shot.frame;
+    const seq = open ? (now === "offen" ? null : now === "steht" ? OPEN_SEQ : OPEN_FROM_LYING_SEQ)
+      : (now === "steht" || now === "zu" ? null : CLOSE_SEQ);
+    if (!seq) return;
+    if (reduced) { const [, frame] = seq[seq.length - 1]; setShot((s) => ({ frame, motion: "", n: s.n })); return; }
+    const timers = seq.map(([at, frame, motion]) => setTimeout(() => setShot((s) => ({ frame, motion, n: s.n + 1 })), at));
+    return () => timers.forEach(clearTimeout);
+  }, [open]);
+  const { frame, motion, n } = shot;
   return (
-    <svg viewBox="0 0 280 226" aria-hidden="true">
-      <ellipse cx="140" cy="214" rx="132" ry="9" fill="rgba(23,19,15,.4)" />
-      <path d="M108 32V19a9 9 0 0 1 9-9h46a9 9 0 0 1 9 9v13" fill="none" stroke="#3A322B" strokeWidth="10" />
-      <rect x="20" y="30" width="240" height="64" rx="13" fill="#D3D7DB" />
-      <path d={ribs(38, 50)} stroke="#A9AFB5" strokeWidth="2" />
-      <rect x="20" y="30" width="240" height="9" rx="4.5" fill="#EEF0F2" />
-      <Hinge x={17} y={27} /><Hinge x={237} y={27} />
-      <rect x="17" y="85" width="246" height="9" fill="#878E95" />
-      {open ? (
-        <>
-          <path d="M20 90h240v58H20z" fill="#0B0908" />
-          {CASE_CHIPS.map((c, k) => {
-            const x = 31 + k * 44.5;
-            const bars = (rows) => rows.map((y) => `M${x.toFixed(1)} ${y}h39v2.6h-39z`).join("");
-            return (
-              <g key={c}>
-                <path fill={colorVar(c)} d={bars([99.2, 102.4, 108.8, 112, 118.4, 121.6, 128, 131.2, 137.6, 140.8])} />
-                <path fill="#F3EBDD" d={bars([96, 105.6, 115.2, 124.8, 134.4])} />
-              </g>
-            );
-          })}
-          <rect x="20" y="142" width="240" height="64" rx="13" fill="#C3C8CD" />
-          <path d={ribs(152, 44)} stroke="#A9AFB5" strokeWidth="2" />
-          <rect x="17" y="142" width="246" height="9" fill="#878E95" />
-          <Hinge x={17} y={183} /><Hinge x={237} y={183} />
-          <Latch x={64} y={133} /><Latch x={192} y={133} />
-        </>
-      ) : (
-        <>
-          <rect x="20" y="92" width="240" height="120" rx="13" fill="#C3C8CD" />
-          <path d={ribs(102, 100)} stroke="#A9AFB5" strokeWidth="2" />
-          <rect x="17" y="92" width="246" height="9" fill="#878E95" />
-          <Hinge x={17} y={189} /><Hinge x={237} y={189} />
-          <Latch x={64} y={83} /><Latch x={192} y={83} />
-        </>
-      )}
-    </svg>
+    <span className="stage" style={{ width: STAGE.w, height: STAGE.h }}>
+      <span key={`s${n}`} className={`shadow ${frame === "steht" ? "up" : ""} ${motion}`} />
+      <span key={`b${n}`} className={`body ${motion}`}>
+        {CASE_FRAMES.map((f) => (
+          <img key={f} src={caseSrc(f)} alt="" draggable="false" className={f === frame ? "on" : ""} />
+        ))}
+        <span className={`lid ${frame === "offen" && code ? "on" : ""}`}
+          style={{ width: LID_BOX.w, height: LID_BOX.h, transform: LID_MATRIX }}>{code}</span>
+      </span>
+      {motion === "land" && <span key={`d${n}`} className="dust"><i /><i /><i /><i /></span>}
+      {motion === "pop" && <span key={`p${n}`} className="sparks"><i /><i /></span>}
+    </span>
   );
 }
 
-export function Case({ open, onClick, width = 280, label = T.openCase, rattle }) {
-  const style = { width, height: Math.round(width * 226 / 280) };
-  if (!onClick) return <div className="mncase" style={style}><CaseArt open={open} /></div>;
-  return (
-    <button type="button" className={`mncase ${rattle ? "rattle" : ""}`} style={style} aria-label={label} onClick={onClick}>
-      <CaseArt open={open} />
-    </button>
-  );
+export function Case({ open, closing, code, onClick, width = 280, label = T.openCase }) {
+  const k = width / STAGE.w;
+  const style = { width, height: Math.round(STAGE.h * k), "--k": k };
+  const art = <CaseArt open={!!open} closing={!!closing} code={code} />;
+  if (!onClick) return <div className="mncase" style={style}>{art}</div>;
+  return <button type="button" className="mncase" style={style} aria-label={label} onClick={onClick}>{art}</button>;
 }
 
 /* ── Tabs unten: Spielen, Abende, Runde, Ich ── */

@@ -105,7 +105,7 @@ function Parts() {
 }
 
 // Bildschirme des Menüs mit gespielten Daten
-const SCENES = ["parts", "first", "home", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney", "eveningsFull", "eveningOpen", "group1", "group5", "groupFull"];
+const SCENES = ["parts", "first", "home", "closed", "running", "evenings", "group", "me", "lobby", "alone", "guest", "nine", "rules", "invite", "code", "found", "clash", "other", "late", "offline", "local", "localAlone", "localSaved", "localAdd", "localPerson", "menuStand", "menuHands", "menuTable", "menuGuest", "winner", "settle", "settleNoMoney", "eveningsFull", "eveningOpen", "group1", "group5", "groupFull"];
 
 // Tisch vor dem Start ohne Server: Host (lobby, alone, nine, rules, invite) oder Gast
 const NAMES = [["Lea", "seat-red"], ["Mia", "seat-green"], ["Tom", "seat-yellow"], ["Jonas", "seat-blue"], ["Ben", "seat-chalk"],
@@ -127,14 +127,18 @@ function LobbyScene({ scene }) {
 }
 
 function Scenes({ scene }) {
-  const [profile, setProfile] = useState({ name: "Lea", color: "seat-red" });
+  const color = new URLSearchParams(window.location.search).get("color") ?? "seat-red"; // &color=seat-yellow
+  const [profile, setProfile] = useState({ name: "Lea", color });
   const [tab, setTab] = useState(scene === "evenings" || scene === "group" || scene === "me" ? scene : "play");
   const [opening, setOpening] = useState(false);
+  const [code, setCode] = useState(null);
+  // wie der Server: Code kommt nach einer knappen halben Sekunde
+  const open = () => { setOpening(true); setTimeout(() => setCode("4827"), 450); };
   if (scene === "first") return <FirstStart initial={{ name: "Lea", color: "seat-red" }} onDone={() => {}} />;
   const mode = scene === "running" ? "running" : "open";
   return (
     <Screen seat={profile.color} lit={tab === "play" || tab === "me"}>
-      {tab === "play" && <PlayTab mode={mode} running={TM.runningSub(14, 1430)} opening={opening} onOpen={() => setOpening(true)} onBack={() => {}} onJoin={() => {}} onLocal={() => {}} />}
+      {tab === "play" && <PlayTab mode={mode} running={TM.runningSub(14, 1430)} opening={opening} code={code} closing={scene === "closed"} onOpen={open} onBack={() => {}} onJoin={() => {}} onLocal={() => {}} />}
       {tab === "evenings" && <EmptyTab title={TM.evenings} text={TM.noEveningSub} canOpen />}
       {tab === "group" && <EmptyTab title={TM.group} text={TM.noGroupSub} canOpen />}
       {tab === "me" && <MeTab profile={profile} onChange={setProfile} soundMode="me" onSound={() => {}} seat={null} onWipe={() => {}} />}
