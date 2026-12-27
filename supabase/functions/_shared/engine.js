@@ -40,7 +40,17 @@ export const active = (ps) => ps.filter((p) => !p.out && !p.away && !p.gone);
 export const potTotal = (ps) => ps.reduce((s, p) => s + p.contrib, 0);
 
 // B1: Blinds aus der Handnummer
-export function blindsFor(h, { sb, blindUp }) {
+// B1b (UX P5.3): hat ein Admin die Blinds im Spiel geändert, steht in
+// settings.blindAnchor = { hand, sb, before }: ab Hand `hand` gilt SB `sb`,
+// verdoppelt alle blindUp Hände ab dort; frühere Hände rechnen mit den Regeln
+// davor (`before`, z. B. Anzeige am Hand-Ende, Undo). Ohne Anker wie B1.
+export function blindsFor(h, { sb, blindUp, blindAnchor }) {
+  if (blindAnchor && h < blindAnchor.hand && blindAnchor.before) return blindsFor(h, blindAnchor.before);
+  if (blindAnchor && h >= blindAnchor.hand) {
+    const lvl = blindUp > 0 ? Math.floor((h - blindAnchor.hand) / blindUp) : 0;
+    const s = blindAnchor.sb * 2 ** lvl;
+    return { s, b: s * 2 };
+  }
   const lvl = blindUp > 0 ? Math.floor(Math.max(0, h - 1) / blindUp) : 0;
   const s = sb * 2 ** lvl;
   return { s, b: s * 2 };

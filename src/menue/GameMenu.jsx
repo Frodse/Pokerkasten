@@ -2,7 +2,9 @@ import { useState } from "react";
 import { menue as T, fun as FT, num, HANDS } from "../text/de.js";
 import { SUIT_OF, SUIT_SHAPE } from "../ui/components.jsx";
 import { buyInLabel } from "../buyIn.jsx";
-import { Segments, Row, ChipRoll, Sheet, colorVar } from "./ui.jsx";
+import { Segments, Row, ChipRoll, Sheet, Square, colorVar } from "./ui.jsx";
+import { stepSb } from "./rules.js";
+import { blindsFor } from "../../supabase/functions/_shared/engine.js";
 import { InviteSheet, TwoTapRow } from "./TableLobby.jsx";
 
 /* Menü im Spiel (menue/konzept.md Kap. 3, Bilder 09 bis 11): ein Blatt mit
@@ -61,6 +63,10 @@ export default function GameMenu({
   const adminNames = players.filter((p) => !p.gone && isAdminSeat(p)).map((p) => p.name).join(", ");
 
   if (sub === "invite") return <InviteSheet code={code} onClose={() => setSub(null)} />;
+  if (sub === "rules") {
+    return <LiveRules settings={settings} handNum={handNum} screen={screen} canEdit={isAdmin && seated} busy={busy}
+      onSend={onSend} onClose={() => setSub(null)} />;
+  }
   const person = sub !== null ? players.find((p) => p.id === sub) : null;
   if (person) {
     const r = rightsFor(person, ctx);
@@ -121,6 +127,7 @@ export default function GameMenu({
       {tab === "table" && (
         <div style={{ paddingTop: 10 }}>
           {seated && <Row onClick={() => setSub("invite")} after={<span className="mnnum" style={{ fontSize: 20 }}>{code}</span>}>{T.inviteRow}</Row>}
+          {settings && <Row chevron onClick={() => setSub("rules")} hint={T.rulesNow(blindsFor(handNum, settings).s, blindsFor(handNum, settings).b)}>{T.rulesRow}</Row>}
           {isAdmin && seated && <Row lock disabled={busy} onClick={() => onSend({ action: "undo" })}>{T.undo}</Row>}
           {isAdmin && seated && screen === "play" && turn && (
             <Row disabled={busy} onClick={() => onSend({ action: "clock", ...(clockRuns ? { stop: true } : {}) })}>
@@ -143,6 +150,38 @@ export default function GameMenu({
           )}
         </div>
       )}
+    </Sheet>
+  );
+}
+
+/* UX P5.3: Regeln im Spiel nachlesen; ein Admin ändert sie am Hand-Ende
+   (Server-Aktion rules, gilt ab der nächsten Hand, B1b). Jeder Tipp geht
+   sofort an den Server, wie der Schalter „Große Momente“. */
+function LiveRules({ settings, handNum, screen, canEdit, busy, onSend, onClose }) {
+  const now = blindsFor(handNum, settings);
+  const nextS = blindsFor(handNum + 1, settings).s;
+  const edit = canEdit && screen === "handEnd";
+  const step = (patch) => onSend({ action: "rules", ...patch });
+  const rows = [
+    { key: "nextSb", value: `${num(nextS)}/${num(nextS * 2)}`, less: () => step({ nextSb: stepSb(nextS, -1) }), more: () => step({ nextSb: stepSb(nextS, 1) }), min: nextS <= 1 },
+    { key: "blindUp", value: settings.blindUp ? `alle ${settings.blindUp} Hände` : "nie", less: () => step({ blindUp: settings.blindUp - 1 }), more: () => step({ blindUp: settings.blindUp + 1 }), min: settings.blindUp <= 0 },
+    { key: "beerEvery", value: settings.beerEvery ? `alle ${settings.beerEvery} Hände` : "aus", less: () => step({ beerEvery: settings.beerEvery - 1 }), more: () => step({ beerEvery: settings.beerEvery + 1 }), min: settings.beerEvery <= 0 },
+  ];
+  return (
+    <Sheet title={T.rulesRow} onClose={onClose} actionLabel={T.back}>
+      <div className="mnsheettext">{T.rulesNow(now.s, now.b)}</div>
+      {rows.map((r) => (
+        <Row key={r.key} style={{ minHeight: 64 }} after={edit && (
+          <>
+            <Square label={T.ruleLess(T.liveRule[r.key])} disabled={busy || r.min} onClick={r.less} />
+            <Square plus label={T.ruleMore(T.liveRule[r.key])} disabled={busy} onClick={r.more} />
+          </>
+        )}>
+          {T.liveRule[r.key]}<br /><span className="mnnum" style={{ fontSize: 20 }}>{r.value}</span>
+        </Row>
+      ))}
+      <Row>{T.liveRule.money}<br /><span className="mnnum" style={{ fontSize: 20 }}>{T.liveMoney(settings.money ? settings.buyInEuro : 0, settings.startChips)}</span></Row>
+      <div className="mnsheettext">{edit ? T.liveRulesAdmin : canEdit ? T.liveRulesWait : T.liveRulesGuest}</div>
     </Sheet>
   );
 }

@@ -376,3 +376,9 @@
 .mntitles .v { grid-column: 3; grid-row: 1 / 3; font-size: 20px; }
 @keyframes mntitle { from { transform: translateY(12px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mnwinroll.growIn, .mntitles .item { animation: none; } }
+
+/* UX P5.2: fertiger Text für die Gruppe */
+.mnnexttext {
+  margin: 10px 0 6px; padding: 12px 14px; border-radius: 14px; background: rgba(243, 235, 221, .08);
+  white-space: pre-line; font-size: 15px; line-height: 21px; font-weight: 500; user-select: text; -webkit-user-select: text;
+}

@@ -60,3 +60,16 @@ describe("UX P4.6: Titel des Abends", () => {
     expect(eveningTitles(rows, { startChips: 1000 }).map((t) => t.name)).toEqual(["Lea"]);
   });
 });
+
+import { nextEveningText } from "../src/menue/evening.js";
+describe("UX P5.2: Text für den nächsten Abend", () => {
+  it("Sieger, Höhepunkte, Frage und Link, keine Euro", () => {
+    const row = (id, name, buyIn, final) => ({ id, name, buyIn, final, result: final - buyIn });
+    const text = nextEveningText([row(0, "Mia", 1000, 1930), row(1, "Lea", 1000, 1430), row(2, "Ben", 1000, 300)], { startChips: 1000 }, "https://x.app");
+    expect(text).toContain("Mia gewinnt den Abend (+930 Chips).");
+    expect(text).toContain("Knapp dahinter: Lea (+430)");
+    expect(text).toContain("Hat am meisten verteilt: Ben (−700)");
+    expect(text.endsWith("https://x.app")).toBe(true);
+    expect(text).not.toContain("€");
+  });
+});

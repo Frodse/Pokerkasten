@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { menue as T } from "../text/de.js";
 import { euro } from "../Results.jsx";
-import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon } from "./ui.jsx";
-import { eveningSummary, myLine, transferKey, eveningTitles } from "./evening.js";
+import { Screen, Felt, Box, Head, Btn, Disc, ChipRoll, Icon, Sheet, Row } from "./ui.jsx";
+import { eveningSummary, myLine, transferKey, eveningTitles, nextEveningText } from "./evening.js";
 import { winnerImage, shareImage } from "./shareImage.js";
 import { eveningRecord, saveEvening, setPaid, loadEvenings } from "./evenings.js";
 import { loadProfile } from "./profile.js";
@@ -18,6 +18,7 @@ export default function EveningEnd({
   const summary = useMemo(() => eveningSummary(players, settings, isMe), [players, settings]);
   const [step, setStep] = useState(initialStep); // winner | settle
   const [shareMsg, setShareMsg] = useState("");
+  const [next, setNext] = useState(false); // UX P5.2: Blatt „Nächster Abend“
   const [paidLocal, setPaidLocal] = useState(() => loadEvenings().find((e) => e.id === eveningId)?.paid ?? {});
   const paid = paidLocal;
   // Abend auf dem Handy speichern, genau einmal (gleicher Schlüssel nach Neuladen)
@@ -75,13 +76,52 @@ export default function EveningEnd({
   }
 
   return (
-    <Settlement summary={summary} color={color} paid={paid} onToggle={togglePaid} titles={titles}
-      onBack={() => setStep("winner")} onClose={onClose} />
+    <>
+      <Settlement summary={summary} color={color} paid={paid} onToggle={togglePaid} titles={titles}
+        onBack={() => setStep("winner")} onClose={onClose} onNext={() => setNext(true)} />
+      {next && <NextEvening summary={summary} honors={honors} settings={settings} onClose={() => setNext(false)} />}
+    </>
+  );
+}
+
+/* UX P5.2: Grund zum Wiederkommen. Höhepunkte des Abends und ein fertiger Text
+   für die WhatsApp-Gruppe mit der Frage nach dem nächsten Abend. */
+function NextEvening({ summary, honors, settings, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const url = typeof window !== "undefined" ? window.location.origin : "";
+  const text = nextEveningText(summary.rows, settings, url);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setCopied(true); } catch (e) { /* Text steht unten zum Abschreiben */ }
+  };
+  const { winner } = summary;
+  return (
+    <div className="mn overlay">
+      <Sheet title={T.nextEvening} onClose={onClose} actionLabel={T.back}>
+        <div className="label" style={{ paddingTop: 4 }}>{T.highlights}</div>
+        <div className="mntitles" style={{ maxWidth: "none", margin: "8px 0 14px" }}>
+          <div className="item"><Disc color={winner.color} size={26} /><span className="l">{T.winnerLabel}</span>
+            <span className="n">{winner.name}</span><span className="mnnum v">{winner.result > 0 ? `+${winner.result.toLocaleString("de-DE")}` : ""}</span></div>
+          {honors.map((t) => {
+            const [label, value] = T.eveningTitle[t.key](t.value);
+            return (
+              <div key={t.key} className="item"><Disc color={t.color} size={26} /><span className="l">{label}</span>
+                <span className="n">{t.name}</span><span className="mnnum v">{value}</span></div>
+            );
+          })}
+        </div>
+        <div className="mnsheettext">{T.nextHint}</div>
+        <div className="mnnexttext">{text}</div>
+        <a className="mnrow" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
+          <Icon d="M4 22l1.5-4.5A9 9 0 1 1 9 21zM10 10c0 3 3 6 6 6" /><span className="main">{T.whatsApp}</span>
+        </a>
+        <Row onClick={copy}>{copied ? T.textCopied : T.copyText}</Row>
+      </Sheet>
+    </div>
   );
 }
 
 /* Abrechnung (Bild 13), auch für gespeicherte Abende (Tab Abende) */
-export function Settlement({ summary: full, color, paid = {}, onToggle, titles = {}, onBack, onClose, closeLabel = T.closeCase, title = T.settleTitle }) {
+export function Settlement({ summary: full, color, paid = {}, onToggle, titles = {}, onBack, onClose, onNext, closeLabel = T.closeCase, title = T.settleTitle }) {
   // „Euro anzeigen“ aus (Ich): überall Chips statt Euro, ohne Zahlungsliste
   const summary = loadProfile()?.euro === false ? { ...full, money: false, transfers: [] } : full;
   const { winner, money, rows, transfers } = summary;
@@ -133,7 +173,12 @@ export function Settlement({ summary: full, color, paid = {}, onToggle, titles =
         ))}
       </Box>
       <div className="mnbox" style={{ paddingTop: 10, borderRadius: 0 }}>
-        <Btn primary wide lock onClick={onClose}>{closeLabel}</Btn>
+        {onNext ? (
+          <div className="mnbtns">
+            <Btn onClick={onNext}>{T.nextEvening}</Btn>
+            <Btn primary grow lock onClick={onClose}>{closeLabel}</Btn>
+          </div>
+        ) : <Btn primary wide lock onClick={onClose}>{closeLabel}</Btn>}
       </div>
     </Screen>
   );

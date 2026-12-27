@@ -1,4 +1,5 @@
 import * as engine from "../../supabase/functions/_shared/engine.js";
+import { menue as T } from "../text/de.js";
 
 /* Abend-Ende (menue/konzept.md Kap. 3, Bilder 12, 13). Beträge kommen nur aus
    engine.balance und engine.settle. money: false („ohne Geld“) heißt überall
@@ -52,4 +53,19 @@ export function eveningTitles(rows, settings) {
   const giver = rows[rows.length - 1];
   if (giver && giver.result < 0) take("giver", giver, giver.result);
   return out;
+}
+
+/* UX P5.2: fertiger Text für die Gruppe nach der Abrechnung: Sieger, Höhepunkte
+   (Titel des Abends), Frage nach dem nächsten Abend, Link. Keine Euro-Beträge,
+   die stehen in der Abrechnung jeder Person selbst. */
+export function nextEveningText(rows, settings, url) {
+  const winner = rows[0];
+  if (!winner) return "";
+  const lines = [T.nextText.thanks, T.nextText.winner(winner.name, winner.result)];
+  for (const t of eveningTitles(rows, settings)) {
+    const [label, value] = T.eveningTitle[t.key](t.value);
+    lines.push(`${label}: ${t.name} (${value})`);
+  }
+  lines.push("", T.nextText.ask, url);
+  return lines.join("\n");
 }

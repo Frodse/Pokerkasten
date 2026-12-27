@@ -662,6 +662,19 @@ export const menue = {
   moments: "Große Momente",
   momentsHint: "Riesenpot, All-in und Siegesserie, für alle am Tisch.",
   momentsAdminHint: "Schaltet ein Admin für alle am Tisch.",
+  // UX P5.3: Regeln im Spiel
+  rulesRow: "Regeln",
+  rulesNow: (s, b) => `Blinds jetzt ${num(s)}/${num(b)}`,
+  liveRule: {
+    nextSb: "Blinds ab nächster Hand",
+    blindUp: "Blinds verdoppeln",
+    beerEvery: "Getränkerunde",
+    money: "Geld",
+  },
+  liveMoney: (euro, chips) => (euro ? `${euro.toLocaleString("de-DE")} € für ${num(chips)} Chips` : "Ohne Geld"),
+  liveRulesAdmin: "Gilt ab der nächsten Hand. Der Kurs bleibt, sonst stimmt die Abrechnung nicht.",
+  liveRulesWait: "Ändern kann ein Admin am Ende einer Hand.",
+  liveRulesGuest: "Ändern kann nur ein Admin.",
   tempo: { easy: "Gemütlich", normal: "Normal", fast: "Flott" },
   tempoSub: (n) => `Blinds alle ${n} Hände`,
   rule: {
@@ -680,7 +693,7 @@ export const menue = {
   ruleMore: (label) => `${label}: mehr`,
   backToTableShort: "Zurück zum Tisch",
   leaveTable: "Tisch verlassen",
-  leaveHint: "Dein Platz wird frei.",
+  leaveHint: "Du stehst auf. Wer will, kann sich auf deinen Platz setzen.", // UX P5.5
   sure: "Wirklich? Nochmal tippen",
   inviteHint: "Kamera drauf halten, Name eingeben, sitzen. Ohne App und ohne Konto.",
   whatsApp: "In WhatsApp teilen",
@@ -717,6 +730,7 @@ export const menue = {
   name: "Name",
   firstTime: "Spielt zum ersten Mal",
   firstTimeHint: "Die App erklärt dann die Knöpfe.",
+  firstTimeMe: "Ich spiele zum ersten Mal", // UX P5.1
   sitDown: "Hinsetzen",
   removeSeat: "Vom Tisch nehmen",
   savedGame: (n) => `Gespeichertes Spiel mit ${n} Leuten.`,
@@ -739,7 +753,7 @@ export const menue = {
   sound: "Ton",
   pauseMe: "Pause ab der nächsten Hand",
   homeSeat: "Zur Startseite",
-  homeSeatHint: "Dein Platz bleibt frei.",
+  homeSeatHint: "Du bleibst am Tisch sitzen und kommst jederzeit zurück.", // UX P5.5
   endEvening: "Abend beenden",
   endAfterHand: "Geht am Ende einer Hand.",
   leaveGame: "Tisch verlassen",
@@ -760,6 +774,18 @@ export const menue = {
     second: (v) => ["Knapp dahinter", `+${num(v)}`],
     buyIn: (v) => ["Am meisten eingekauft", `${num(v)} Chips`],
     giver: (v) => ["Hat am meisten verteilt", `−${num(-v)}`],
+  },
+  // UX P5.2: nach der Abrechnung
+  nextEvening: "Nächster Abend",
+  highlights: "Höhepunkte",
+  winnerLabel: "Gewinnt den Abend",
+  nextHint: "Der Text ist fertig. Abschicken, und die Runde weiß Bescheid.",
+  copyText: "Text kopieren",
+  textCopied: "Text kopiert",
+  nextText: {
+    thanks: "Danke für den Pokerabend!",
+    winner: (name, result) => `${name} gewinnt den Abend${result > 0 ? ` (+${num(result)} Chips)` : ""}.`,
+    ask: "Revanche? Wann passt es euch für den nächsten Abend?",
   },
   share: "Teilen",
   shared: "Bild geteilt",

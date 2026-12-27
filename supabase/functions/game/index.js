@@ -22,7 +22,7 @@ import { db, UserError, checkToken, serve, mutate } from "../_shared/server.js";
 import { cleanSettings, chipsFor, cleanBuyIn, withVolume } from "../_shared/settings.js";
 import * as engine from "../_shared/engine.js";
 import { withHandLog, handJustEnded, handsToKeep } from "../_shared/handlog.js";
-import { carryReady, mayQueueRebuy, queueRebuy, unqueueRebuy, applyQueuedRebuys } from "../_shared/flow.js";
+import { carryReady, mayQueueRebuy, queueRebuy, unqueueRebuy, applyQueuedRebuys, changeRules } from "../_shared/flow.js";
 
 const UNDO_DEPTH = 20; // UN5
 const CLOCK_MS = 30000;  // Uhr für Spieler, die nicht reagieren
@@ -435,6 +435,23 @@ async function volume(body) {
   });
 }
 
+// UX P5.3, B1b: Regeln im Spiel ändern, nur Admins, nur am Hand-Ende, gilt ab
+// der nächsten Hand. Blinds der nächsten Hand, Tempo, Getränkerunde. Der Kurs
+// bleibt fest. Wie „Große Momente“ ohne Undo-Eintrag.
+async function rules(body) {
+  const player = await whoAsks(body);
+  requireAdmin(player);
+  return mutate(player.session_id, (session) => {
+    const game = requireGame(session);
+    requireSeated(game, player);
+    requireScreen(game, ["handEnd"], "Regeln ändern geht am Ende einer Hand.");
+    const pick = (k) => (body[k] === undefined ? undefined : body[k]);
+    const next = changeRules(session.state.settings, game.handNum, { nextSb: pick("nextSb"), blindUp: pick("blindUp"), beerEvery: pick("beerEvery") });
+    if (typeof next === "string") throw new UserError(next);
+    return { state: { ...session.state, settings: next } };
+  });
+}
+
 async function toggleNoob(body) {
   const player = await whoAsks(body);
   return mutate(player.session_id, (session) => {
@@ -512,4 +529,4 @@ async function move(body) {
   });
 }
 
-serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, rebuyNext, leave, move, volume });
+serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, rebuyNext, leave, move, volume, rules });

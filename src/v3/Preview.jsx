@@ -7,7 +7,7 @@ import { HintLine } from "../ui/components.jsx";
 import { v2 as T2 } from "../text/de.js";
 import { dealView } from "../dealView.js";
 import GameMenu from "../menue/GameMenu.jsx";
-import { carryReady, queueRebuy, unqueueRebuy, applyQueuedRebuys, mayQueueRebuy } from "../../supabase/functions/_shared/flow.js";
+import { carryReady, queueRebuy, unqueueRebuy, applyQueuedRebuys, mayQueueRebuy, changeRules } from "../../supabase/functions/_shared/flow.js";
 
 /* Nur zum Entwickeln (npm run dev, /?preview=v3): Version 3 ohne Server.
    Spielstand rechnet der echte Rechenkern, die anderen spielen automatisch
@@ -27,7 +27,8 @@ import { carryReady, queueRebuy, unqueueRebuy, applyQueuedRebuys, mayQueueRebuy 
    er nach kurzer Zeit „Liegt“; nach 10 s darf ich auch. */
 
 const q = new URLSearchParams(window.location.search);
-const SETTINGS = {
+// let: „Regeln“ im Spielmenü ändert sie in der Vorschau (UX P5.3, wie der Server)
+let SETTINGS = {
   sb: +(q.get("sb") ?? 10), blindUp: +(q.get("blindUp") ?? 0), startChips: +(q.get("stack") ?? 1000),
   buyInEuro: 10, beerEvery: +(q.get("beer") ?? 0), money: true, dealStep: true,
   volume: q.get("volume") === "quiet" ? "quiet" : "loud",
@@ -119,6 +120,13 @@ function server(st, body, uid) {
     }
     case "nextHand":
       return { ...st, game: engine.nextHand(game, SETTINGS), vote: null };
+    case "rules": {
+      if (game.screen !== "handEnd") return { ...st, note: "Regeln ändern geht am Ende einer Hand." };
+      const next = changeRules(SETTINGS, game.handNum, body);
+      if (typeof next === "string") return { ...st, note: next };
+      SETTINGS = next;
+      return { ...st };
+    }
     case "rebuyNext":
       if (body.cancel) return { ...st, rebuyNext: unqueueRebuy(st.rebuyNext, uid) };
       if (!mayQueueRebuy(game, me)) return st;

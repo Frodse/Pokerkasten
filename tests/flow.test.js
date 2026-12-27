@@ -69,3 +69,47 @@ describe("UX P3.5: Rebuy vormerken", () => {
     expect(game.players[0].chips).toBe(g.players[0].chips);
   });
 });
+
+import { changeRules } from "../supabase/functions/_shared/flow.js";
+describe("UX P5.3: Regeln im Spiel ändern (B1b)", () => {
+  const base = { sb: 10, blindUp: 8, startChips: 1000, beerEvery: 3 };
+  it("ohne Änderung bleibt B1", () => {
+    expect(engine.blindsFor(17, base)).toEqual({ s: 40, b: 80 });
+  });
+  it("nur das Tempo ändern: die nächste Hand behält ihre Blinds, danach neues Tempo", () => {
+    const s = changeRules(base, 20, { blindUp: 4 });
+    expect(engine.blindsFor(21, s)).toEqual(engine.blindsFor(21, base)); // 40/80
+    expect(engine.blindsFor(24, s).s).toBe(40);
+    expect(engine.blindsFor(25, s).s).toBe(80);
+    expect(engine.blindsFor(29, s).s).toBe(160);
+  });
+  it("frühere Hände rechnen wie vorher (Anzeige am Hand-Ende, Undo)", () => {
+    const s = changeRules(base, 20, { blindUp: 2, nextSb: 100 });
+    for (let h = 1; h <= 20; h++) expect(engine.blindsFor(h, s)).toEqual(engine.blindsFor(h, base));
+    expect(engine.blindsFor(21, s).s).toBe(100);
+  });
+  it("Blinds der nächsten Hand direkt setzen, auch kleiner", () => {
+    const s = changeRules(base, 30, { nextSb: 25 });
+    expect(engine.blindsFor(31, s)).toEqual({ s: 25, b: 50 });
+    expect(engine.blindsFor(39, s).s).toBe(50);
+  });
+  it("zweimal am selben Hand-Ende: frühere Hände bleiben unberührt", () => {
+    const s = changeRules(changeRules(base, 20, { blindUp: 2 }), 20, { nextSb: 50 });
+    expect(engine.blindsFor(20, s)).toEqual(engine.blindsFor(20, base));
+    expect(engine.blindsFor(21, s).s).toBe(50);
+    expect(engine.blindsFor(23, s).s).toBe(100);
+  });
+  it("zweite Änderung später baut auf der ersten auf", () => {
+    const a = changeRules(base, 10, { nextSb: 50, blindUp: 0 });
+    const b = changeRules(a, 15, { blindUp: 1 });
+    expect(engine.blindsFor(12, b).s).toBe(50);
+    expect(engine.blindsFor(16, b).s).toBe(50);
+    expect(engine.blindsFor(17, b).s).toBe(100);
+    expect(engine.blindsFor(5, b).s).toBe(10);
+  });
+  it("Getränkerunde ändern, unsinnige Werte abweisen", () => {
+    expect(changeRules(base, 3, { beerEvery: 0 }).beerEvery).toBe(0);
+    expect(changeRules(base, 3, { blindUp: -1 })).toMatch(/Blind/);
+    expect(changeRules(base, 3, { nextSb: 0.5 })).toMatch(/Small Blind/);
+  });
+});

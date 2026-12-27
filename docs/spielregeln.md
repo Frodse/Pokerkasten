@@ -262,6 +262,7 @@ Weitere durchgerechnete Fälle (mit der echten Funktion geprüft):
 ## 7. Blind-Eskalation
 
 - **B1.** Die Blinds werden nicht gespeichert. Sie werden jedes Mal aus der Handnummer H berechnet: Stufe = `floor((H − 1) / X)`, wobei X der Wert „Blinds ×2 alle X Hände" ist. SB = Start-SB × 2^Stufe, BB = 2 × SB. Bei X = 0 ist die Stufe immer 0.
+- **B1b. Blinds im Spiel ändern (UX P5.3, 27.12.2026).** Ein Admin kann am Hand-Ende die Blinds der nächsten Hand, „Blinds ×2 alle X Hände" und die Getränkerunde ändern. Dann gilt ein Anker (Hand A, SB S): ab Hand A ist die Stufe `floor((H − A) / X)` und SB = S × 2^Stufe. Ändert er nur X, ist S der SB, den Hand A ohne Änderung gehabt hätte; die Blinds springen also nicht. Ohne Änderung im Spiel gilt B1 unverändert. Der Kurs (€ je Chips) ist im Spiel nicht änderbar, sonst stimmt die Abrechnung nicht.
 - **B2.** Beispiel mit Start-SB 10 und X = 8 (nachgerechnet): Hände 1–8: 10/20. Hände 9–16: 20/40. Hände 17–24: 40/80. Hände 25–32: 80/160. Bei X = 0 bleibt es bei 10/20.
 - **B3.** Die Stufe wechselt mit dem Start der Hand, die die Nummer X + 1, 2X + 1, … trägt. Es gibt keine Zeitkomponente.
 - **B4.** Anzeige im Spiel: „steigen in n Hand(en)" mit n = X − ((H − 1) mod X). Am Handende erscheint ein Hinweis, wenn die nächste Hand eine höhere Big Blind hat.

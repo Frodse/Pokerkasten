@@ -2,7 +2,7 @@
 // Reine Rechnungen ohne Datenbank, damit App-Vorschau und Server dasselbe tun
 // und es Tests gibt. Die Spielregeln (engine.js) bleiben unverändert: Rebuy
 // passiert weiterhin am Hand-Ende, „Bereit“ ist weiterhin eine Abstimmung.
-import { active, rebuy } from "./engine.js";
+import { active, rebuy, blindsFor } from "./engine.js";
 
 /* P3.9: „Stimmt“ zählt auch als „Bereit“.
    Endet die Hand mit einer Gewinner-Abstimmung (kind "award"), gelten alle,
@@ -38,4 +38,28 @@ export function applyQueuedRebuys(game, queue, settings) {
     if (p && p.out && !p.gone && q.chips > 0) next = rebuy(next, p.id, settings, q.chips);
   }
   return { game: next, queue: [] };
+}
+
+/* P5.3: Regeln im Spiel ändern (nur Admin, nur am Hand-Ende, gilt ab der
+   nächsten Hand). patch = { nextSb?, blindUp?, beerEvery? }.
+   Gibt neue settings zurück oder einen Fehlertext (string). Blinds über den
+   Anker (engine.blindsFor, B1b), damit sie nicht springen. */
+export const LIVE_SB_MAX = 100000;
+export function changeRules(settings, handNum, patch = {}) {
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (patch.beerEvery !== undefined && !int(patch.beerEvery, 0, 1000)) return "Getränkerunde: ganze Zahl von 0 bis 1000.";
+  if (patch.blindUp !== undefined && !int(patch.blindUp, 0, 1000)) return "Blind-Steigerung: ganze Zahl von 0 bis 1000.";
+  if (patch.nextSb !== undefined && !int(patch.nextSb, 1, LIVE_SB_MAX)) return `Small Blind: ganze Zahl von 1 bis ${LIVE_SB_MAX}.`;
+  const next = handNum + 1;
+  let out = { ...settings };
+  if (patch.beerEvery !== undefined) out.beerEvery = patch.beerEvery;
+  if (patch.blindUp !== undefined || patch.nextSb !== undefined) {
+    const nowNext = blindsFor(next, settings).s; // so groß wäre die nächste Hand ohne Änderung
+    out.blindUp = patch.blindUp ?? settings.blindUp;
+    // zweimal am selben Hand-Ende geändert: die Regeln davor bleiben die von vorher
+    const prev = settings.blindAnchor?.hand === next ? settings.blindAnchor.before
+      : { sb: settings.sb, blindUp: settings.blindUp, blindAnchor: settings.blindAnchor ?? null };
+    out.blindAnchor = { hand: next, sb: patch.nextSb ?? nowNext, before: prev };
+  }
+  return out;
 }

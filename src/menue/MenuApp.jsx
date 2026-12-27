@@ -19,9 +19,10 @@ import { SEAT_COLORS } from "../../supabase/functions/_shared/seats.js";
 export function FirstStart({ initial, onDone }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [color, setColor] = useState(initial?.color ?? SEAT_COLORS[0]);
+  const [help, setHelp] = useState(!!initial?.help); // UX P5.1: Neulinge fragen
   const ok = !!cleanName(name);
   const short = typeof window !== "undefined" && window.innerHeight < 700; // 360 × 640: kleinere Scheibe
-  const submit = (e) => { e.preventDefault(); if (ok) onDone({ name: cleanName(name), color }); };
+  const submit = (e) => { e.preventDefault(); if (ok) onDone({ name: cleanName(name), color, help }); };
   return (
     <Screen seat={color} lit>
       <form onSubmit={submit} style={{ display: "contents" }}>
@@ -37,7 +38,9 @@ export function FirstStart({ initial, onDone }) {
         <Box>
           <div className="lead">{T.yourColorAlways}</div>
           <Palette value={color} onPick={setColor} />
-          <Btn primary wide type="submit" disabled={!ok} style={{ marginTop: 20 }}>{T.letsGo}</Btn>
+          {/* UX P5.1: online fragt sonst niemand; schaltet am Tisch den Anfängermodus ein (änderbar unter Ich) */}
+          <Row toggle={help} onClick={() => setHelp(!help)} hint={T.firstTimeHint} style={{ marginTop: 12 }}>{T.firstTimeMe}</Row>
+          <Btn primary wide type="submit" disabled={!ok} style={{ marginTop: 14 }}>{T.letsGo}</Btn>
           <div className="foot">{T.noAccount}</div>
         </Box>
       </form>

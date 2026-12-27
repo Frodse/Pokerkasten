@@ -74,6 +74,8 @@ export function stepIn(list, value, dir) {
   return [...list].reverse().find((v) => v < value) ?? list[0];
 }
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+// UX P5.3: Small Blind der nächsten Hand im Spiel in denselben Stufen
+export const stepSb = (sb, dir) => stepIn(SB_STEPS, sb, dir);
 
 /* Ein Schritt an einer Regel. „1.000 Chips kosten“ 0 € heißt ohne Geld.
    Startchips bleiben, wie sie sind (im neuen Menü 1.000). */
