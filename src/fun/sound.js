@@ -30,6 +30,15 @@ export function storeSound(mode, key = SOUND_KEY) {
 // Darf ein Ton laufen? own = eigene Aktion, eigener Sieg, eigener Zug
 export const soundAllowed = (mode, own) => mode === "table" || (mode === "me" && own);
 
+/* Wie laut? (UX P2.6) 1 = normal, SHARED_LEVEL = leise, 0 = gar nicht.
+   shared: Momente, die der ganze Tisch hören soll (fremdes All-in, fremder
+   Riesenpot). Bei „nur ich“ laufen sie leise mit, bei „aus“ nie. */
+export const SHARED_LEVEL = 0.35;
+export function soundLevel(mode, own, shared = false) {
+  if (soundAllowed(mode, own)) return 1;
+  return mode === "me" && shared ? SHARED_LEVEL : 0;
+}
+
 // Einstellung als React-Zustand, mit Umschalten auf die nächste Stufe
 export function useSoundSetting(key = SOUND_KEY) {
   const [mode, setMode] = useState(() => loadSound(key));
@@ -44,17 +53,22 @@ export function useSoundSetting(key = SOUND_KEY) {
 }
 
 /* ── Erzeugen ── */
-let out = null, noise = null, ctxOf = null;
+let out = null, loud = null, soft = null, noise = null, ctxOf = null;
 function bus() {
   const ctx = audioIfUnlocked();
   if (!ctx) return null;
   if (ctx.state !== "running") { ctx.resume?.().catch(() => {}); if (ctx.state !== "running") return null; }
   if (ctxOf !== ctx) {
     ctxOf = ctx;
-    out = ctx.createDynamicsCompressor();
+    loud = ctx.createDynamicsCompressor();
     const g = ctx.createGain();
     g.gain.value = 0.55;
-    out.connect(g); g.connect(ctx.destination);
+    loud.connect(g); g.connect(ctx.destination);
+    // leiser Weg für gemeinsame Momente bei „nur ich“
+    soft = ctx.createGain();
+    soft.gain.value = SHARED_LEVEL;
+    soft.connect(loud);
+    out = loud;
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -108,12 +122,15 @@ const RECIPES = {
 
 /* Ton abspielen, wenn die Einstellung es erlaubt. Ohne freigeschalteten
    Ton (noch nie getippt) oder ohne Web Audio passiert nichts. */
-export function sound(name, { mode, own, args = [] }) {
-  if (!soundAllowed(mode, own)) return;
+export function sound(name, { mode, own, shared = false, args = [] }) {
+  const level = soundLevel(mode, own, shared);
+  if (!level) return;
   try {
     const ctx = bus();
-    if (ctx) RECIPES[name](ctx, ...args);
-  } catch (e) { /* kein Ton möglich */ }
+    if (!ctx) return;
+    out = level < 1 ? soft : loud; // die Rezepte hängen sich an `out`
+    RECIPES[name](ctx, ...args);
+  } catch (e) { /* kein Ton möglich */ } finally { out = loud; }
 }
 
 // Vibration aus (Ich, neues Menü): steht im Profil, Standard an

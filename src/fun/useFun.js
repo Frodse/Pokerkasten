@@ -132,12 +132,14 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
   const potEl = () => q(".v3center .pot");
   const player = (id) => live.current.game.players.find((p) => p.id === id);
   const colorOfId = (id) => player(id)?.color;
+  const isDealer = () => live.current.game.players[live.current.game.dealer]?.id === live.current.mine.id;
 
   const bump = (el, k = 1.1) => {
     if (!el || live.current.reduced || !el.animate) return;
     el.animate([{ transform: "scale(1)" }, { transform: `scale(${k})` }, { transform: "scale(1)" }], { duration: 160, easing: "ease-out" });
   };
-  const play = (name, own, args) => sound(name, { mode: live.current.mode, own, args });
+  // shared: auch bei „nur ich“ leise (UX P2.6: fremdes All-in, fremder Riesenpot)
+  const play = (name, own, args, shared = false) => sound(name, { mode: live.current.mode, own, args, shared });
   // Wackeln der ganzen Fläche
   function quake(px, ms) {
     const root = rootRef.current;
@@ -235,7 +237,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
     const own = id === live.current.mine.id;
     const p = player(id);
     setMoment({ kind: "allIn", color: p?.color, sub: live.current.text.allInBy(own ? null : p?.name, amount), key: token });
-    play("slam", own);
+    play("slam", own, [], true);
     vibrate([60, 40, 120]);
     quake(12, 420);
     const { w, h } = size();
@@ -292,7 +294,7 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
         setWave({ color: colorOfId(top.id), x: at.x, y: at.y, ms: WAVE_MS, key: token, text: live.current.text.waveWin(player(top.id)?.name ?? "", top.amt) });
         wait(WAVE_MS, token).then((still) => { if (still) setWave(null); });
       }
-      play("thump", false, [0.4]);
+      play("thump", false, [lvl > 2 ? 0.7 : 0.4], lvl > 2);
     }
     const from = point(potEl());
     if (red || !from || !fx.current) { finish(); return; }
@@ -386,7 +388,8 @@ export function useFun({ game, mine, rootRef, reduced, sb, bb, loud, myTurn, tex
       }
       case "cards":
         setFlip({ from: f.from, to: f.to, key: f.key });
-        for (let i = 0; i < f.to - f.from; i++) play("card", false, [i * 0.12]);
+        // Kartenton beim Dealer, der sie gerade hingelegt hat (UX P2.6)
+        for (let i = 0; i < f.to - f.from; i++) play("card", isDealer(), [i * 0.12]);
         break;
       case "win": win(f); break;
       default:

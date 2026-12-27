@@ -66,9 +66,10 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: in 350 ms deckend füllen, 500 ms halten, 400 ms ausblenden. Dazu groß „Lea +1.600“.
       Wo: `src/styles/fun.css` (`.funWave`)
       *Erledigt:* Welle deckend, 350/500/400 ms. „Lea +1.600“ steht für diese Zeit groß an der Stelle der Statuszeile, danach kommt die Zeile zurück. Geprüft in 390 × 844 mit 5 und 360 × 640 mit 9 Spielern.
-- [ ] **P2.6 Gemeinsame Töne.** Mittel, S.
+- [x] **P2.6 Gemeinsame Töne.** Mittel, S.
       Tun: „nur ich“ bleibt Standard. Ausnahme leise: All-in und Riesenpot. Kartenton beim Dealer.
       Wo: `src/fun/sound.js`, `src/fun/useFun.js:353`
+      *Erledigt:* `soundLevel` mit leisem Weg (35 %): fremdes All-in und fremder Riesenpot laufen bei „nur ich“ leise mit, bei „aus“ nie. Der Kartenton spielt bei „nur ich“ auf dem Handy des Dealers. Am echten Handy nicht gehört.
 - [ ] **P2.7 Kleine Siege abstufen.** Mittel, S.
       Heute: 1,5 und 14 Big Blinds sehen gleich aus. Große Siege mit Side-Pot zählen als klein.
       Tun: 5 bis 20 Chips je nach Höhe, Konfetti erst ab 6 BB. Große Side-Pot-Siege nach eigenem Gewinn einstufen.

@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import { fresh, beginHand, applyAction, awardPot, nextHand, dealt } from "../supabase/functions/_shared/engine.js";
 import { deriveFun, createTracker, checkKey, shownCards, QUIET_MS, winLevel, nextRuns, realWinners, contestedPot, ownBetFx, tableChips } from "../src/fun/track.js";
-import { soundAllowed } from "../src/fun/sound.js";
+import { soundAllowed, soundLevel, SHARED_LEVEL } from "../src/fun/sound.js";
 
 const S = { sb: 10, blindUp: 0, startChips: 1000, buyInEuro: 10 };
 const EMPTY = {
@@ -248,6 +248,15 @@ describe("Ton: nur ich, ganzer Tisch, aus", () => {
     expect(soundAllowed("me", false)).toBe(false);
     expect(soundAllowed("table", false)).toBe(true);
     expect(soundAllowed("off", true)).toBe(false);
+  });
+  it("gemeinsame Momente laufen bei „nur ich“ leise mit, bei „aus“ nie (UX P2.6)", () => {
+    expect(soundLevel("me", false)).toBe(0);
+    expect(soundLevel("me", false, true)).toBe(SHARED_LEVEL);
+    expect(SHARED_LEVEL).toBeLessThan(1);
+    expect(soundLevel("me", true, true)).toBe(1);
+    expect(soundLevel("table", false, true)).toBe(1);
+    expect(soundLevel("off", false, true)).toBe(0);
+    expect(soundLevel("off", true)).toBe(0);
   });
 });
 
