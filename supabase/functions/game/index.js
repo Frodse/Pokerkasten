@@ -17,7 +17,7 @@
 //   Spielstand, damit Undo es mitnimmt. Am Hand-Ende landet es in der Tabelle
 //   hands. Fehlt die Tabelle oder scheitert das Schreiben, läuft das Spiel weiter.
 import { db, UserError, checkToken, serve, mutate } from "../_shared/server.js";
-import { cleanSettings, chipsFor, cleanBuyIn } from "../_shared/settings.js";
+import { cleanSettings, chipsFor, cleanBuyIn, withVolume } from "../_shared/settings.js";
 import * as engine from "../_shared/engine.js";
 import { withHandLog, handJustEnded, handsToKeep } from "../_shared/handlog.js";
 
@@ -413,6 +413,18 @@ async function timeout(body) {
   });
 }
 
+// UX P1.4: Admin schaltet „Große Momente“ im laufenden Spiel; steht in den
+// Einstellungen, nicht im Spielstand, deshalb ohne Undo-Eintrag
+async function volume(body) {
+  const player = await whoAsks(body);
+  requireAdmin(player);
+  return mutate(player.session_id, (session) => {
+    const game = requireGame(session);
+    requireSeated(game, player);
+    return { state: { ...session.state, settings: withVolume(session.state.settings, body.volume) } };
+  });
+}
+
 async function toggleNoob(body) {
   const player = await whoAsks(body);
   return mutate(player.session_id, (session) => {
@@ -472,4 +484,4 @@ async function move(body) {
   });
 }
 
-serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, leave, move });
+serve({ start, act, dealt, propose, vote, award, ready, nextHand, endEvening, undo, pause, toggleAdmin, clock, timeout, toggleNoob, rebuy, leave, move, volume });

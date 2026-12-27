@@ -92,14 +92,17 @@ export function TwoTapRow({ children, hint, onConfirm, disabled }) {
   );
 }
 
-// Regeln (Bild 04): zuerst das Tempo, dann die Einzelwerte mit − und +
+// Regeln (Bild 04): oben der Schalter „Große Momente“ (UX P1.4), dann das
+// Tempo, dann die Einzelwerte mit − und +
 export function RulesSheet({ settings, onChange, onClose, extra }) {
   const tempo = tempoOf(settings);
-  const rows = ["euro", "sb", "blindUp", "beerEvery", "volume"];
+  const rows = ["euro", "sb", "blindUp", "beerEvery"];
+  const loud = settings.volume === "loud";
   const value = (key) => (key === "euro" ? (settings.money ? settings.buyInEuro : 0) : settings[key]);
   return (
     <Sheet title={T.rules} onClose={onClose} actionLabel={T.backToTableShort}>
-      <div className="mntempo">
+      <Row toggle={loud} hint={T.momentsHint} onClick={() => onChange({ ...settings, volume: loud ? "quiet" : "loud" })}>{T.moments}</Row>
+      <div className="mntempo" style={{ marginTop: 12 }}>
         {TEMPI.map((t) => (
           <button type="button" key={t.key} aria-pressed={tempo === t.key} onClick={() => onChange({ ...settings, blindUp: t.blindUp })}>
             <span className="n">{T.tempo[t.key]}</span><span className="s">{T.tempoSub(t.blindUp)}</span>

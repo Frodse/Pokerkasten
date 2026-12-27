@@ -57,6 +57,7 @@ export default function GameMenu({
   const { players, screen, handNum } = game;
   const ctx = { meId, isAdmin, seated, screen };
   const mine = players.find((p) => p.uid === meId);
+  const loud = settings?.volume === "loud";
   const adminNames = players.filter((p) => !p.gone && isAdminSeat(p)).map((p) => p.name).join(", ");
 
   if (sub === "invite") return <InviteSheet code={code} onClose={() => setSub(null)} />;
@@ -126,6 +127,9 @@ export default function GameMenu({
               {clockRuns ? T.clockStop : T.clockStart(turn.uid === meId ? "dich" : turn.name)}
             </Row>
           )}
+          {isAdmin && seated
+            ? <Row toggle={loud} hint={T.momentsHint} disabled={busy} onClick={() => onSend({ action: "volume", volume: loud ? "quiet" : "loud" })}>{T.moments}</Row>
+            : <Row toggle={loud} hint={T.momentsAdminHint}>{T.moments}</Row>}
           <Row onClick={onSound} value={FT.sound[soundMode]} aria-label={FT.soundLabel(FT.sound[soundMode])}>{T.sound}</Row>
           {mine && rightsFor(mine, ctx).pause && (
             <Row toggle={!!mine.away} disabled={busy} onClick={() => onSend({ action: "pause" })}>{T.pauseMe}</Row>

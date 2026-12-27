@@ -35,6 +35,12 @@ export function cleanSettings(raw = {}) {
   return settings;
 }
 
+// UX P1.4: „Große Momente“ an/aus, auch im laufenden Spiel (nur Anzeige, keine Spielregel)
+export function withVolume(settings, raw) {
+  if (raw !== "loud" && raw !== "quiet") throw new UserError("Große Momente: an oder aus.");
+  return { ...settings, volume: raw };
+}
+
 // Buy-in (in € oder Chips, je nach Tisch) → Chips. null = Vorschlag des Admins.
 export function chipsFor(settings, buyIn) {
   if (buyIn === null || buyIn === undefined) return settings.startChips;

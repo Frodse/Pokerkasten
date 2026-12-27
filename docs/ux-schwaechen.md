@@ -33,10 +33,11 @@ Noch gar nicht gebaut sind Würfe, Würfeln, Blitz, Glücksrad und der Koffer am
       Tun: überall `volume: "loud"` für neue Tische, auch bei „Mit der Runde spielen“, das heute immer auf Ruhig stellt.
       Wo: `supabase/functions/_shared/settings.js:11`, `src/menue/MenuApp.jsx:132`, `src/menue/evenings.js:135`, `src/Lobby.jsx:24`, `src/App.jsx:44`
       *Erledigt:* an allen genannten Stellen plus Vorschau. Der Server setzt `loud`, wenn das Feld fehlt; „Ruhig“ bleibt wählbar. Bestehende Tische und alte lokale Speicherstände behalten ihre Einstellung. Server: `lobby` und `game` neu hochladen.
-- [ ] **P1.4 Schalter „Große Momente: An / Aus“.** Hoch, M **(Server)**.
+- [x] **P1.4 Schalter „Große Momente: An / Aus“.** Hoch, M **(Server)**.
       Heute: heißt „Stimmung“, letzte Regelzeile, mit − und + bedient, im laufenden Spiel nicht änderbar.
       Tun: Umschalter oben im Regelblatt und im Spielmenü.
       Wo: `src/menue/TableLobby.jsx:98`, `src/menue/GameMenu.jsx`
+      *Erledigt:* Schalter oben im Regelblatt (vor dem Tempo), die Zeile „Stimmung“ ist weg. Im Spielmenü unter Tisch: Admins schalten, alle anderen sehen den Stand mit „Schaltet ein Admin für alle am Tisch.“ Neue Server-Aktion `volume` in `game` (nur Admin, ohne Undo-Eintrag, weil es keine Spielregel ist). Server: `game` neu hochladen. In der V3-Vorschau bleibt der Schalter ohne Wirkung, dort kommt die Einstellung aus dem Link (`&volume=quiet`).
 
 ## Paket 2: Effekte treffen den richtigen Moment
 

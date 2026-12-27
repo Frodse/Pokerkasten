@@ -113,3 +113,17 @@ describe("Lautstärke Standard laut (UX P1.3)", () => {
     expect(cleanSettings({ ...DEFAULT_SETTINGS, volume: "quiet" }).volume).toBe("quiet");
   });
 });
+
+describe("Große Momente im laufenden Spiel (UX P1.4)", () => {
+  it("schaltet nur die Lautstärke um", async () => {
+    const { withVolume } = await import("../supabase/functions/_shared/settings.js");
+    const off = withVolume(DEFAULT_SETTINGS, "quiet");
+    expect(off).toEqual({ ...DEFAULT_SETTINGS, volume: "quiet" });
+    expect(withVolume(off, "loud").volume).toBe("loud");
+  });
+  it("lehnt Unbekanntes ab", async () => {
+    const { withVolume } = await import("../supabase/functions/_shared/settings.js");
+    expect(() => withVolume(DEFAULT_SETTINGS, "laut")).toThrow();
+    expect(() => withVolume(DEFAULT_SETTINGS, undefined)).toThrow();
+  });
+});
