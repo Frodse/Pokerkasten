@@ -13,11 +13,11 @@ Mitte, nur lesend). Design nach `docs/design.md` umgesetzt, Spielbildschirm
 als Slides mit Tab-Leiste. Startet nach dem ersten Öffnen auch ohne Internet,
 lässt sich auf den Homescreen legen.
 
-**Neu (Beta, 25.12.2026):** Version 2 des Spielbildschirms für den
-Online-Tisch: grünes Pokerfeld, die eigenen Chips in die Hand nehmen und
-nach oben in den Pot wischen, Spieler als Bildchen am Rand, alles andere im
-Klappmenü. Einschalten pro Handy über „Neue Version testen (Beta)“ auf der
-Startseite. Beschreibung in `docs/design.md` Kap. 16.
+**Standard seit 27.12.2026:** Version 3 des Spielbildschirms („Ein Licht am
+Tisch“, `v3/konzept.md`) mit dem neuen Menü (`docs/design.md` Kap. 17) und
+den Effekten aus `spielspass/konzept.md`, neue Tische auf „Laut“. Das alte
+Design gibt es nur noch mit `?ui=1` am Link (zurück mit `?ui=3`), Version 2
+(Kap. 16) mit `?ui=2`. Was zuletzt verbessert wurde: `docs/ux-schwaechen.md`.
 
 Aktueller Stand und nächste Schritte: `docs/status.md`
 
@@ -26,7 +26,8 @@ Aktueller Stand und nächste Schritte: `docs/status.md`
   Über Monate am echten Tisch getestet. Grundlage für den Nachbau.
 - `docs/architektur.md` — Datenmodell und Entscheidungen für den Multiplayer
 - `docs/design.md` — verbindliche Gestaltung der Oberfläche, Kap. 16 für
-  Version 2
+  Version 2, Kap. 17 für das neue Menü
+- `docs/roadmap.md` — Aufgabenliste, `docs/ux-schwaechen.md` — UX-Aufgaben
 - `CLAUDE.md` — Arbeitsanweisung für Claude Code
 
 ## Stack

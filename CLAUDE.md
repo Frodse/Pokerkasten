@@ -25,8 +25,10 @@ in normalem Deutsch, bevor du sie umsetzt — nicht danach.
 
 ## Design
 Verbindlich ist docs/design.md. Änderungen am Design nur nach Rückfrage.
-Version 2 des Spielbildschirms (online, Beta) folgt docs/design.md Kap. 16;
-ansehen ohne Server mit `npm run dev` und `/?preview=v2&players=3`.
+Standard ist Version 3 des Spielbildschirms (v3/konzept.md) mit dem neuen
+Menü (docs/design.md Kap. 17); ansehen ohne Server mit `npm run dev` und
+`/?preview=v3&players=5` bzw. `/?preview=menue`. Das alte Design nur noch
+mit `?ui=1`, Version 2 (Kap. 16) mit `?ui=2` bzw. `/?preview=v2&players=3`.
 Alles wird am Handy bedient, oft mit einer Hand und leicht betrunken.
 Große Tap-Flächen, keine Dialoge mit kleinen Schließen-Kreuzen.
 

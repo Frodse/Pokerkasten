@@ -2,7 +2,7 @@
 
 Stand 27.12.2026, Branch `roadmap`. Grundlage: `menue/konzept.md`, `docs/design.md` Kap. 2 und 6,
 Code in `src/Lobby.jsx`, `src/App.jsx`, `src/v2/Menu.jsx`, `src/Results.jsx`, `src/OnlineGame.jsx`.
-Gilt nur für das neue Menü bei `?ui=3`. Ohne `?ui=3` bleibt alles wie heute.
+Gilt für das neue Menü, seit 27.12.2026 Standard (vorher nur bei `?ui=3`). Das alte Design gibt es nur noch mit `?ui=1`.
 
 „fehlt“ heißt: im neuen Menü gibt es dafür (noch) keinen Platz. Server-Lücken stehen am Ende.
 
@@ -131,7 +131,7 @@ diesen Doppeltipp schlucken. Rebuy bleibt zusätzlich direkt am Sitz und im Kast
 - `design.md` 2.4/5.2.3 „Tisch verlassen“ in der Lobby mit TwoTapButton vs. Konzept „zweimal tippen, 400 ms Sperre“:
   Es gilt die Roadmap, also zwei Tipps mit Sperre (`src/ui/LockButton.jsx`).
 - `design.md` 2.1 Beta-Schalter und „Altes Design“ auf Start und in Einstellungen vs. Konzept Kap. 4 „nur noch `?ui=`“:
-  Im neuen Menü gilt das Konzept, das alte Design ohne `?ui=3` behält die Schalter.
+  Im neuen Menü gilt das Konzept. Seit 27.12.2026 ist auch der Beta-Knopf im alten Design (`?ui=1`) entfernt.
 - `design.md` 2.8 Sieger mit €-Ergebnis vs. Konzept „Siegerbild ohne Euro“: Konzept gilt (Optik), Euro steht in der Abrechnung.
 - `design.md` Kap. 6 „Host weitergeben“ vs. heute mehrere Admins: Es gilt der Code (mehrere Admins, `toggleAdmin`).
 - `menue/prompts.md` „warte auf mein Okay“: gilt laut Roadmap nicht.

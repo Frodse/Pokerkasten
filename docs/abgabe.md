@@ -4,7 +4,10 @@ Stand 27.12.2026. Alles liegt auf dem Branch `roadmap`, nicht auf `main`. 282 Te
 
 ## Was neu ist
 
-Alles Neue sieht man nur mit `?ui=3` (einmal an die Adresse hängen, das Handy merkt es sich; `?ui=1` schaltet zurück).
+**Nachtrag 27.12.2026:** Version 3 und das neue Menü sind inzwischen Standard und live über `main`. `?ui=3` braucht
+man nicht mehr; das alte Design gibt es nur noch mit `?ui=1`. Neuer Stand und Tests: `docs/ux-schwaechen.md`.
+
+Damals galt: Alles Neue sieht man nur mit `?ui=3` (einmal an die Adresse hängen, das Handy merkt es sich; `?ui=1` schaltet zurück).
 Ohne `?ui=3` sieht die App aus wie vorher.
 
 - **Erster Start:** Name und Farbe einmal, danach an jedem Tisch vorbelegt. Kein Konto, keine E-Mail.

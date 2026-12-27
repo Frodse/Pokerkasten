@@ -30,7 +30,8 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - **Nie:** auf `main` pushen oder nach `main` zusammenführen, `supabase functions deploy`, Migrationen ausführen, Tests löschen
   oder abschalten, Regeln aus `docs/spielregeln.md` oder `supabase/functions/_shared/engine.js` ändern.
 - **Server-Code** (`supabase/`) nur in Aufgaben mit dem Zeichen **(Server)**. Hochladen macht der Nutzer.
-- **Bleibt immer:** Doppeltipp auf den Filz = Check, ohne Sperre. Das alte Design ohne `?ui=3` sieht aus wie vorher.
+- **Bleibt immer:** Doppeltipp auf den Filz = Check, ohne Sperre. Das alte Design mit `?ui=1` sieht aus wie vorher
+  (seit 27.12.2026 ist V3 Standard, siehe E1).
 - **Neue Oberfläche** ansehen in 390 × 844 und 360 × 640, mit 2 und 9 Spielern, ohne Scrollen und ohne Fehler in der Konsole.
 - **Keine Extras.** Ideen, die hier nicht stehen, unter „Ideen“ am Ende notieren, nicht bauen.
 - **Vorrang bei Widersprüchen:** `docs/spielregeln.md`, diese Datei, `v3/konzept.md`, `menue/konzept.md` bzw.
@@ -102,6 +103,8 @@ Etappe 2 startest du nach dem Spieleabend mit demselben Text, nur mit „Etappe 
 - [x] **D3 Ton.** Web Audio, Einstellung „nur ich“ (Standard), „ganzer Tisch“, „aus“ unter Ich und im Spielmenü. Auch für die
       Tisch-Anzeige.
       *Fertig, wenn:* „nur ich“ nur eigene Aktionen, eigene Siege und den eigenen Zug spielt.
+      Seit 27.12.2026 (ux-schwaechen P2.6): fremdes All-in, fremder Riesenpot und Herzschlag laufen bei „nur ich“ leise mit,
+      den Kartenton hört der Dealer.
 - [x] **D4 Große Momente.** Starker Pot, Riesenpot, großer Pot für andere, All-in, Serie. Nur bei „Laut“. In V3 ersetzen sie
       `Confetti` und `MomentOverlay`, V1 und V2 behalten beide. Testknöpfe nur beim Entwickeln.
       *Fertig, wenn:* alles per Tipp überspringbar ist, beim eigenen Zug sofort verschwindet und nur echter Gewinn gefeiert wird.
@@ -133,7 +136,7 @@ Kommt schon jetzt, weil sich Abende ohne Mitschrift später nicht auswerten lass
 ## Dazwischen: dein Spieleabend
 
 1. `docs/abgabe.md` lesen, Server-Befehle ausführen, mit zwei Handys testen, dann `roadmap` nach `main` übernehmen lassen.
-2. Einen echten Abend mit `?ui=3` spielen, Lautstärke „Laut“. Danach hier eintragen: Was nervt? Was fehlt? Minispiele ja oder nein?
+2. Einen echten Abend spielen (seit 27.12.2026 ohne Zusatz Version 3, „Laut“ ist Standard). Danach hier eintragen: Was nervt? Was fehlt? Minispiele ja oder nein?
 
 ---
 
@@ -144,6 +147,9 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 - [!] **E1 V3 wird Standard.** Zuerst ehrliche Liste, was V3 und dem neuen Menü gegenüber V1 fehlt, und Kleines davon beheben.
       Dann V3 als Voreinstellung, `?ui=1` bleibt Notausgang. Das lokale Spiel bleibt V1.
       *Fertig, wenn:* ein Handy ohne gespeicherte Wahl V3 zeigt und keine Funktion aus design.md 2.3 bis 2.10 fehlt.
+      **Teilweise vorgezogen am 27.12.2026** (`docs/ux-schwaechen.md` P1.1, auf Ansage): V3 ist Voreinstellung,
+      `?ui=1` Notausgang, Beta-Knopf weg, live über `main`. Offen bleibt die ehrliche Liste, was V3 und dem neuen Menü
+      gegenüber V1 fehlt (z. B. „Ein Handy für alle“ im neuen Design, ux-schwaechen P5.4).
       **BLOCKIERT:** Etappe 2 startet laut Roadmap erst nach dem Spieleabend. Frage an dich: War der Abend schon, und was steht oben unter „Dazwischen: dein Spieleabend“ (Was nervt? Was fehlt? Minispiele ja oder nein?)
 - [!] **S3 Auswertung.** Reine Funktionen für die Werte aus `docs/statistiken.md` Kap. 3 (VPIP, PFR, Aggression, Showdown,
       ohne Showdown) und größter Pot, beste Serie, Comeback, All-in-König aus Kap. 4. 3-Bet und ATS rechnen, noch nicht zeigen.

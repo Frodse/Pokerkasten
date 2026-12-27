@@ -3,6 +3,9 @@
 Stand 27.12.2026, Branch `main` (ab991c1). Vier unabhängige Kritiker: Spielgefühl, Bedienung am Tisch, visuelles Design, Weg vom Link bis zum Abend-Ende.
 Geprüft an der laufenden Vorschau, am Prototyp und im Code. Die Live-Seite habe ich nur bis zum ersten Bildschirm geöffnet.
 
+**Stand der Umsetzung:** Paket 1 und 2 erledigt am 27.12.2026 und live über `main` (Commit e7692b5), `lobby` und `game`
+hochgeladen. Am Handy und mit mehreren Handys online noch nicht getestet. Paket 3 bis 5 offen.
+
 **[N]** = von mir nachgeprüft. Ohne Zeichen = Befund eines Kritikers mit Beleg, von mir nicht einzeln nachgestellt.
 Aufwand: S klein, M mittel, L groß. **(Server)** = du musst danach Server-Befehle ausführen.
 

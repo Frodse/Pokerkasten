@@ -1123,7 +1123,7 @@ wie als App vom Homescreen.
 
 ---
 
-## 16. Version 2: Spielbildschirm „Filz und Chips“ (Beta, 25.12.2026)
+## 16. Version 2: Spielbildschirm „Filz und Chips“ (Beta, 25.12.2026; seit 27.12.2026 nur mit `?ui=2`)
 
 ### 16.1 Warum
 Beim Testen war der Spielbildschirm zu voll: Kacheln, Tab-Leiste, Kopfzeile,
@@ -1136,9 +1136,10 @@ Klappmenü. Entschieden vom Nutzer am 25.12.2026.
 - Nur online (jeder am eigenen Handy) und nur während der Setzrunden
   (`screen === "play"`). Showdown, Hand-Ende, Bilanz, Lobby und das lokale
   Spiel bleiben vorerst wie in Kap. 1–15.
-- Pro Gerät an- und abschaltbar: Startseite „Neue Version testen (Beta)“,
-  im alten Spielbildschirm derselbe Knopf im Slide „Spieler“, oder `?ui=2`
-  am Link (`?ui=1` zurück). Gemerkt im localStorage (`pokerkasten-ui`).
+- Seit 27.12.2026 nur noch mit `?ui=2` am Link und nur für diesen einen
+  Aufruf; der Beta-Knopf ist entfernt, Standard ist Version 3 (Kap. 17,
+  docs/ux-schwaechen.md P1.1). Vorher: Beta-Knopf auf der Startseite und im
+  Slide „Spieler“, gemerkt im localStorage (`pokerkasten-ui`).
   Zurück im Spiel über Menü → Einstellungen → „Altes Design“.
 - Alte und neue Version spielen am selben Tisch zusammen, der Server merkt
   keinen Unterschied (gleiche Aktionen an `game`).
@@ -1273,7 +1274,7 @@ Mitspielern, die automatisch spielen (`players`, `me`, `stack`, `sb`,
 - Showdown und Hand-Ende im grünen Stil.
 - Test am echten Tisch, danach V2 als Standard und V1 online entfernen.
 
-## 17. Neues Menü „Die App um den Tisch“ (ab 27.12.2026, nur `?ui=3`)
+## 17. Neues Menü „Die App um den Tisch“ (ab 27.12.2026, Standard)
 
 Verbindlich für die Optik ist `menue/konzept.md` (Werte Kap. 2, Bilder in
 `menue/bilder/`), für Funktionen und Rechte weiter Kap. 2 und 6 dieses
@@ -1305,4 +1306,26 @@ reine Logik in `profile.js`, `rules.js`, `join.js`, `evening.js`,
 `evenings.js`. Styles `src/styles/menue.css` (Klassen `mn…`), Texte in
 `src/text/de.js` unter `menue`. Ansehen ohne Server: `/?preview=menue`
 (alle Bausteine) bzw. `&scene=first|home|running|evenings|eveningsFull|group|groupFull|me|lobby|alone|guest|nine|rules|invite|code|found|clash|other|late|offline|local|localSaved|localAdd|localPerson|menuStand|menuHands|menuTable|winner|settle|settleNoMoney`.
-Ohne `?ui=3` bleibt alles wie vorher.
+Seit 27.12.2026 Standard (docs/ux-schwaechen.md P1.1). Das alte Design gibt
+es nur noch mit `?ui=1` (gemerkt, zurück mit `?ui=3`).
+
+### 17.4 Große Momente und Effekte (docs/ux-schwaechen.md Paket 1 und 2)
+- Schalter „Große Momente: An / Aus“ (= `settings.volume` loud/quiet) oben
+  im Regelblatt vor dem Tempo und im Spielmenü, Reiter Tisch. Im laufenden
+  Spiel schalten nur Admins, alle anderen sehen den Stand. Standard: an.
+- Größe eines Siegs nach dem umkämpften Pot (ohne nicht gecallten Rest):
+  stark ab 15 BB oder 12 % aller Chips am Tisch, Riesenpot ab 50 BB oder
+  30 %. Der eigene Sieg zählt nach dem eigenen Gewinn, auch mit Side-Pot.
+- Kleiner Sieg: 5 Chips bei 1 BB bis 20 Chips ab 15 BB, Konfetti erst ab
+  6 BB echtem Plus.
+- All-in für den, der antworten muss: keine Vollfläche, Knöpfe frei;
+  Pot-Bereich 450 ms in Gegnerfarbe mit Stempel „ALL-IN 1.000“, tiefer
+  Schlag, danach pulsiert der Sitz, bis man gehandelt hat.
+- Setzen: leiser Klick je Chip beim Ziehen und Stufen (höchstens alle
+  35 ms, steigende Tonhöhe). Ton, Vibration und Chipflug schon beim Tippen.
+- Fremder großer Sieg: Welle deckend (350 ms füllen, 500 ms halten, 400 ms
+  ausblenden), dazu groß „Lea +1.600“ an der Stelle der Statuszeile.
+- All-in-Aufdecken: Herzschlag alle 700 ms, solange auf „Liegt“ gewartet
+  wird; die fünfte Karte mit Schlag und leichtem Wackeln.
+- Ton „nur ich“ bleibt Standard. Leise mit laufen fremdes All-in, fremder
+  Riesenpot und der Herzschlag; den Kartenton hört der Dealer.

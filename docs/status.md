@@ -3,11 +3,23 @@
 Letzte Aktualisierung: 27.12.2026
 
 ## Wo wir stehen
+- **UX-Schwächen Paket 1 und 2 (27.12.2026, live über `main`, Commit
+  e7692b5):** Version 3 und das neue Menü sind Standard, das alte Design
+  gibt es nur noch mit `?ui=1` (zurück mit `?ui=3`), der Beta-Knopf ist weg.
+  Neue Tische stehen auf „Laut“, Schalter „Große Momente“ oben im Regelblatt
+  und im Spielmenü (Admin, auch im laufenden Spiel, neue Aktion `volume` in
+  `game`). Effekte: Riesenpot nach dem umkämpften Pot, All-in auch für den,
+  der antworten muss, Setzen klickt und fliegt sofort, Schwellen wachsen mit
+  dem Abend (BB oder Anteil aller Chips), fremde Siege deckend mit „Lea
+  +1.600“, gemeinsame leise Töne bei „nur ich“, kleine Siege abgestuft,
+  Herzschlag und Schlag beim All-in-Aufdecken. `lobby` und `game`
+  hochgeladen. Liste mit Details: `docs/ux-schwaechen.md`. 304 Tests grün.
+  Am Handy und mit zwei Handys online noch nicht getestet.
 - **Roadmap Etappe 1 (27.12.2026, Branch `roadmap`):** neues Menü bei
   `?ui=3` (erster Start, Spielen, Tisch vor dem Start, Mit Code dazu, Ein
   Handy für alle, Menü im Spiel, Sieger und Abrechnung, Abende, Runde, Ich),
   Abende auf dem Handy gespeichert, Hand-Protokoll (S1) und Speichern in
-  der Tabelle `hands` (S2, noch nicht hochgeladen). Spielspaß D1 bis D4 aus
+  der Tabelle `hands` (S2, hochgeladen am 27.12.2026). Spielspaß D1 bis D4 aus
   `spielspass` geprüft. Was neu ist und wie man testet: `docs/abgabe.md`.
   Ohne `?ui=3` sieht alles aus wie vorher. 282 Tests grün.
 - **Spielspaß, Schritt 2 (27.12.2026, Branch `spielspass`):** große Momente
@@ -251,13 +263,15 @@ Nach Wirkung am Spieleabend sortiert.
 ## Als nächstes
 Die Aufgabenliste steht seit 27.12.2026 in `docs/roadmap.md` (Menü, Dopamin,
 Statistik, Nutzer-Möglichkeiten). Offene Handy-Tests stehen dort unter
-„Von dir“.
+„Von dir“. UX-Verbesserungen: `docs/ux-schwaechen.md`, Paket 1 und 2
+erledigt, Paket 3 bis 5 offen.
 
 ## Version 2: Spielbildschirm „Filz und Chips“ (ab 25.12.2026)
 Nach Tests war der Spielbildschirm zu voll. V2 (zuerst nur online): grünes
 Feld, unten die eigenen Chips, in die Hand nehmen und nach oben wischen,
 Rest im Klappmenü oben rechts. Beschreibung: design.md Kap. 16.
-Einschalten pro Handy: Startseite „Neue Version testen (Beta)“ oder `?ui=2`,
+Einschalten pro Handy: früher Startseite „Neue Version testen (Beta)“, seit
+27.12.2026 nur noch `?ui=2` für den einen Aufruf (Standard ist Version 3),
 zurück über Einstellungen → „Altes Design“. Seit 25.12.2026 auf `main`
 (Commit 0aa4141). Vorschau ohne Server: `npm run dev`, dann
 `/?preview=v2&players=3`.
