@@ -193,7 +193,7 @@ Function `game` vor jedem Zug (16.10.2026).
   Tabelle `hands` (Migration `20261227000000_haende.sql`, ohne Leserecht für
   Handys). Reihenfolge: Datenbank, dann `game`, dann App. Ohne Tabelle läuft
   das Spiel normal, nur das Mitschreiben fehlt. Befehle: `docs/abgabe.md`.
-  Noch nicht hochgeladen.
+  Hochgeladen am 27.12.2026 (Datenbank, dann `game`, dann App über `main`).
 - Neues Menü (`?ui=3`, Roadmap Etappe 1): nur App, nutzt die vorhandenen
   Aktionen von `lobby` und `game`. Daten nur auf dem Handy (localStorage):
   `pokerkasten-profile` (Name, Farbe, Einstellungen), `pokerkasten-evenings`

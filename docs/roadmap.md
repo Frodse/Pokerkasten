@@ -202,8 +202,7 @@ Gleiche Arbeitsregeln. Erst starten, wenn der Spieleabend war.
 
 - [!] Datenschutztext, Impressum und Ziel für Feedback (E-Mail oder WhatsApp), Pflicht vor dem öffentlichen Start.
       **BLOCKIERT:** braucht dich: Bitte die Texte für Datenschutz und Impressum und ein Ziel für Feedback (E-Mail oder WhatsApp-Nummer) liefern, dann kommen sie unter Ich.
-- [!] Server-Befehle aus `docs/abgabe.md` ausführen.
-      **BLOCKIERT:** braucht dich: Befehle stehen in `docs/abgabe.md` (Datenbank, dann `game`, dann App). Hochladen macht laut Arbeitsregeln nur der Nutzer.
+- [x] Server-Befehle aus `docs/abgabe.md` ausführen. Erledigt am 27.12.2026: Tabelle `hands`, `game` hochgeladen, App über `main`.
 - [!] Mit echten Handys testen, automatisch geht das nicht: Ton am iPhone, 10 Minuten Standby, WLAN-Wechsel, QR-Scan.
       **BLOCKIERT:** braucht dich und echte Geräte; Testliste in `docs/abgabe.md`.
 - [!] Aus `docs/status.md` übernommen (UX-Runde 20.10.): Uhrzeit-Leiste bleibt online dunkel, Banner lang genug,
