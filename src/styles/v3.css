@@ -250,7 +250,12 @@
   10%, 88% { transform: translate3d(-50%, 0, 0); }
   100% { transform: translate3d(-50%, -140%, 0); }
 }
-.v3 > .errorBanner { position: absolute; z-index: 7; top: env(safe-area-inset-top); left: 0; right: 0; }
+/* Fehler/Offline: lässt Menü und Uhr rechts frei und fängt keine Tipps ab,
+   sonst kommt man bei einer stehenden Meldung nicht mehr ins Menü */
+.v3 > .errorBanner {
+  position: absolute; z-index: 7; top: calc(8px + env(safe-area-inset-top)); left: 12px; right: 68px;
+  pointer-events: none;
+}
 
 .v3sheet {
   position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column;
